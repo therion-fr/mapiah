@@ -1,0 +1,72 @@
+# Continuous integration of the saas branch: static analysis, up-to-date localizations and tests,
+# on each pull request and on each push to saas. Upstream has no CI on pushes or pull requests.
+#
+# Every job runs on the runner of archive.cds74.org (label ubuntu-latest, image
+# gitea/runner-images:ubuntu-latest). Once .gitea/workflows/ exists, Gitea no longer reads
+# .github/workflows/, which hold upstream's release workflows.
+#
+# A branch made from main has no .gitea/ and so gets no CI here: make the branches that go through
+# a pull request on Gitea from saas.
+name: CI
+on:
+  push:
+    branches: [saas]
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+env:
+  # The version of .github/workflows/build-linux.yml.
+  FLUTTER_VERSION: "3.50.3"
+
+# On a pull request, a new push cancels the run before it. On saas, no run is cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Localizations are up to date
+        run: |
+          flutter gen-l10n
+          git diff --exit-code -- lib/src/generated/i18n
+      - name: Analyze
+        run: flutter analyze
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      # Before the tests: the build hook of nativeapi's cnativeapi compiles C++ against GTK 3, X11
+      # and Xi.
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev
+      - name: Get dependencies
+        run: flutter pub get
+      # The runner works as root, which may write to read-only files. Without dac_override it may
+      # not, as for a user: t3980 expects a write to such a file to fail. The SDK's files keep the
+      # owner they have in its archive, so they need the runner's one to stay writable.
+      - name: Test
+        run: |
+          chown -R "$(id -u):$(id -g)" "$FLUTTER_ROOT"
+          setpriv --bounding-set=-dac_override --inh-caps=-dac_override scripts/test_fast.sh
