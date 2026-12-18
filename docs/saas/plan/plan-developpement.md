@@ -1,0 +1,129 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# Plan de développement
+
+Le ticket #9 cadre l'éditeur Therion en ligne. Ce plan liste les étapes et leur état. Il ne donne
+aucune durée : les prototypes de l'étape 0 les conditionnent.
+
+Dépôts concernés : ce fork (Mapiah web), un dépôt neuf (serveur et coque), `CDS74/ngkarst` (OIDC,
+rôles, bouton), `CDS74/thkit` (opérations de forge), `SCASSE/bertrand_2008_2023` (mise en place de
+`thkit`).
+
+## Étapes
+
+| Étape | Objet | Dépôts | Dépend de | État |
+|---|---|---|---|---|
+| 0 | Cadrage : spécifications, ADR, prototypes A et B, proposition à l'amont | fork | — | en cours |
+| 1 | Socle : dépôt neuf, OIDC et rôles dans ngkarst, bouton Éditer, coque en lecture | neuf, ngkarst | 0, décisions ouvertes | à faire |
+| 2 | Brouillons, versions, historique, propositions ; `thkit` dans `bertrand_2008_2023` | neuf, thkit, SCASSE | 1 | à faire |
+| 3 | Compilation en bac à sable ; aperçus PDF et 3D, erreurs, différences | neuf | 1 | à faire |
+| 4 | Mapiah web embarqué, une personne par fichier ; commence avec l'étape 1 | fork, amont, neuf | 0 | à faire |
+| 5 | Édition simultanée : texte, puis dessin, puis annulation par personne | fork, neuf | 4, prototype B | à faire |
+| 6 | Accessibilité vérifiée, guide en français, étude WebAssembly | tous | 5 | à faire |
+
+```mermaid
+flowchart LR
+    e0["0 cadrage"] --> e1["1 socle"]
+    e1 --> e2["2 brouillons"]
+    e1 --> e3["3 compilation"]
+    e0 --> e4["4 Mapiah web"]
+    e1 --> e4
+    e4 --> e5["5 simultané"]
+    protoB["prototype B"] --> e5
+    e2 --> e6["6 ouverture"]
+    e3 --> e6
+    e5 --> e6
+```
+
+Les étapes 2, 3 et 4 avancent en parallèle. L'étape 4 commence avec l'étape 1 : la coque n'a pas
+d'éditeur de texte provisoire. La première version complète arrive à la fin de l'étape 5.
+L'échéance est le premier trimestre 2027.
+
+## Tickets
+
+Le ticket chapeau est CDS74/underock#1. Il liste les mêmes tickets, avec leur état.
+
+| Étape | Ticket | Objet | Dépend de |
+|---|---|---|---|
+| 0 | #9 | Cadrage, spécifications et prototypes | — |
+| 0 | #16 | Prototype B : édition simultanée d'un .th2 | #12 |
+| 1 | CDS74/ngkarst#755 | Fournisseur OIDC pour Underock | — |
+| 1 | CDS74/ngkarst#756 | Rôles éditeur et responsable par dépôt de topos | — |
+| 1 | CDS74/ngkarst#757 | Boutons « Éditer » et « Créer la topo » vers Underock | CDS74/ngkarst#756 |
+| 1 | CDS74/thkit#36 | Git LFS dans la chaîne de publication | — |
+| 1 | SCASSE/sous-dine#10 | Migrer les images de fond vers Git LFS | CDS74/thkit#36 |
+| 1 | SCASSE/bertrand_2008_2023#3 | Migrer les images de fond vers Git LFS | CDS74/thkit#36, SCASSE/sous-dine#10 |
+| 1 | CDS74/underock#2 | Amorçage du dépôt : structure, licence, CI, image de conteneur | — |
+| 1 | CDS74/underock#3 | Connexion par ngkarst (OIDC) et session | CDS74/underock#2, CDS74/ngkarst#755 |
+| 1 | CDS74/underock#4 | Projets : accueil, droits, arbre des fichiers en lecture | CDS74/underock#3, CDS74/ngkarst#756 |
+| 1 | CDS74/underock#14 | Images de fond par Git LFS, chargées à la demande | CDS74/underock#4, SCASSE/sous-dine#10 |
+| 1 | CDS74/underock#15 | Déploiement sur vps2, à underock.cds74.org | CDS74/underock#2 |
+| 2 | CDS74/thkit#35 | thkit-forge : branches et pull requests | — |
+| 2 | SCASSE/bertrand_2008_2023#4 | Mettre en place thkit : workflows et issue de suivi | — |
+| 2 | CDS74/underock#5 | Brouillons, versions et historique | CDS74/underock#4, CDS74/thkit#35 |
+| 2 | CDS74/underock#6 | Propositions et validation, dans Underock ou dans Gitea | CDS74/underock#5, CDS74/thkit#35, SCASSE/bertrand_2008_2023#4 |
+| 3 | CDS74/underock#7 | Service de compilation en bac à sable | CDS74/underock#4 |
+| 3 | CDS74/underock#8 | Aperçus : PDF, modèle 3D, erreurs liées aux lignes | CDS74/underock#7 |
+| 3 | CDS74/underock#9 | Différences entre versions : fichiers, texte et aperçus | CDS74/underock#8, CDS74/underock#5 |
+| 4 | #11 | Compiler Mapiah pour le web : constantes entières et dossier web/ | — |
+| 4 | #12 | Interface de plateforme à la place de Platform | #11 |
+| 4 | #13 | Interface de système de fichiers | #12 |
+| 4 | #14 | Exécuteur Therion remplaçable, variante sans isolate, réglages par compte | #13 |
+| 4 | #15 | Protocole entre la coque d'Underock et Mapiah web | #12 |
+| 4 | CDS74/underock#10 | Embarquer Mapiah web dans la coque | CDS74/underock#5, #13, #14, #15 |
+| 5 | #17 | Opérations partagées sur un .th2 et annulation par personne | #16, #13 |
+| 5 | CDS74/underock#11 | Édition simultanée du texte | CDS74/underock#10, #16 |
+| 5 | CDS74/underock#12 | Édition simultanée du dessin et annulation par personne | CDS74/underock#11, #17 |
+| 6 | CDS74/underock#13 | Créer une topo depuis un objet ngkarst | CDS74/underock#5, CDS74/ngkarst#757 |
+| 6 | CDS74/underock#16 | Accessibilité vérifiée, parcours guidé, guide en français | CDS74/underock#10 |
+| 6 | CDS74/underock#17 | Étude : compilation Therion en WebAssembly | CDS74/underock#7 |
+
+Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il reste à créer.
+
+## Étape 0 : détail
+
+| Tâche | État |
+|---|---|
+| Spécification fonctionnelle ([spec-editeur.md](../specs/spec-editeur.md)) | écrite et validée, deux points ouverts (F-NEW-06, F-NEW-08), deux à confirmer (F-NEW-03, F-NEW-04) |
+| Spécification technique ([spec-technique.md](../specs/spec-technique.md)) | écrite, des points ouverts |
+| ADR-0001 à ADR-0008 | écrits |
+| Prototype A, Mapiah en Flutter web ([étude](../etudes/prototype-a-flutter-web.md)) | commencé : compile, ne démarre pas encore |
+| Prototype B, édition simultanée d'un `.th2` | à faire |
+| Proposition à l'amont ([texte](proposition-amont-cible-web.md)) | publiée : rsevero/mapiah#60, réponse attendue |
+
+## Décisions prises le 18 décembre 2026
+
+- Hébergement sur vps2, à l'adresse underock.cds74.org, licence AGPL-3.0-only, nom Underock
+  (ADR-0007).
+- Un seul dépôt public pour le serveur et la coque web : `CDS74/underock`.
+- Échéance : premier trimestre 2027, pour la première version complète, jusqu'à l'étape 5.
+- Pas d'éditeur de texte provisoire dans la coque : Mapiah web commence tout de suite. L'étape 4
+  démarre donc avec l'étape 1, sans attendre les étapes 2 et 3.
+- Le portage web commence dans `saas` sans attendre la réponse de l'amont à rsevero/mapiah#60
+  (ADR-0006, amendé).
+- Les images de fond lourdes sortent de git, vers Git LFS de Gitea (ADR-0008).
+- Une proposition se valide dans Underock ou dans Gitea.
+- Le dossier `SOUS-DINE/` de `bertrand_2008_2023` n'est pas masqué.
+- Les exigences « à valider » de la spécification fonctionnelle sont validées. F-NEW-03 et
+  F-NEW-04, ajoutées ensuite par le rédacteur, restent à confirmer.
+- Une topo neuve se crée à partir d'un objet existant de ngkarst (F-NEW-01, F-NEW-02, F-NEW-05 à
+  F-NEW-07).
+
+## Décisions qui restent à l'utilisateur
+
+1. Le moyen de garder alignés le rôle responsable de ngkarst et le droit de fusion de Gitea.
+2. Le seuil et la migration des images vers Git LFS.
+3. L'emplacement du modèle de topo neuve dans un dépôt (F-NEW-06), et le cas sans dossier unique
+   (F-NEW-08).
+4. La confirmation de F-NEW-03 (bouton « Créer la topo » dans ngkarst) et de F-NEW-04 (création
+   dans un brouillon).
+
+## Risques
+
+| Risque | Effet | Parade |
+|---|---|---|
+| L'échéance du premier trimestre 2027 couvre l'étape 5 | retard probable si un prototype échoue | finir les prototypes A et B en premier ; revoir l'échéance à leur issue |
+| L'amont demande une autre forme pour les interfaces | code du fork à reprendre | interfaces petites, dans des fichiers neufs ; suivre rsevero/mapiah#60 |
+| Pas d'identifiant stable dans un `.th2` | le dessin simultané est fragile | prototype B avant tout engagement |
+| Dépôts lourds (212 et 231 Mo) | premier chargement long | charger à la demande ; ADR-0008 |
+| Deux techniques d'interface dans une page | accessibilité incohérente | protocole entre la coque et Mapiah web (T-MAP-06) |
+| Code exécuté à la compilation | fuite ou abus | bac à sable (ADR-0005), projets privés |
