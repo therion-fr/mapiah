@@ -35,8 +35,9 @@ prototype qui la tranche.
 - **T-IDN-04** ngkarst expose une route qui donne les rôles d'un utilisateur sur un projet :
   aucun, éditeur, responsable. Le serveur l'appelle à chaque ouverture de projet, et garde la
   réponse une heure au plus (F-DRO-05).
-- **T-IDN-05** Un projet est désigné par l'URL de son dépôt Gitea, sous la forme que `thkit` écrit
-  dans la référence d'un dossier : `<dépôt>#<chemin du thconfig>`.
+- **T-IDN-05** Un projet est désigné par `<propriétaire>/<dépôt>`, par exemple `SCASSE/sous-dine`.
+  C'est la forme que `thkit` écrit dans la référence d'un dossier :
+  `<propriétaire>/<dépôt>#<chemin du thconfig>`. Ce n'est pas une URL.
 - **T-IDN-06** L'hôte de l'émetteur OIDC est unique. (ouvert) Les sessions de ngkarst sont propres
   à chaque hôte d'organisation : un ADR de ngkarst fixe comment l'émetteur retrouve la session.
 - **T-IDN-07** Le serveur vérifie le rôle avant chaque opération d'écriture, et à l'ouverture de

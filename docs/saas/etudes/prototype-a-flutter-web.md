@@ -48,6 +48,14 @@ La mesure a été refaite sur le `main` de l'amont, au commit `70ea2876`. Les r�
 mêmes : la même cause d'échec, la compilation réussie après la correction des deux constantes,
 `main.dart.js` de 10,3 Mo, la page blanche au démarrage, et les mêmes comptages.
 
+### Depuis le ticket #11
+
+La compilation web réussit sur `saas` sans changement local. `mp_constants.dart` exporte les
+limites entières de `mp_int_limits_native.dart` sur le bureau, et celles de
+`mp_int_limits_web.dart` dans un navigateur. Le dossier `web/` existe de nouveau. La tâche
+`build-web` de la CI du fork vérifie la compilation à chaque PR. L'exécution ne change pas : la
+page reste blanche tant que le ticket #12 n'est pas fait.
+
 ## Ce que ces mesures disent
 
 - Le compilateur n'est pas l'obstacle. L'obstacle est l'exécution : chaque accès au système

@@ -86,7 +86,7 @@ Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il re
 | Spécification fonctionnelle ([spec-editeur.md](../specs/spec-editeur.md)) | écrite et validée, deux points ouverts (F-NEW-06, F-NEW-08), deux à confirmer (F-NEW-03, F-NEW-04) |
 | Spécification technique ([spec-technique.md](../specs/spec-technique.md)) | écrite, des points ouverts |
 | ADR-0001 à ADR-0008 | écrits |
-| Prototype A, Mapiah en Flutter web ([étude](../etudes/prototype-a-flutter-web.md)) | commencé : compile, ne démarre pas encore |
+| Prototype A, Mapiah en Flutter web ([étude](../etudes/prototype-a-flutter-web.md)) | compile sur `saas` (#11) ; ne démarre pas encore (#12) |
 | Prototype B, édition simultanée d'un `.th2` | à faire |
 | Proposition à l'amont ([texte](proposition-amont-cible-web.md)) | publiée : rsevero/mapiah#60, réponse attendue |
 

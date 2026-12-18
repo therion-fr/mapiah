@@ -9,6 +9,11 @@ import 'package:mapiah/src/elements/types/th_line_type.dart';
 import 'package:mapiah/src/elements/types/th_point_type.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The integer limits `mpMinimumInt` and `mpMaximumInt`: the ones of the Dart
+/// VM on Linux, macOS and Windows, the ones of JavaScript in a browser.
+export 'package:mapiah/src/constants/mp_int_limits_web.dart'
+    if (dart.library.io) 'package:mapiah/src/constants/mp_int_limits_native.dart';
+
 // Optional release information constants. If empty, they are not shown
 // in the About dialog.
 const String mpReleaseName = 'Base camp';
@@ -271,10 +276,6 @@ const double mpCatmullRomInteriorTangentFactor = 0.5;
 /// tolerance adapt to the data's geometric scale, enabling meaningful merging
 /// of segments regardless of coordinate magnitude.
 const double mpStraightToBezierFittingToleranceFraction = 0.1;
-
-/// Limits compatible with Dart VM (used on Linux, MacOS and Windows).
-const int mpMinimumInt = -0x7fffffffffffffff - 1;
-const int mpMaximumInt = 0x7fffffffffffffff;
 
 const double mpLogN10 = math.ln10;
 const double mp45DegreesInRad = math.pi / 4;
