@@ -1,8 +1,74 @@
 {
   "@@locale": "en",
+  "aboutMapiahDialogBuildMode": "Build mode: {buildMode}",
+  "@aboutMapiahDialogBuildMode": {
+    "description": "The Flutter build mode in the About dialog: debug, profile or release, Flutter's own names, not translated. Used on: TH2FileTabsPage",
+    "type": "text",
+    "placeholders": {
+      "buildMode": {}
+    }
+  },
+  "aboutMapiahDialogMultipleWindows": "multiple windows",
+  "@aboutMapiahDialogMultipleWindows": {
+    "description": "Part of the platform line of the About dialog, after the platform and package names: Mapiah can show more than one window. Used on: TH2FileTabsPage",
+    "type": "text"
+  },
+  "aboutMapiahDialogPackageWindowsInstaller": "installer",
+  "@aboutMapiahDialogPackageWindowsInstaller": {
+    "description": "Part of the platform line of the About dialog, after Windows: this build came with Mapiah's Windows installer. Used on: TH2FileTabsPage",
+    "type": "text"
+  },
+  "aboutMapiahDialogPlatform": "Platform: {platform}",
+  "@aboutMapiahDialogPlatform": {
+    "description": "The platform line of the About dialog: the platform, such as Linux or Web (WebAssembly), the package, such as AppImage, and the window mode, separated by commas. Used on: TH2FileTabsPage",
+    "type": "text",
+    "placeholders": {
+      "platform": {}
+    }
+  },
+  "aboutMapiahDialogSingleWindow": "single window",
+  "@aboutMapiahDialogSingleWindow": {
+    "description": "Part of the platform line of the About dialog, after the platform and package names: Mapiah shows a single window. Used on: TH2FileTabsPage",
+    "type": "text"
+  },
   "aboutMapiahDialogChangelog": "Changelog",
   "@aboutMapiahDialogChangelog": {
     "description": "The label for the changelog section in the About dialog. Used on: TH2FileTabsPage",
+    "type": "text"
+  },
+  "aboutMapiahDialogDevelopmentBuild": "Development build",
+  "@aboutMapiahDialogDevelopmentBuild": {
+    "description": "Heading of the development build information in the About dialog of builds that aren't exactly a release: any build mode, from a commit without a release tag or with uncommitted changes. Used on: TH2FileTabsPage",
+    "type": "text"
+  },
+  "aboutMapiahDialogDevelopmentBuildBranch": "Branch {branch}",
+  "@aboutMapiahDialogDevelopmentBuildBranch": {
+    "description": "The git branch a build that isn't exactly a release was made from, in the About dialog. Used on: TH2FileTabsPage",
+    "type": "text",
+    "placeholders": {
+      "branch": {}
+    }
+  },
+  "aboutMapiahDialogDevelopmentBuildCommit": "Commit {commitId} of {commitDateTime}",
+  "@aboutMapiahDialogDevelopmentBuildCommit": {
+    "description": "The git commit a development build was made from, and its date and time, in the About dialog. Used on: TH2FileTabsPage",
+    "type": "text",
+    "placeholders": {
+      "commitId": {},
+      "commitDateTime": {}
+    }
+  },
+  "aboutMapiahDialogDevelopmentBuildLatestRelease": "Based on release {release}",
+  "@aboutMapiahDialogDevelopmentBuildLatestRelease": {
+    "description": "The latest release a development build is based on, such as v1.5.0, in the About dialog. Used on: TH2FileTabsPage",
+    "type": "text",
+    "placeholders": {
+      "release": {}
+    }
+  },
+  "aboutMapiahDialogDevelopmentBuildUncommittedChanges": "With uncommitted changes",
+  "@aboutMapiahDialogDevelopmentBuildUncommittedChanges": {
+    "description": "Shown in the About dialog of a development build made from a checkout with uncommitted changes. Used on: TH2FileTabsPage",
     "type": "text"
   },
   "aboutMapiahDialogLicense": "License",

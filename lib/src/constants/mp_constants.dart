@@ -9,10 +9,10 @@ import 'package:mapiah/src/elements/types/th_line_type.dart';
 import 'package:mapiah/src/elements/types/th_point_type.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The integer limits `mpMinimumInt` and `mpMaximumInt`: the ones of the Dart
-/// VM on Linux, macOS and Windows, the ones of JavaScript in a browser.
-export 'package:mapiah/src/constants/mp_int_limits_web.dart'
-    if (dart.library.io) 'package:mapiah/src/constants/mp_int_limits_native.dart';
+/// mpMinimumInt and mpMaximumInt: the Dart VM's 64-bit limits on Linux, macOS
+/// and Windows, and the smaller limits that are exact on the web.
+export 'package:mapiah/src/constants/mp_int_limits_native.dart'
+    if (dart.library.js_interop) 'mp_int_limits_web.dart';
 
 // Optional release information constants. If empty, they are not shown
 // in the About dialog.
@@ -37,6 +37,21 @@ const bool mpIsFlatpak = bool.fromEnvironment('isFlatpak', defaultValue: false);
 // `--dart-define=isAppImage=true` when building). Defaults to false.
 const bool mpIsAppImage = bool.fromEnvironment(
   'isAppImage',
+  defaultValue: false,
+);
+
+// Compile-time flag to indicate we built the app for the Windows installer
+// (set with `--dart-define=isWindowsInstaller=true` when building). Defaults
+// to false.
+const bool mpIsWindowsInstaller = bool.fromEnvironment(
+  'isWindowsInstaller',
+  defaultValue: false,
+);
+
+// Compile-time flag to indicate we built the app for the macOS DMG (set with
+// `--dart-define=isMacOSDmg=true` when building). Defaults to false.
+const bool mpIsMacOSDmg = bool.fromEnvironment(
+  'isMacOSDmg',
   defaultValue: false,
 );
 
@@ -204,8 +219,14 @@ const double mpImageInsertXTherionScaleTolerance = 1e-4;
 const double mpImageInsertXTherionRotationDegTolerance = 1e-3;
 
 const double mpDoubleNextEpsilon = 2.220446049250313e-16;
-const double mpDoubleUpEpsilonFactor = 1.0 + mpDoubleNextEpsilon;
-const double mpDoubleDownEpsilonFactor = 1.0 - mpDoubleNextEpsilon;
+
+/// Layout of an IEEE 754 double read as two big-endian unsigned 32-bit words,
+/// as `MPNextAfterWeb` reads it: 8 bytes, the high word (sign, exponent and
+/// top of the significand) first and the low word at byte 4.
+const int mpDoubleByteSize = 8;
+const int mpDoubleLowWordByteOffset = 4;
+const int mpUint32MaxValue = 0xFFFFFFFF;
+
 const double mpDoubleComparisonEpsilon = 1e-9;
 const double mpDoubleComparisonEpsilonSquared =
     mpDoubleComparisonEpsilon * mpDoubleComparisonEpsilon;
