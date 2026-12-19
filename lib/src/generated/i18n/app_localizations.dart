@@ -97,11 +97,74 @@ abstract class AppLocalizations {
     Locale('pt'),
   ];
 
+  /// The Flutter build mode in the About dialog: debug, profile or release, Flutter's own names, not translated. Used on: TH2FileTabsPage
+  ///
+  /// In en, this message translates to:
+  /// **'Build mode: {buildMode}'**
+  String aboutMapiahDialogBuildMode(Object buildMode);
+
+  /// Part of the platform line of the About dialog, after the platform and package names: Mapiah can show more than one window. Used on: TH2FileTabsPage
+  ///
+  /// In en, this message translates to:
+  /// **'multiple windows'**
+  String get aboutMapiahDialogMultipleWindows;
+
+  /// Part of the platform line of the About dialog, after Windows: this build came with Mapiah's Windows installer. Used on: TH2FileTabsPage
+  ///
+  /// In en, this message translates to:
+  /// **'installer'**
+  String get aboutMapiahDialogPackageWindowsInstaller;
+
+  /// The platform line of the About dialog: the platform, such as Linux or Web (WebAssembly), the package, such as AppImage, and the window mode, separated by commas. Used on: TH2FileTabsPage
+  ///
+  /// In en, this message translates to:
+  /// **'Platform: {platform}'**
+  String aboutMapiahDialogPlatform(Object platform);
+
+  /// Part of the platform line of the About dialog, after the platform and package names: Mapiah shows a single window. Used on: TH2FileTabsPage
+  ///
+  /// In en, this message translates to:
+  /// **'single window'**
+  String get aboutMapiahDialogSingleWindow;
+
   /// The label for the changelog section in the About dialog. Used on: TH2FileTabsPage
   ///
   /// In en, this message translates to:
   /// **'Changelog'**
   String get aboutMapiahDialogChangelog;
+
+  /// Heading of the development build information in the About dialog of builds that aren't exactly a release: any build mode, from a commit without a release tag or with uncommitted changes. Used on: TH2FileTabsPage
+  ///
+  /// In en, this message translates to:
+  /// **'Development build'**
+  String get aboutMapiahDialogDevelopmentBuild;
+
+  /// The git branch a build that isn't exactly a release was made from, in the About dialog. Used on: TH2FileTabsPage
+  ///
+  /// In en, this message translates to:
+  /// **'Branch {branch}'**
+  String aboutMapiahDialogDevelopmentBuildBranch(Object branch);
+
+  /// The git commit a development build was made from, and its date and time, in the About dialog. Used on: TH2FileTabsPage
+  ///
+  /// In en, this message translates to:
+  /// **'Commit {commitId} of {commitDateTime}'**
+  String aboutMapiahDialogDevelopmentBuildCommit(
+    Object commitId,
+    Object commitDateTime,
+  );
+
+  /// The latest release a development build is based on, such as v1.5.0, in the About dialog. Used on: TH2FileTabsPage
+  ///
+  /// In en, this message translates to:
+  /// **'Based on release {release}'**
+  String aboutMapiahDialogDevelopmentBuildLatestRelease(Object release);
+
+  /// Shown in the About dialog of a development build made from a checkout with uncommitted changes. Used on: TH2FileTabsPage
+  ///
+  /// In en, this message translates to:
+  /// **'With uncommitted changes'**
+  String get aboutMapiahDialogDevelopmentBuildUncommittedChanges;
 
   /// The label for the license section in the About dialog. Used on: TH2FileTabsPage
   ///

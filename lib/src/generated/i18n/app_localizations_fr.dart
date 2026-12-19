@@ -10,7 +10,51 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String aboutMapiahDialogBuildMode(Object buildMode) {
+    return 'Build mode: $buildMode';
+  }
+
+  @override
+  String get aboutMapiahDialogMultipleWindows => 'multiple windows';
+
+  @override
+  String get aboutMapiahDialogPackageWindowsInstaller => 'installer';
+
+  @override
+  String aboutMapiahDialogPlatform(Object platform) {
+    return 'Platform: $platform';
+  }
+
+  @override
+  String get aboutMapiahDialogSingleWindow => 'single window';
+
+  @override
   String get aboutMapiahDialogChangelog => 'Journal des modifications';
+
+  @override
+  String get aboutMapiahDialogDevelopmentBuild => 'Development build';
+
+  @override
+  String aboutMapiahDialogDevelopmentBuildBranch(Object branch) {
+    return 'Branch $branch';
+  }
+
+  @override
+  String aboutMapiahDialogDevelopmentBuildCommit(
+    Object commitId,
+    Object commitDateTime,
+  ) {
+    return 'Commit $commitId of $commitDateTime';
+  }
+
+  @override
+  String aboutMapiahDialogDevelopmentBuildLatestRelease(Object release) {
+    return 'Based on release $release';
+  }
+
+  @override
+  String get aboutMapiahDialogDevelopmentBuildUncommittedChanges =>
+      'With uncommitted changes';
 
   @override
   String get aboutMapiahDialogLicense => 'Licence';
