@@ -48,6 +48,6 @@ Quand vous désactivez la télémétrie, toutes les données de télémétrie en
 
 Comme pour tout logiciel libre, vous pouvez lire le code source pour voir exactement comment la télémétrie fonctionne.
 
-Le code concerné est dans `lib/src/controllers/mp_telemetry_controller.dart`.
+Le code concerné est dans `lib/src/controllers/mp_telemetry_controller.dart` et `lib/src/widgets/mp_telemetry_consent_dialog.dart`.
 
-Les données de télémétrie sont enregistrées dans le fichier de réglages interne de Mapiah, puis envoyées au serveur par des requêtes HTTPS POST vers `https://api.mapiah.org/telemetry`.
+Les données de télémétrie sont enregistrées dans le fichier de réglages interne de Mapiah, puis envoyées au serveur par des requêtes HTTPS POST vers `https://api.mapiah.org/v1/telemetry`. Les avis d'adhésion et de retrait partent vers `https://api.mapiah.org/v1/telemetry/opt-in` et `https://api.mapiah.org/v1/telemetry/opt-out`.
