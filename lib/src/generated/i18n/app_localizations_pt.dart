@@ -846,6 +846,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get mpCommandDescriptionRenameStation => 'Renomear base';
 
   @override
+  String get mpCommandDescriptionRenameSurvey => 'Renomear topografia';
+
+  @override
   String get mpCommandDescriptionReorderImages => 'Reordenar imagens';
 
   @override
@@ -2510,6 +2513,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get projectTreeRenameStation => 'Renomear base…';
 
   @override
+  String get projectTreeRenameSurvey => 'Renomear topografia…';
+
+  @override
   String get projectTreeRunTherionButton => 'Executar Therion';
 
   @override
@@ -2608,6 +2614,38 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get renameStationUnsaved => 'Os arquivos alterados ficam sem salvar.';
+
+  @override
+  String get renameSurveyDialogTitle => 'Renomear topografia';
+
+  @override
+  String get renameSurveyFailed => 'Não foi possível renomear a topografia.';
+
+  @override
+  String get renameSurveyInvalidName =>
+      'O Therion não aceita esse nome: use letras sem acento, algarismos, _ e /, e, depois do primeiro caractere, também -.';
+
+  @override
+  String get renameSurveyNewNameHelper =>
+      'Só o nome da própria topografia: ela continua onde está.';
+
+  @override
+  String get renameSurveyNoReferences =>
+      'Os arquivos do projeto não têm essa topografia.';
+
+  @override
+  String get renameSurveySameName => 'Esse já é o nome da topografia.';
+
+  @override
+  String get renameSurveySiblingExists =>
+      'Outra topografia no mesmo lugar já tem esse nome.';
+
+  @override
+  String get renameSurveySurveyLabel => 'Topografia';
+
+  @override
+  String get renameSurveyUnknownSurvey =>
+      'Nenhuma topografia do projeto tem esse nome.';
 
   @override
   String get telemetryConsentDialogAccept => 'Sim, participar';
