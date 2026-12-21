@@ -800,6 +800,26 @@ const double mpLinePointRadiusToLineThicknessFactor = 2.0;
 /// reuse the recording.
 const double mpCanvasRecordingMarginFactor = 0.5;
 
+/// The width and height, in physical pixels, of the tiles a heavy reused
+/// recording of the canvas is drawn into for pans (see `THElementsPainter`'s
+/// `rasterizeRecording`).
+const int mpCanvasTileSize = 512;
+
+/// How many tiles a reused recording keeps at most, each of
+/// [mpCanvasTileSize] squared pixels (1 MB at 512): beyond it, those
+/// farthest from the screen are dropped. A pan back over the kept ones
+/// costs nothing.
+const int mpCanvasTilesMaxCount = 512;
+
+/// The size, in bytes (`Picture.approximateBytesUsed`), from which a reused
+/// recording of the canvas is drawn into tiles for pans (see
+/// `THElementsPainter`'s `rasterizeRecording`). Lighter recordings draw
+/// about as fast as tiles, without the cost of making them (about 0.1 s for
+/// an image of the screen and half a screen around it):
+/// the layers of small and medium files stay under about 250 KB, those of a
+/// file with about 74,000 elements and its XVI sketch reach 1 to 1.7 MB.
+const int mpCanvasRecordingRasterizeMinBytes = 512 * 1024;
+
 /// How far, in logical pixels, an element's drawing may reach beyond its
 /// points (symbols, decorations, labels) and still be drawn when its points
 /// are outside a reused recording's area.
@@ -1223,6 +1243,8 @@ const double mpFixStationDialogWidth = 560;
 /// Width of the rename station dialog.
 const double mpRenameStationDialogWidth = 600;
 
+const double mpRenameSurveyDialogWidth = 600;
+
 /// The coordinate system the _Fix station…_ dialog starts with when neither
 /// the centreline nor the project's `fix` lines give one: Therion's default.
 const String mpFixStationLocalSystem = 'local';
@@ -1411,12 +1433,17 @@ const int mpTH2ElementTypeIconSyntheticMPID = 1;
 const int mpTH2ElementTypeIconCacheLimit = 256;
 const double mpProjectTreeRailWidth = 32.0;
 const double mpProjectTreeErrorSummaryMaxHeight = 120.0;
-const int mpProjectTreeFilterDebounceMilliseconds = 150;
 const int mpProjectTreeUIPersistDebounceMilliseconds = 250;
 
 // Therion text editor (thconfig/.th) sizing, debounce, and interaction
 // constants.
 const int mpTextEditorReparseDebounceMilliseconds = 300;
+
+/// The pause in typing after which a search or filter field acts on what
+/// was typed, so typing a word acts once, not once per letter: the text
+/// editor's find bar, the project-wide search and the project tree's
+/// filter (`MPTypingPause`).
+const int mpTypingPauseMilliseconds = 250;
 
 /// The longest pause between two typed changes that still makes them one
 /// undo step, as Flutter's text field history does.
@@ -1494,8 +1521,7 @@ const List<String> mpFontconfigListMonospacedArguments = [
   'family',
 ];
 
-// Multi-file project search (Ctrl/Cmd+Shift+F) sizing and debounce constants.
-const int mpProjectSearchQueryDebounceMilliseconds = 300;
+// Multi-file project search (Ctrl/Cmd+Shift+F) sizing constants.
 const int mpProjectSearchPreviewMaxLength = 200;
 const double mpProjectSearchResultRowHeight = 24.0;
 const double mpProjectSearchGroupRowHeight = 28.0;
@@ -1517,6 +1543,35 @@ const double mpTextEditorLineNumberGutterMinWidth = 32.0;
 const double mpTextEditorLineNumberGutterPadding = 8.0;
 const double mpTextEditorDiagnosticMarkerSize = 8.0;
 const double mpTextEditorFoldToggleSize = 14.0;
+
+/// The least number of lines the text editor's syntax overlay lays out
+/// above and below the visible ones.
+const int mpTextEditorOverlayWindowMinMarginLines = 50;
+
+/// The text editor's overview ruler, at its right edge: its width, the
+/// space between its dashes and its sides, the least height of a dash and
+/// the opacity of the box of the visible part of the file.
+const double mpTextEditorOverviewRulerWidth = 12.0;
+const double mpTextEditorOverviewRulerDashInset = 2.0;
+const double mpTextEditorOverviewRulerMinDashHeight = 3.0;
+const double mpTextEditorOverviewRulerRemovalDashHeight = 2.0;
+const double mpTextEditorOverviewRulerViewportOpacity = 0.12;
+const double mpTextEditorOverviewRulerSelectionOpacity = 0.55;
+
+/// The most lines of a file the overview ruler measures in the text field's
+/// layout; it interpolates the others.
+const int mpTextEditorOverviewRulerMaxLineSamples = 512;
+
+/// Above this many lines, the overview ruler compares the text with the
+/// saved one only after the text stops changing for
+/// [mpTextEditorReparseDebounceMilliseconds].
+const int mpTextEditorOverviewRulerDiffDebounceLineCount = 5000;
+
+/// The line diff of the overview ruler marks every line between the common
+/// start and end as changed when they are more than this many lines on both
+/// sides, or need more than this many line insertions and removals.
+const int mpTextLineDiffMaxMiddleLines = 20000;
+const int mpTextLineDiffMaxEditDistance = 2000;
 
 /// The text editor's context menu items, as Flutter's desktop text selection
 /// toolbar buttons draw their labels, with the item's shortcut after a gap.

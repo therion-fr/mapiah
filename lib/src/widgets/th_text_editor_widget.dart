@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart' show RenderEditable;
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mapiah/src/auxiliary/mp_text_undo_history.dart';
+import 'package:mapiah/src/auxiliary/mp_typing_pause.dart';
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_font_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_shortcut_aux.dart';
@@ -15,6 +17,7 @@ import 'package:mapiah/src/auxiliary/th_text_completion_names_aux.dart';
 import 'package:mapiah/src/auxiliary/th_text_editor_diagnostic.dart';
 import 'package:mapiah/src/auxiliary/th_text_editor_fold_aux.dart';
 import 'package:mapiah/src/auxiliary/th_text_editor_syntax_highlighter.dart';
+import 'package:mapiah/src/auxiliary/th_text_line_diff_aux.dart';
 import 'package:mapiah/src/auxiliary/th_text_toggle_comment_aux.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/th_text_editor_buffer.dart';
@@ -26,6 +29,7 @@ import 'package:mapiah/src/widgets/th_text_editor_completion_popup_widget.dart';
 import 'package:mapiah/src/widgets/th_text_editor_context_menu_button_widget.dart';
 import 'package:mapiah/src/widgets/th_text_editor_diagnostic_marker_widget.dart';
 import 'package:mapiah/src/widgets/th_text_editor_line_number_gutter_widget.dart';
+import 'package:mapiah/src/widgets/th_text_editor_overview_ruler_widget.dart';
 import 'package:mapiah/src/controllers/th_project_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -185,6 +189,44 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
 
   final GlobalKey _editorStackKey = GlobalKey();
 
+  /// The text [_lineStarts] were computed for.
+  String? _lineStartsText;
+
+  /// The offset where each line of [_lineStartsText] starts.
+  List<int> _lineStarts = const <int>[0];
+
+  /// The overview ruler's changed lines, with the saved text and the
+  /// content they were computed from.
+  THTextLineDiff _overviewRulerDiff = THTextLineDiff.empty;
+  String? _overviewRulerDiffSaved;
+  String? _overviewRulerDiffContent;
+
+  /// Delays the overview ruler's diff of a large file until typing pauses.
+  Timer? _overviewRulerDiffTimer;
+
+  /// The overview ruler's line positions, with the text, field width and
+  /// line height they were measured for.
+  THTextEditorSampledLineGeometry? _rulerGeometry;
+  String? _rulerGeometryText;
+  double? _rulerGeometryWidth;
+  double? _rulerGeometryLineHeight;
+
+  /// The lines the syntax overlay lays out, `[_overlayFirstLine,
+  /// _overlayEndLine)`: the visible ones and a margin around them. Laying
+  /// out every line of a large file took many seconds.
+  int _overlayFirstLine = 0;
+  int _overlayEndLine = 0;
+
+  /// Whether the overlay's window was measured from the field's layout,
+  /// rather than estimated from the scroll offset.
+  bool _isOverlayWindowMeasured = false;
+
+  /// Where the window's first line is, and how tall the field's text is,
+  /// as last measured. They are measured after a frame or on scroll, never
+  /// while building: the field may then be one that is being replaced.
+  double _overlayTop = 0;
+  double _overlayContentHeight = 0;
+
   /// The text scaler of the main field, which the overlay shares.
   TextScaler _textScaler = TextScaler.noScaling;
 
@@ -252,6 +294,8 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
 
   @override
   void dispose() {
+    _overviewRulerDiffTimer?.cancel();
+    _findTypingPause.dispose();
     _textEditingController.removeListener(_onTextEditingChanged);
     _buffer.textFieldFocusNode.removeListener(_onTextFieldFocusChanged);
     _textEditingController.dispose();
@@ -269,12 +313,44 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
     super.dispose();
   }
 
+  /// Waits for a pause in typing in the find field before searching.
+  final MPTypingPause _findTypingPause = MPTypingPause();
+
   void _onFindEditingChanged() {
-    if (_isSyncingFindFromController) {
+    if (_isSyncingFindFromController ||
+        (_findEditingController.text == _find.findQuery)) {
+      _findTypingPause.cancel();
+
+      return;
+    }
+
+    _findTypingPause.schedule(_applyFindQuery);
+
+    /// An emptied field clears the search at once: there is nothing to scan.
+    if (_findEditingController.text.isEmpty) {
+      _findTypingPause.flush();
+    }
+  }
+
+  /// Searches for the find field's text.
+  void _applyFindQuery() {
+    if (!mounted) {
       return;
     }
 
     _find.setFindQuery(_findEditingController.text);
+  }
+
+  /// Closes the find bar, dropping a search still waiting for a pause.
+  void _closeFindBar() {
+    _findTypingPause.cancel();
+    _find.closeFindBar();
+  }
+
+  /// Runs [action] of the find bar on the find field's current text.
+  void _withFindQueryApplied(VoidCallback action) {
+    _findTypingPause.flush();
+    action();
   }
 
   void _onReplaceEditingChanged() {
@@ -549,7 +625,7 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
 
     if (event.logicalKey == LogicalKeyboardKey.escape &&
         _find.isFindBarVisible) {
-      _find.closeFindBar();
+      _closeFindBar();
 
       return KeyEventResult.handled;
     }
@@ -736,6 +812,7 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
 
     _buffer.lastScrollOffset = _textScrollController.offset;
     _syncScrollFollowers();
+    _updateOverlayWindow();
 
     if ((_completion != null) &&
         ((_textScrollController.offset - _completionScrollOffset).abs() >
@@ -1072,7 +1149,8 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
           _lastAcceptedValue = _textEditingController.value;
         }
 
-        if (_findEditingController.text != _find.findQuery) {
+        if (!_findTypingPause.isPending &&
+            (_findEditingController.text != _find.findQuery)) {
           _isSyncingFindFromController = true;
           _findEditingController.text = _find.findQuery;
           _findEditingController.selection = TextSelection.collapsed(
@@ -1163,16 +1241,13 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
                                 ),
                                 controller: _overlayScrollController,
                                 physics: const NeverScrollableScrollPhysics(),
-                                child: Stack(
-                                  children: <Widget>[
-                                    ..._buildDiagnosticMarkers(diagnostics),
-                                    _buildSyntaxOverlay(
-                                      content,
-                                      tokens,
-                                      findMatches,
-                                      activeMatchIndex,
-                                    ),
-                                  ],
+                                child: _buildWindowedOverlay(
+                                  content: content,
+                                  tokens: tokens,
+                                  diagnostics: diagnostics,
+                                  findMatches: findMatches,
+                                  activeMatchIndex: activeMatchIndex,
+                                  viewportHeight: constraints.maxHeight,
                                 ),
                               ),
                             ),
@@ -1189,6 +1264,13 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
                         ],
                       ),
                 ),
+              ),
+              _buildOverviewRuler(
+                content: content,
+                lineCount: lineCount,
+                diagnostics: diagnostics,
+                findMatches: findMatches,
+                activeMatchIndex: activeMatchIndex,
               ),
             ],
           ),
@@ -1947,7 +2029,7 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
                     border: InputBorder.none,
                     hintText: appLocalizations.textEditorFindHint,
                   ),
-                  onSubmitted: (_) => _find.findNext(),
+                  onSubmitted: (_) => _withFindQueryApplied(_find.findNext),
                 ),
               ),
               Text(
@@ -1976,19 +2058,19 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
                 key: const ValueKey('THTextEditorWidget|FindPreviousButton'),
                 icon: const Icon(Icons.keyboard_arrow_up),
                 tooltip: appLocalizations.textEditorFindPreviousTooltip,
-                onPressed: _find.findPrevious,
+                onPressed: () => _withFindQueryApplied(_find.findPrevious),
               ),
               IconButton(
                 key: const ValueKey('THTextEditorWidget|FindNextButton'),
                 icon: const Icon(Icons.keyboard_arrow_down),
                 tooltip: appLocalizations.textEditorFindNextTooltip,
-                onPressed: _find.findNext,
+                onPressed: () => _withFindQueryApplied(_find.findNext),
               ),
               IconButton(
                 key: const ValueKey('THTextEditorWidget|FindCloseButton'),
                 icon: const Icon(Icons.close),
                 tooltip: appLocalizations.textEditorFindCloseTooltip,
-                onPressed: _find.closeFindBar,
+                onPressed: _closeFindBar,
               ),
             ],
           ),
@@ -2010,12 +2092,16 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
                 ),
                 TextButton(
                   key: const ValueKey('THTextEditorWidget|ReplaceButton'),
-                  onPressed: isReadOnly ? null : _find.replaceActiveMatch,
+                  onPressed: isReadOnly
+                      ? null
+                      : () => _withFindQueryApplied(_find.replaceActiveMatch),
                   child: Text(appLocalizations.textEditorReplaceButton),
                 ),
                 TextButton(
                   key: const ValueKey('THTextEditorWidget|ReplaceAllButton'),
-                  onPressed: isReadOnly ? null : _find.replaceAllMatches,
+                  onPressed: isReadOnly
+                      ? null
+                      : () => _withFindQueryApplied(_find.replaceAllMatches),
                   child: Text(appLocalizations.textEditorReplaceAllButton),
                 ),
               ],
@@ -2042,6 +2128,434 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
           ),
         ),
     ];
+  }
+
+  /// The offset where each line of [text] starts, cached for the last text.
+  List<int> _lineStartsOf(String text) {
+    if (text != _lineStartsText) {
+      final List<int> starts = <int>[0];
+
+      for (int index = 0; index < text.length; index++) {
+        if (text.codeUnitAt(index) == 0x0A) {
+          starts.add(index + 1);
+        }
+      }
+
+      _lineStarts = starts;
+      _lineStartsText = text;
+    }
+
+    return _lineStarts;
+  }
+
+  /// The 0-based line of [offset], from [lineStarts].
+  static int _lineOfOffset(List<int> lineStarts, int offset) {
+    int low = 0;
+    int high = lineStarts.length - 1;
+
+    while (low < high) {
+      final int middle = (low + high + 1) ~/ 2;
+
+      if (lineStarts[middle] <= offset) {
+        low = middle;
+      } else {
+        high = middle - 1;
+      }
+    }
+
+    return low;
+  }
+
+  /// The lines [range] of the text touches: a range that ends at the start
+  /// of a line leaves that line out, unless it is also its first line.
+  static THTextLineRange _linesOfRange(List<int> lineStarts, TextRange range) {
+    final int startLine = _lineOfOffset(lineStarts, range.start);
+    int endLine = _lineOfOffset(lineStarts, range.end);
+
+    if ((endLine > startLine) && (lineStarts[endLine] == range.end)) {
+      endLine--;
+    }
+
+    return THTextLineRange(startLine, endLine + 1);
+  }
+
+  /// The overview ruler's changed lines: the diff of [content] with the
+  /// buffer's saved text, kept from the last time when neither changed. In
+  /// a large file, a new diff waits until typing pauses.
+  THTextLineDiff _overviewRulerChangedLines(String content, int lineCount) {
+    if (!_buffer.isDirty) {
+      _overviewRulerDiffTimer?.cancel();
+      _overviewRulerDiff = THTextLineDiff.empty;
+      _overviewRulerDiffSaved = null;
+      _overviewRulerDiffContent = null;
+
+      return _overviewRulerDiff;
+    }
+
+    final String saved = _buffer.savedContent;
+
+    if ((saved == _overviewRulerDiffSaved) &&
+        (content == _overviewRulerDiffContent)) {
+      return _overviewRulerDiff;
+    }
+
+    if (lineCount <= mpTextEditorOverviewRulerDiffDebounceLineCount) {
+      _overviewRulerDiffTimer?.cancel();
+      _setOverviewRulerDiff(saved, content);
+
+      return _overviewRulerDiff;
+    }
+
+    _overviewRulerDiffTimer?.cancel();
+    _overviewRulerDiffTimer = Timer(
+      const Duration(milliseconds: mpTextEditorReparseDebounceMilliseconds),
+      () {
+        if (!mounted) {
+          return;
+        }
+
+        setState(() {
+          _setOverviewRulerDiff(_buffer.savedContent, _buffer.content);
+        });
+      },
+    );
+
+    return _overviewRulerDiff;
+  }
+
+  void _setOverviewRulerDiff(String saved, String content) {
+    _overviewRulerDiff = thTextLineDiff(saved: saved, current: content);
+    _overviewRulerDiffSaved = saved;
+    _overviewRulerDiffContent = content;
+  }
+
+  /// The lines of [findMatches], merged.
+  static List<THTextLineRange> _findMatchLines(
+    List<int> lineStarts,
+    List<TextRange> findMatches,
+  ) {
+    final List<THTextLineRange> ranges = <THTextLineRange>[];
+
+    for (final TextRange match in findMatches) {
+      final THTextLineRange lines = _linesOfRange(lineStarts, match);
+
+      if (ranges.isNotEmpty && (ranges.last.end >= lines.start)) {
+        if (lines.end > ranges.last.end) {
+          ranges[ranges.length - 1] = THTextLineRange(
+            ranges.last.start,
+            lines.end,
+          );
+        }
+      } else {
+        ranges.add(lines);
+      }
+    }
+
+    return ranges;
+  }
+
+  /// The main field's line positions, from its layout when it has one.
+  /// The main field's laid-out text, when it shows [text].
+  RenderEditable? _mainRenderEditable(String text) {
+    final BuildContext? fieldContext = _buffer.textFieldFocusNode.context;
+    final RenderEditable? renderEditable = fieldContext
+        ?.findAncestorStateOfType<EditableTextState>()
+        ?.renderEditable;
+
+    if ((renderEditable == null) ||
+        !renderEditable.attached ||
+        !renderEditable.hasSize ||
+        (renderEditable.plainText != text)) {
+      return null;
+    }
+
+    return renderEditable;
+  }
+
+  /// The first and last lines of [text] the main field shows, from its
+  /// layout, or null before it is laid out.
+  (int, int)? _visibleLines(String text) {
+    final RenderEditable? renderEditable = _mainRenderEditable(text);
+
+    if (renderEditable == null) {
+      return null;
+    }
+
+    final List<int> lineStarts = _lineStartsOf(text);
+    final int topOffset = renderEditable
+        .getPositionForPoint(renderEditable.localToGlobal(Offset.zero))
+        .offset;
+    final int bottomOffset = renderEditable
+        .getPositionForPoint(
+          renderEditable.localToGlobal(Offset(0, renderEditable.size.height)),
+        )
+        .offset;
+
+    return (
+      _lineOfOffset(lineStarts, topOffset),
+      _lineOfOffset(lineStarts, bottomOffset),
+    );
+  }
+
+  /// Moves the overlay's window of lines when the visible lines leave it,
+  /// or when it was only estimated.
+  void _updateOverlayWindow() {
+    if (!mounted) {
+      return;
+    }
+
+    final String text = _textEditingController.text;
+    final (int, int)? visible = _visibleLines(text);
+
+    if ((visible == null) || (_textScrollController.positions.length != 1)) {
+      return;
+    }
+
+    final (int firstVisible, int lastVisible) = visible;
+    final int lineCount = _lineStartsOf(text).length;
+    final bool isInside =
+        (firstVisible >= _overlayFirstLine) &&
+        (lastVisible < _overlayEndLine) &&
+        (_overlayEndLine <= lineCount);
+    int first = _overlayFirstLine;
+    int end = _overlayEndLine;
+
+    if (!_isOverlayWindowMeasured || !isInside) {
+      final int margin = math.max(
+        lastVisible - firstVisible + 1,
+        mpTextEditorOverlayWindowMinMarginLines,
+      );
+
+      first = math.max(0, firstVisible - margin);
+      end = math.min(lineCount, lastVisible + 1 + margin);
+    }
+
+    final THTextEditorOverviewRulerGeometry geometry = _fieldLineGeometry();
+    final double top = geometry.lineTop(first);
+    final double contentHeight =
+        _textScrollController.position.hasContentDimensions &&
+            _textScrollController.position.hasViewportDimension
+        ? math.max(
+            geometry.textHeight,
+            _textScrollController.position.maxScrollExtent +
+                _textScrollController.position.viewportDimension,
+          )
+        : geometry.textHeight;
+
+    if (_isOverlayWindowMeasured &&
+        (first == _overlayFirstLine) &&
+        (end == _overlayEndLine) &&
+        ((top - _overlayTop).abs() < mpDoubleComparisonEpsilon) &&
+        ((contentHeight - _overlayContentHeight).abs() <
+            mpDoubleComparisonEpsilon)) {
+      return;
+    }
+
+    setState(() {
+      _overlayFirstLine = first;
+      _overlayEndLine = end;
+      _overlayTop = top;
+      _overlayContentHeight = contentHeight;
+      _isOverlayWindowMeasured = true;
+    });
+  }
+
+  /// The syntax overlay and the diagnostic markers, as tall as the field's
+  /// text, with only the window's lines laid out, at the top of its first
+  /// line.
+  Widget _buildWindowedOverlay({
+    required String content,
+    required List<THTextEditorToken> tokens,
+    required List<THTextEditorDiagnostic> diagnostics,
+    required List<TextRange> findMatches,
+    required int? activeMatchIndex,
+    required double viewportHeight,
+  }) {
+    final List<int> lineStarts = _lineStartsOf(content);
+    final int lineCount = lineStarts.length;
+
+    /// Before the field's layout, or when the text lost lines, the window
+    /// is estimated from the scroll offset; a frame later it is measured.
+    if (!_isOverlayWindowMeasured || (_overlayEndLine > lineCount)) {
+      _isOverlayWindowMeasured = false;
+
+      final int visibleCount = math.max(
+        1,
+        (viewportHeight / _lineHeight).ceil(),
+      );
+      final int margin = math.max(
+        visibleCount,
+        mpTextEditorOverlayWindowMinMarginLines,
+      );
+      final int firstEstimate = (_buffer.lastScrollOffset / _lineHeight)
+          .floor();
+
+      _overlayFirstLine = (firstEstimate - margin).clamp(0, lineCount);
+      _overlayEndLine = (firstEstimate + visibleCount + margin).clamp(
+        _overlayFirstLine,
+        lineCount,
+      );
+      _overlayTop = _overlayFirstLine * _lineHeight;
+      _overlayContentHeight = math.max(
+        lineCount * _lineHeight,
+        _overlayContentHeight,
+      );
+    }
+
+    /// After the frame, the field's layout says which lines are visible: an
+    /// edit can move them without scrolling, as when _Replace all_ removes
+    /// lines above them.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateOverlayWindow());
+
+    final int startOffset =
+        lineStarts[_overlayFirstLine.clamp(0, lineCount - 1)];
+    final int endOffset = (_overlayEndLine < lineCount)
+        ? lineStarts[_overlayEndLine]
+        : content.length;
+    final (
+      List<THTextEditorToken> windowTokens,
+      List<TextRange> windowMatches,
+      int? windowActiveMatchIndex,
+    ) = thTextEditorOverlayWindow(
+      startOffset: startOffset,
+      endOffset: endOffset,
+      tokens: tokens,
+      findMatches: findMatches,
+      activeMatchIndex: activeMatchIndex,
+    );
+
+    return SizedBox(
+      key: const ValueKey('THTextEditorWidget|SyntaxOverlayContent'),
+      height: _overlayContentHeight,
+      child: Stack(
+        children: <Widget>[
+          ..._buildDiagnosticMarkers(diagnostics),
+          Positioned(
+            top: _overlayTop,
+            left: 0,
+            right: 0,
+            child: _buildSyntaxOverlay(
+              content.substring(startOffset, endOffset),
+              windowTokens,
+              windowMatches,
+              windowActiveMatchIndex,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The overview ruler's line positions: a few lines of the field's
+  /// layout, measured again only when the text, the field's width or the
+  /// line height change, so scrolling and repainting cost nothing.
+  THTextEditorOverviewRulerGeometry _overviewRulerGeometry() {
+    final THTextEditorOverviewRulerGeometry exact = _fieldLineGeometry();
+
+    if (exact is! THTextEditorFieldLineGeometry) {
+      return exact;
+    }
+
+    final String text = _textEditingController.text;
+    final double width = exact.renderEditable.size.width;
+    final THTextEditorSampledLineGeometry? cached = _rulerGeometry;
+
+    if ((cached != null) &&
+        identical(text, _rulerGeometryText) &&
+        (width == _rulerGeometryWidth) &&
+        (_lineHeight == _rulerGeometryLineHeight)) {
+      return cached;
+    }
+
+    final THTextEditorSampledLineGeometry measured =
+        THTextEditorSampledLineGeometry.measure(
+          exact,
+          lineCount: _lineStartsOf(text).length,
+        );
+
+    _rulerGeometry = measured;
+    _rulerGeometryText = text;
+    _rulerGeometryWidth = width;
+    _rulerGeometryLineHeight = _lineHeight;
+
+    return measured;
+  }
+
+  /// The main field's line positions, measured line by line in its layout
+  /// when it has one.
+  THTextEditorOverviewRulerGeometry _fieldLineGeometry() {
+    final String text = _textEditingController.text;
+    final List<int> lineStarts = _lineStartsOf(text);
+    final RenderEditable? renderEditable = _mainRenderEditable(text);
+
+    if (renderEditable == null) {
+      return THTextEditorUniformLineGeometry(
+        lineCount: lineStarts.length,
+        lineHeight: _lineHeight,
+      );
+    }
+
+    return THTextEditorFieldLineGeometry(
+      renderEditable: renderEditable,
+      lineStarts: lineStarts,
+      lineHeight: _lineHeight,
+      textLength: text.length,
+    );
+  }
+
+  Widget _buildOverviewRuler({
+    required String content,
+    required int lineCount,
+    required List<THTextEditorDiagnostic> diagnostics,
+    required List<TextRange> findMatches,
+    required int? activeMatchIndex,
+  }) {
+    final List<int> lineStarts = _lineStartsOf(content);
+    final THTextLineDiff changedLines = _overviewRulerChangedLines(
+      content,
+      lineCount,
+    );
+    final List<THTextLineRange> findMatchLines = _findMatchLines(
+      lineStarts,
+      findMatches,
+    );
+    final THTextLineRange? activeFindMatchLines =
+        ((activeMatchIndex != null) &&
+            (activeMatchIndex >= 0) &&
+            (activeMatchIndex < findMatches.length))
+        ? _linesOfRange(lineStarts, findMatches[activeMatchIndex])
+        : null;
+    final Map<int, THTextEditorDiagnosticSeverity> diagnosticLines =
+        thTextEditorDiagnosticLines(diagnostics);
+
+    /// The selection changes without the buffer changing, so it is read in
+    /// a builder of its own.
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _textEditingController,
+      builder: (BuildContext context, TextEditingValue value, Widget? _) {
+        final TextSelection selection = value.selection;
+        final THTextLineRange? selectionLines =
+            (selection.isValid &&
+                !selection.isCollapsed &&
+                (selection.end <= value.text.length))
+            ? _linesOfRange(_lineStartsOf(value.text), selection)
+            : null;
+
+        return THTextEditorOverviewRulerWidget(
+          marks: THTextEditorOverviewRulerMarks(
+            lineCount: lineCount,
+            changedLines: changedLines.changedLines,
+            removalLines: changedLines.removalLines,
+            findMatchLines: findMatchLines,
+            activeFindMatchLines: activeFindMatchLines,
+            selectionLines: selectionLines,
+            diagnosticLines: diagnosticLines,
+          ),
+          geometry: _overviewRulerGeometry,
+          scrollController: _textScrollController,
+        );
+      },
+    );
   }
 
   Widget _buildSyntaxOverlay(

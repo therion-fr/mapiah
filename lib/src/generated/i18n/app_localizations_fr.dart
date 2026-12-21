@@ -861,6 +861,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mpCommandDescriptionRenameStation => 'Renommer une station';
 
   @override
+  String get mpCommandDescriptionRenameSurvey => 'Rename survey';
+
+  @override
   String get mpCommandDescriptionReorderImages => 'Changer l\'ordre des images';
 
   @override
@@ -2534,6 +2537,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get projectTreeRenameStation => 'Renommer une station…';
 
   @override
+  String get projectTreeRenameSurvey => 'Rename survey…';
+
+  @override
   String get projectTreeRunTherionButton => 'Lancer Therion';
 
   @override
@@ -2633,6 +2639,38 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get renameStationUnsaved =>
       'Les fichiers modifiés restent à enregistrer.';
+
+  @override
+  String get renameSurveyDialogTitle => 'Rename survey';
+
+  @override
+  String get renameSurveyFailed => 'The survey couldn\'t be renamed.';
+
+  @override
+  String get renameSurveyInvalidName =>
+      'Therion doesn\'t accept this name: use letters without accents, digits, _ and /, and, after the first character, also -.';
+
+  @override
+  String get renameSurveyNewNameHelper =>
+      'Only the survey\'s own name: it stays where it is.';
+
+  @override
+  String get renameSurveyNoReferences =>
+      'The project\'s files don\'t have this survey.';
+
+  @override
+  String get renameSurveySameName => 'This is already the survey\'s name.';
+
+  @override
+  String get renameSurveySiblingExists =>
+      'Another survey in the same place already has this name.';
+
+  @override
+  String get renameSurveySurveyLabel => 'Survey';
+
+  @override
+  String get renameSurveyUnknownSurvey =>
+      'No survey of the project has this name.';
 
   @override
   String get telemetryConsentDialogAccept => 'Oui, participer';
