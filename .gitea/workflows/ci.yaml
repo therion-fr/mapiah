@@ -67,14 +67,21 @@ jobs:
       # The runner works as root, which may write to read-only files. Without dac_override it may
       # not, as for a user: t3980 expects a write to such a file to fail. The SDK's files keep the
       # owner they have in its archive, so they need the runner's one to stay writable.
+      # Two shards, not one per processor: the runner has 8 GB of memory, which it shares with the
+      # jobs of other repositories. The tests take about 5.5 GB with four shards, 4.6 GB with two.
       - name: Test
         run: |
           chown -R "$(id -u):$(id -g)" "$FLUTTER_ROOT"
-          setpriv --bounding-set=-dac_override --inh-caps=-dac_override scripts/test_fast.sh
+          setpriv --bounding-set=-dac_override --inh-caps=-dac_override scripts/test_fast.sh 2
 
   # The web build of the fork: upstream does not support the web. This job only checks that the
   # compilation still succeeds; it does not start the app in a browser.
+  #
+  # It waits for the tests, whatever their result: both at once need more memory than the runner has,
+  # which froze it.
   build-web:
+    needs: test
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
