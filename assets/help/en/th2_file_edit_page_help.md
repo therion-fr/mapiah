@@ -51,6 +51,7 @@ _Note: Mapiah treats the Ctrl and Meta (Command on macOS) keys as interchangeabl
 - [Split line at selected points](#split-line-at-selected-points)
 - [Split lines at crossings](#split-lines-at-crossings)
 - [Join lines at coinciding extremities](#join-lines-at-coinciding-extremities)
+- [Join](#join)
 - [Merge areas](#merge-areas)
 - [Hide elements](#hide-elements)
 - [Search and select](#search-and-select)
@@ -166,7 +167,7 @@ The buttons are in two rows. First row:
 
 Second row, with the view and editing aids:
 * _Text_: shows the file as text (see [Text mode](#text-mode)). (F2)
-* _Loupe_: turns the loupe on and off. Drawn pressed while the loupe is on. (See [Loupe](#loupe)) (Ctrl+Alt+Z)
+* _Loupe_: turns the loupe (magnifier) on and off. (See [Loupe](#loupe)) (Ctrl+Alt+Z)
 * _Direction ticks_: turns on and off the direction ticks on lines that aren't selected, the same as the _Show direction ticks on non-selected lines_ setting. Drawn pressed while they are on. (Ctrl+Alt+R)
 * ![Snap button](assets/help/images/buttonSnap.png "Snap")  _Snap_: toggles the snap window where the snap options are presented.
 * _Default options_: opens the default options overlay window where default option values can be set for new points, lines, and areas. (O with no elements selected)
@@ -195,7 +196,11 @@ In case there are available redoes when a new edit operation is performed, the r
   * ![Zoom out button](assets/help/images/buttonZoomOut.png "Zoom out")  _Zoom out_: zooms out the TH2 file view. (- or _)
 
 ### Loupe
-While the mouse is over the drawing area, a loupe in its bottom left corner, above the scale bar, shows the drawing magnified around the mouse cursor, which is always at its center. It follows the cursor, also while dragging, and stays in place while the cursor moves. Drag the tab on its top edge to move it anywhere over the drawing area; it keeps that place in every file and after a restart, and a double click on the tab puts it back in the corner. Clicks and drags over it act on the drawing under it. **Ctrl+Alt+Z**, or the _Loupe_ button in the top right corner, turns it on and off. The settings _Show loupe_ and _Loupe magnification_, in the TH2 edit section of the settings, control it.
+While the mouse is over the drawing area, a loupe (magnifier) is displayed in the bottom left corner above the scale bar.  It shows the drawing enlarged around the mouse cursor. It follows the cursor as it moves around the canvas.
+
+Drag the tab on its top edge to move it anywhere over the drawing area.  The loupe location is remembered from then on. Double clicking its tab puts it back in the corner. Clicks and drags over the magnifier act on the drawing underneath it.
+
+**Ctrl+Alt+Z**, or the _Loupe_ button  (TODO: add button image) in the top right corner, toggles it on and off. The settings _Show loupe_ and _Loupe magnification_, in the TH2 edit section of the settings, control it.
 
 ## Drawing lines
 When drawing lines, each new segment is initially created as a straight line segment. To convert it to a Bézier Curve line segment, do not release the mouse button and drag. The mouse position will be treated as the position of the single control point of a quadratic Bézier Curve.
@@ -549,6 +554,18 @@ The action is enabled when at least two lines are selected.
 - The operation can be undone with _Ctrl+Z_.
 
 If no coinciding extremities are found, Mapiah shows a message and performs no changes.
+
+## Join
+
+Click the **Join…** button to write a `join` line, which tells Therion that the selected points and lines connect with others, usually of other scraps. The drawing itself stays as it is: Therion joins the elements when it makes the map. To turn selected lines into a single one, use [Join lines at coinciding extremities](#join-lines-at-coinciding-extremities) instead.
+
+**When is it available:**
+The button is enabled when only points and lines are selected, one or more, and the file is part of the open project.
+
+**How it works:**
+- The dialog starts with the selected elements. Add the others, such as a line of another scrap, by their IDs.
+- Elements without an ID get one when you join. _Ctrl+Z_ takes back the new IDs, but not the `join` line, which is an unsaved edit of a `.th` file.
+- The project's help page describes the rest of the dialog, in _Join…_.
 
 ## Merge areas
 
