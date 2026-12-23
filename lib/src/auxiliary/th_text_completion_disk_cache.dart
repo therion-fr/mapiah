@@ -4,9 +4,9 @@ import 'dart:io' show FileSystemException;
 
 import 'package:mapiah/src/auxiliary/mp_file_system.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/auxiliary/th2_object_ids_aux.dart';
 import 'package:mapiah/src/auxiliary/th_text_completion_types.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
-import 'package:mapiah/src/controllers/th_project_new_file_aux.dart';
 import 'package:path/path.dart' as p;
 
 /// What autocomplete reads from disk, such as a folder's entries, read
@@ -62,19 +62,16 @@ class THTextCompletionDiskCache<T> {
     );
   }
 
-  /// The scrap IDs of `.th2` files, by their absolute paths; none for a
-  /// file that can't be read. [fileSystem] defaults to
-  /// `MPLocator().mpFileSystem`, at each read.
-  static THTextCompletionDiskCache<List<String>> th2ScrapIds({
+  /// The IDs of `.th2` files, by their absolute paths; none for a file that
+  /// can't be read. [fileSystem] defaults to `MPLocator().mpFileSystem`, at
+  /// each read.
+  static THTextCompletionDiskCache<THTextCompletionTH2Ids> th2Ids({
     void Function(String path)? onLoaded,
     DateTime Function()? now,
     MPFileSystem? fileSystem,
   }) {
-    return THTextCompletionDiskCache<List<String>>(
-      load: (String path) async => (await THProjectNewFileAux.scrapIDsInAsync(
-        path,
-        fileSystem: fileSystem,
-      )).toList(),
+    return THTextCompletionDiskCache<THTextCompletionTH2Ids>(
+      load: (String path) => TH2ObjectIdsAux.read(path, fileSystem: fileSystem),
       onLoaded: onLoaded,
       now: now,
     );
