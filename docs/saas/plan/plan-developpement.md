@@ -111,7 +111,7 @@ Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il re
 | Spécification technique ([spec-technique.md](../specs/spec-technique.md)) | écrite, des points ouverts |
 | ADR-0001 à ADR-0008 | écrits |
 | Prototype A, Mapiah en Flutter web ([étude](../etudes/prototype-a-flutter-web.md)) | compile (#11) et démarre dans un navigateur (#14) ; l'ouverture d'un projet reste à faire (#34, #35) |
-| Prototype B, édition simultanée d'un `.th2` | à faire |
+| Prototype B, édition simultanée d'un `.th2` ([étude](../etudes/prototype-b-edition-simultanee.md)) | mesuré (#16) ; l'[ADR-0018](../adr/0018-modele-edition-simultanee.md) est acceptée ; l'essai dans Mapiah web reste à faire (#17) |
 | Proposition à l'amont ([texte](proposition-amont-cible-web.md)) | publiée : rsevero/mapiah#60, réponse attendue |
 
 ## Décisions prises le 18 décembre 2026
@@ -147,7 +147,7 @@ Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il re
 |---|---|---|
 | L'échéance du premier trimestre 2027 couvre l'étape 5 | retard probable si un prototype échoue | finir les prototypes A et B en premier ; revoir l'échéance à leur issue |
 | L'amont demande une autre forme pour les interfaces | code du fork à reprendre | interfaces petites, dans des fichiers neufs ; suivre rsevero/mapiah#60 |
-| Pas d'identifiant stable dans un `.th2` | le dessin simultané est fragile | prototype B avant tout engagement |
+| Pas d'identifiant stable dans un `.th2` | le dessin simultané est fragile | table d'identifiants sur le serveur (ADR-0018) ; à confirmer dans Mapiah web (#17) |
 | Dépôts lourds (212 et 231 Mo) | premier chargement long | charger à la demande ; ADR-0008 |
-| Deux techniques d'interface dans une page | accessibilité incohérente | protocole entre la coque et Mapiah web (T-MAP-06) |
+| Deux techniques d'interface dans une page | accessibilité incohérente | protocole entre la coque et Mapiah web (T-MAP-06, [ADR-0019](https://archive.cds74.org/CDS74/underock/src/branch/main/docs/adr/0019-mapiah-web-iframe.md)) |
 | Code exécuté à la compilation | fuite ou abus | bac à sable (ADR-0005), projets privés |
