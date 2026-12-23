@@ -73,7 +73,8 @@ Le ticket chapeau est CDS74/underock#1. Il liste les mêmes tickets, avec leur �
 | 4 | #34 | Système de fichiers distant d'Underock | #13, CDS74/underock#47 |
 | 4 | #35 | Ouvrir `sous-dine` dans Mapiah web, et mesurer | #14, #34 |
 | 4 | CDS74/underock#48 | Réglages de Mapiah par compte, côté serveur | — |
-| 4 | #36 | Exécuteur Therion et réglages distants d'Underock | #14, #34, CDS74/underock#48 |
+| 4 | #36 | Compiler depuis Mapiah web par la file d'Underock | #14, #34 |
+| 4 | #51 | Réglages de Mapiah par compte, côté Mapiah web | #34, CDS74/underock#48 |
 | 4 | CDS74/underock#10 | Embarquer Mapiah web dans la coque | CDS74/underock#5, #14, #15, #34, #35 |
 | 5 | #17 | Opérations partagées sur un .th2 et annulation par personne | #16, #13 |
 | 5 | CDS74/underock#11 | Édition simultanée du texte | CDS74/underock#10, #16 |
@@ -88,8 +89,8 @@ distant qui l'emploie. #35 ouvre un projet réel dans un navigateur et mesure.
 
 Le même jour, le ticket #14 a été coupé en trois. Il garde les points d'accroche destinés à l'amont :
 service Therion remplaçable, variante sans isolate, absences du web. CDS74/underock#48 garde les
-réglages par compte sur le serveur. #36 écrit l'exécuteur et les réglages distants, dans des fichiers
-propres au fork.
+réglages par compte sur le serveur. #36 écrit l'exécuteur distant, dans des fichiers propres au fork.
+Les réglages distants ont ensuite leur propre ticket, #51.
 
 Relevé du 23 décembre 2026 sur #34. Le système de fichiers distant est écrit, dans `lib/src/underock/`
 et `lib/main_underock.dart`. L'essai s'est fait contre un vrai serveur Underock (`b3e87dd`), avec la
@@ -100,6 +101,17 @@ enregistré un `.th` et un `.th2`. Deux faits concernent les tickets suivants :
   (`script-src 'self'`) et l'élément `<base>` de la page (`base-uri 'none'`). L'essai l'a contournée
   dans le navigateur. CDS74/underock#10 doit l'adapter pour les pages de Mapiah.
 - Une session expirée arrête la file d'écriture sans message : l'écran des états vient avec #37.
+
+Relevé du 23 décembre 2026 sur #36. L'exécuteur distant est écrit, dans `lib/src/underock/`. Mapiah
+web enregistre le brouillon, lance la compilation, suit la file, puis affiche le journal de Therion.
+L'essai s'est fait contre un vrai serveur Underock (`bc5ce6d`) et un exécuteur `ngkarst-therion`,
+dans Chromium et dans Firefox. Trois faits concernent les tickets suivants :
+
+- `MPUnderockDraftSaver` enregistre le brouillon et nomme les fichiers absents du serveur. #37 et #38
+  l'emploient aussi.
+- Avant #38, une compilation vide l'annulation des `.th2` modifiés, comme Ctrl+S.
+- Un exécuteur local suffit pour `test/t4167_mp_underock_real_server_test.dart`. Sans exécuteur, ses
+  deux tests de compilation sont ignorés.
 
 Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il reste à créer.
 

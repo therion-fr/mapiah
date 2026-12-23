@@ -19,7 +19,9 @@ Future<void> main() async {
 
   switch (result) {
     case final MPUnderockStartReady ready:
-      mapiah.mpLocator.mpFileSystem = ready.fileSystem;
+      mapiah.mpLocator
+        ..mpFileSystem = ready.fileSystem
+        ..mpTherionBackend = ready.therionBackend;
 
       /// Without an option: `--thconfig` would run Therion too.
       mapiah.main(<String>[ready.rootFile]);

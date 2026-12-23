@@ -15,6 +15,8 @@ class MPUnderockAddress {
   static const String draftParameter = 'brouillon';
   static const String rootFileParameter = 'topo';
 
+  static const String _compilationsSegment = 'compilations';
+
   static final RegExp _namePattern = RegExp(r'^[A-Za-z0-9._-]+$');
   static final RegExp _controlCharacterPattern = RegExp(
     r'[\u0000-\u001f\u007f-\u009f]',
@@ -64,8 +66,8 @@ class MPUnderockAddress {
     final String rootFile = parameters[rootFileParameter] ?? '';
 
     if ((depot.length != 2) ||
-        !depot.every(_isName) ||
-        !_isName(draft) ||
+        !depot.every(isName) ||
+        !isName(draft) ||
         !isValidPath(rootFile)) {
       return null;
     }
@@ -79,7 +81,9 @@ class MPUnderockAddress {
     );
   }
 
-  static bool _isName(String name) =>
+  /// Whether [name] can be a segment of a route as it is, as the name of a
+  /// repository or an identifier of the server.
+  static bool isName(String name) =>
       (name != '.') && (name != '..') && _namePattern.hasMatch(name);
 
   /// Whether the server accepts [path] as the path of a file of a draft:
@@ -102,7 +106,7 @@ class MPUnderockAddress {
         );
   }
 
-  Uri _route(String name, {String? path}) => origin.replace(
+  Uri _route(List<String> segments, {String? path}) => origin.replace(
     pathSegments: <String>[
       'api',
       'projets',
@@ -110,17 +114,32 @@ class MPUnderockAddress {
       repository,
       'brouillons',
       draft,
-      name,
+      ...segments,
     ],
     queryParameters: (path == null) ? null : <String, String>{'chemin': path},
   );
 
   /// The list of the files of the draft.
-  Uri get filesRoute => _route('fichiers');
+  Uri get filesRoute => _route(<String>['fichiers']);
 
   /// The bytes of the text file at [path], to read, write or delete.
-  Uri bytesRoute(String path) => _route('octets', path: path);
+  Uri bytesRoute(String path) => _route(<String>['octets'], path: path);
 
   /// The image at [path].
-  Uri imageRoute(String path) => _route('image', path: path);
+  Uri imageRoute(String path) => _route(<String>['image'], path: path);
+
+  /// The queue of the compilations of the draft.
+  Uri get compilationsRoute => _route(<String>[_compilationsSegment]);
+
+  /// The compilation [id].
+  Uri compilationRoute(String id) => _route(<String>[_compilationsSegment, id]);
+
+  /// The file at [path], relative to the repository, that the compilation
+  /// [id] wrote.
+  Uri outputRoute(String id, String path) => _route(<String>[
+    _compilationsSegment,
+    id,
+    'fichiers',
+    ...path.split('/'),
+  ]);
 }

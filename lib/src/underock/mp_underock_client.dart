@@ -2,10 +2,12 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:mapiah/src/underock/mp_underock_address.dart';
+import 'package:mapiah/src/underock/mp_underock_compilation.dart';
 import 'package:mapiah/src/underock/mp_underock_constants.dart';
 
 /// What came out of a request to Underock.
@@ -22,17 +24,19 @@ class MPUnderockData<T> extends MPUnderockResult<T> {
 
 /// The server answered that it does not do it.
 class MPUnderockRefusal<T> extends MPUnderockResult<T> {
-  /// The statuses the queue and the start of Mapiah tell apart.
+  /// The statuses Mapiah tells apart.
   static const int unauthorized = 401;
   static const int notFound = 404;
   static const int tooManyRequests = 429;
   static const int firstServerError = 500;
 
-  /// The codes the queue and the start of Mapiah tell apart.
+  /// The codes Mapiah tells apart.
   static const String noRightCode = 'sans_droit';
   static const String fileChangedCode = 'fichier_change';
   static const String fileExistsCode = 'fichier_existe';
   static const String updatingCode = 'mise_a_jour_en_cours';
+  static const String noCompilationCode = 'compilation_indisponible';
+  static const String tooManyCompilationsCode = 'trop_de_compilations';
 
   final int status;
 
@@ -124,13 +128,17 @@ class MPUnderockContent {
   const MPUnderockContent({required this.bytes, required this.fingerprint});
 }
 
-/// Sends requests to the file routes of a draft. It keeps nothing and never
+/// Sends requests to the file and compilation routes of a draft. It keeps nothing and never
 /// throws for what the network or the server does: it returns an
 /// [MPUnderockResult].
 ///
 /// On the web, the browser adds the session cookie and the `Origin` header
 /// to the requests, as they go to the origin of the page.
 class MPUnderockClient {
+  static const int _partialContentStatus = 206;
+
+  static const String _jsonContentType = 'application/json';
+
   final MPUnderockAddress address;
 
   final http.Client _client;
@@ -216,6 +224,50 @@ class MPUnderockClient {
     read: (http.Response response) {},
   );
 
+  /// Asks the server to compile the current files of the draft from
+  /// [rootFile], a path relative to the repository. The server may answer
+  /// with a compilation of the same files that is already over.
+  Future<MPUnderockResult<MPUnderockCompilation>> launchCompilation(
+    String rootFile,
+  ) => _send(
+    'POST',
+    address.compilationsRoute,
+    body: utf8.encode(jsonEncode(<String, String>{'topo': rootFile})),
+    contentType: _jsonContentType,
+    read: _compilationOf,
+  );
+
+  /// Where the compilation [id] is.
+  Future<MPUnderockResult<MPUnderockCompilation>> readCompilation(String id) =>
+      _send('GET', address.compilationRoute(id), read: _compilationOf);
+
+  /// Gives up the compilation [id], asked by the person.
+  Future<MPUnderockResult<MPUnderockCompilation>> stopCompilation(String id) =>
+      _send('DELETE', address.compilationRoute(id), read: _compilationOf);
+
+  /// The bytes from [start] on of the file at [path] the compilation [id]
+  /// wrote.
+  Future<MPUnderockResult<Uint8List>> readOutput(
+    String id,
+    String path, {
+    int start = 0,
+  }) => _send(
+    'GET',
+    address.outputRoute(id, path),
+    headers: (start > 0)
+        ? <String, String>{'Range': 'bytes=$start-'}
+        : const <String, String>{},
+    timeout: mpUnderockLargeAnswerTimeout,
+    read: (http.Response response) {
+      final Uint8List bytes = response.bodyBytes;
+
+      /// A server or a proxy may ignore the range and give the whole file.
+      return ((start > 0) && (response.statusCode != _partialContentStatus))
+          ? bytes.sublist(math.min(start, bytes.length))
+          : bytes;
+    },
+  );
+
   /// Sends a request and reads the answer with [read] when its status is one
   /// of success. An answer [read] can't use is a cut: it does not come from
   /// Underock.
@@ -225,6 +277,7 @@ class MPUnderockClient {
     required T Function(http.Response response) read,
     Map<String, String> headers = const <String, String>{},
     Uint8List? body,
+    String contentType = 'application/octet-stream',
     Duration timeout = mpUnderockRequestTimeout,
   }) async {
     final Completer<void> abort = Completer<void>();
@@ -238,7 +291,7 @@ class MPUnderockClient {
     request.headers.addAll(headers);
 
     if (body != null) {
-      request.headers['Content-Type'] = 'application/octet-stream';
+      request.headers['Content-Type'] = contentType;
       request.bodyBytes = body;
     }
 
@@ -284,6 +337,9 @@ class MPUnderockClient {
       return null;
     }
   }
+
+  static MPUnderockCompilation _compilationOf(http.Response response) =>
+      MPUnderockCompilation.fromJson(_jsonOf(response));
 
   static String _writtenFingerprint(http.Response response) =>
       _jsonOf(response)['empreinte'] as String;

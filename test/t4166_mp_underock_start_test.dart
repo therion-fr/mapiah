@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mapiah/src/auxiliary/mp_therion_backend.dart';
 import 'package:mapiah/src/underock/mp_underock_messages.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +32,22 @@ void main() {
     expect(ready.rootFile, 'https://exemple.test/thconfig');
     expect(ready.fileSystem.readAsStringSync(ready.rootFile), 'source a.th\n');
     expect(server.requests, <String>['GET fichiers']);
+  });
+
+  test('gives what compiles the root file', () async {
+    final MPUnderockStartReady ready = await prepare() as MPUnderockStartReady;
+    final MPTherionRun run = ready.therionBackend.createRun(
+      thConfigFilePath: ready.rootFile,
+      onOutput: (String _) {},
+    );
+
+    expect(ready.therionBackend.usesLocalExecutable, isFalse);
+    server
+      ..outputs['therion.log'] = <int>[1]
+      ..isLaunchAnswerChanged = true
+      ..compilationChanges = <Map<String, Object?>>[server.endOf('reussie')];
+    expect((await run.execute()).success, isTrue);
+    expect(server.compilations.single.rootFile, 'thconfig');
   });
 
   group('says why it fails:', () {

@@ -29,6 +29,29 @@ const List<Duration> mpUnderockRetryDelays = <Duration>[
 /// How long `MPUnderockWriteQueue.flush` waits by default.
 const Duration mpUnderockFlushTimeout = Duration(seconds: 30);
 
+/// How long `MPUnderockDraftSaver.saveAll` takes at most by default.
+const Duration mpUnderockSaveTimeout = Duration(seconds: 25);
+
+/// The wait before the state of a compilation is read for the first time,
+/// then before each other time.
+const Duration mpUnderockFirstCompilationReadDelay = Duration(seconds: 1);
+const Duration mpUnderockCompilationReadDelay = Duration(seconds: 2);
+
+/// How many times in a row reading the state of a compilation can fail
+/// before Mapiah gives up following it.
+const int mpUnderockMaxCompilationReadFailures = 8;
+
+/// How much of the log of Therion Mapiah shows, in bytes: its end, when it
+/// is longer.
+const int mpUnderockMaxLogBytes = 1024 * 1024;
+
+/// The exit code of Therion when it is killed: it ran for too long or used
+/// too much memory.
+const int mpUnderockKilledExitCode = 137;
+
+/// The extension of the log files, which are not outputs for the person.
+const String mpUnderockLogExtension = '.log';
+
 /// The longest path the server accepts, in UTF-8 bytes.
 const int mpUnderockMaxPathBytes = 4000;
 

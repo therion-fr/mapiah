@@ -3,8 +3,10 @@
 import 'package:http/http.dart' as http;
 import 'package:mapiah/src/underock/mp_underock_address.dart';
 import 'package:mapiah/src/underock/mp_underock_client.dart';
+import 'package:mapiah/src/underock/mp_underock_draft_saver.dart';
 import 'package:mapiah/src/underock/mp_underock_file_system.dart';
 import 'package:mapiah/src/underock/mp_underock_messages.dart';
+import 'package:mapiah/src/underock/mp_underock_therion_backend.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -13,15 +15,19 @@ sealed class MPUnderockStartResult {
   const MPUnderockStartResult();
 }
 
-/// The draft is ready: Mapiah can open [rootFile] in [fileSystem].
+/// The draft is ready: Mapiah can open [rootFile] in [fileSystem] and
+/// compile it with [therionBackend].
 class MPUnderockStartReady extends MPUnderockStartResult {
   final MPUnderockFileSystem fileSystem;
+
+  final MPUnderockTherionBackend therionBackend;
 
   /// The absolute path of the root file of the project.
   final String rootFile;
 
   const MPUnderockStartReady({
     required this.fileSystem,
+    required this.therionBackend,
     required this.rootFile,
   });
 }
@@ -53,8 +59,12 @@ class MPUnderockStart {
       return const MPUnderockStartFailure(MPUnderockStartProblem.wrongAddress);
     }
 
+    final MPUnderockClient underock = MPUnderockClient(
+      address: address,
+      client: client,
+    );
     final MPUnderockFileSystem fileSystem = MPUnderockFileSystem(
-      client: MPUnderockClient(address: address, client: client),
+      client: underock,
       context: context,
     );
     final MPUnderockResult<void>? failure = await fileSystem.load();
@@ -75,7 +85,15 @@ class MPUnderockStart {
       );
     }
 
-    return MPUnderockStartReady(fileSystem: fileSystem, rootFile: rootFile);
+    return MPUnderockStartReady(
+      fileSystem: fileSystem,
+      therionBackend: MPUnderockTherionBackend(
+        client: underock,
+        fileSystem: fileSystem,
+        draftSaver: MPUnderockDraftSaver(fileSystem: fileSystem),
+      ),
+      rootFile: rootFile,
+    );
   }
 
   static MPUnderockStartProblem _problemOf(MPUnderockResult<void> failure) =>

@@ -29,6 +29,45 @@ class MPUnderockFakeFile {
   });
 }
 
+/// The compilation of an [MPUnderockFakeServer]: the answers it gives to the
+/// readings of its state, and its files.
+class MPUnderockFakeCompilation {
+  final String id;
+
+  /// The path the test asked to compile.
+  final String rootFile;
+
+  /// The fields of the state, by their names in the answers.
+  Map<String, Object?> state;
+
+  /// The changes of [state], one for each time it is read, in order.
+  final List<Map<String, Object?>> nextChanges;
+
+  bool isStopped = false;
+
+  MPUnderockFakeCompilation({
+    required this.id,
+    required this.rootFile,
+    required List<Map<String, Object?>> changes,
+  }) : state = <String, Object?>{
+         'id': id,
+         'topo': rootFile,
+         'etat': 'en_attente',
+         'rang': 1,
+         'duree_ms': null,
+         'lanceur': 'alice',
+         'code': null,
+         'raison': null,
+         'fichiers': const <Object>[],
+         'journal': null,
+         'diagnostics': const <Object>[],
+       },
+       nextChanges = List<Map<String, Object?>>.of(changes);
+
+  void change(Map<String, Object?> fields) =>
+      state = <String, Object?>{...state, ...fields};
+}
+
 /// What an [MPUnderockFakeServer] does with a request instead of answering
 /// it as usual.
 sealed class MPUnderockFakeFault {
@@ -59,7 +98,7 @@ class MPUnderockAnswer extends MPUnderockFakeFault {
 }
 
 /// An Underock server that holds one draft in memory and follows the
-/// contract of its file and image routes, for the tests.
+/// contract of its file, image and compilation routes, for the tests.
 class MPUnderockFakeServer {
   static final Uri page = Uri.parse(
     'https://exemple.test/mapiah/'
@@ -99,6 +138,49 @@ class MPUnderockFakeServer {
   bool hasRight = true;
 
   bool isUpdating = false;
+
+  /// Whether the server compiles.
+  bool canCompile = true;
+
+  /// The changes of the state of the next compilation: the first one is in
+  /// the answer to its launch when [isLaunchAnswerChanged], and each other
+  /// one is made when its state is read.
+  List<Map<String, Object?>> compilationChanges = <Map<String, Object?>>[];
+
+  bool isLaunchAnswerChanged = false;
+
+  /// The bytes of the outputs of every compilation, by path.
+  final Map<String, List<int>> outputs = <String, List<int>>{};
+
+  /// Whether the server gives the whole output whatever the range is.
+  bool ignoresRange = false;
+
+  final List<MPUnderockFakeCompilation> compilations =
+      <MPUnderockFakeCompilation>[];
+
+  /// The `Range` header of each request of an output.
+  final List<String?> outputRanges = <String?>[];
+
+  /// The fields of a compilation that ended in [state] and wrote [outputs].
+  Map<String, Object?> endOf(
+    String state, {
+    int? code = 0,
+    String? reason,
+    List<Map<String, Object?>> diagnostics = const <Map<String, Object?>>[],
+  }) => <String, Object?>{
+    'etat': state,
+    'rang': null,
+    'code': code,
+    'raison': reason,
+    'fichiers': <Map<String, Object>>[
+      for (final MapEntry<String, List<int>> output in outputs.entries)
+        <String, Object>{'chemin': output.key, 'taille': output.value.length},
+    ],
+    'journal': outputs.keys
+        .where((String path) => path.endsWith('therion.log'))
+        .firstOrNull,
+    'diagnostics': diagnostics,
+  };
 
   /// How many requests wait for their answer, and the most that ever did.
   int runningRequests = 0;
@@ -186,6 +268,16 @@ class MPUnderockFakeServer {
 
     if (!hasRight) {
       return _refusal(403, 'sans_droit');
+    }
+
+    final List<String> segments = request.url.pathSegments;
+    final int compilationsIndex = segments.indexOf('compilations');
+
+    if (compilationsIndex >= 0) {
+      return _answerCompilation(
+        request,
+        segments: segments.sublist(compilationsIndex + 1),
+      );
     }
 
     return switch ((request.method, route)) {
@@ -346,5 +438,109 @@ class MPUnderockFakeServer {
     files.remove(path);
 
     return http.Response('', 204);
+  }
+
+  http.Response _answerCompilation(
+    http.Request request, {
+    required List<String> segments,
+  }) {
+    if (!canCompile) {
+      return _refusal(404, 'compilation_indisponible');
+    }
+
+    if (segments.isEmpty) {
+      return (request.method == 'POST')
+          ? _launch(request)
+          : http.Response('', 405);
+    }
+
+    final MPUnderockFakeCompilation? compilation = compilations
+        .where(
+          (MPUnderockFakeCompilation compilation) =>
+              compilation.id == segments.first,
+        )
+        .firstOrNull;
+
+    if (compilation == null) {
+      return _refusal(404, 'introuvable');
+    }
+
+    if (segments.length > 2) {
+      return _readOutput(request, segments.skip(2).join('/'));
+    }
+
+    if (request.method == 'DELETE') {
+      compilation
+        ..isStopped = true
+        ..nextChanges.clear()
+        ..change(<String, Object?>{'etat': 'arretee', 'rang': null});
+    } else if (compilation.nextChanges.isNotEmpty) {
+      compilation.change(compilation.nextChanges.removeAt(0));
+    }
+
+    return _state(compilation, status: 200);
+  }
+
+  http.Response _launch(http.Request request) {
+    final String rootFile =
+        (jsonDecode(request.body) as Map<String, dynamic>)['topo'] as String;
+
+    if (request.headers['Content-Type'] != 'application/json') {
+      return http.Response('', 415);
+    }
+
+    if (!files.containsKey(rootFile)) {
+      return _refusal(404, 'introuvable');
+    }
+
+    final MPUnderockFakeCompilation compilation = MPUnderockFakeCompilation(
+      id: 'c${compilations.length + 1}',
+      rootFile: rootFile,
+      changes: compilationChanges,
+    );
+
+    compilations.add(compilation);
+
+    if (isLaunchAnswerChanged) {
+      compilation.change(compilation.nextChanges.removeAt(0));
+    }
+
+    return _state(compilation, status: 202);
+  }
+
+  static http.Response _state(
+    MPUnderockFakeCompilation compilation, {
+    required int status,
+  }) => http.Response.bytes(
+    utf8.encode(jsonEncode(compilation.state)),
+    status,
+    headers: const <String, String>{'content-type': 'application/json'},
+  );
+
+  http.Response _readOutput(http.Request request, String path) {
+    final List<int>? bytes = outputs[path];
+    final String? range = request.headers['Range'];
+
+    outputRanges.add(range);
+
+    if (bytes == null) {
+      return _refusal(404, 'introuvable');
+    }
+
+    if ((range == null) || ignoresRange) {
+      return http.Response.bytes(bytes, 200);
+    }
+
+    final int start = int.parse(
+      RegExp(r'^bytes=(\d+)-$').firstMatch(range)!.group(1)!,
+    );
+
+    return http.Response.bytes(
+      bytes.sublist(start),
+      206,
+      headers: <String, String>{
+        'content-range': 'bytes $start-${bytes.length - 1}/${bytes.length}',
+      },
+    );
   }
 }

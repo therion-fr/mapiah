@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -7,6 +8,11 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
+import 'package:mapiah/src/auxiliary/mp_therion_backend.dart';
+import 'package:mapiah/src/auxiliary/mp_windows_therion_runner.dart';
+import 'package:mapiah/src/controllers/th_project_therion_diagnostics_aux.dart';
+import 'package:mapiah/src/elements/th_project/th_project_parse_error.dart';
+import 'package:mapiah/src/underock/mp_underock_client.dart';
 import 'package:mapiah/src/underock/mp_underock_file_system.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
 import 'package:mapiah/src/underock/mp_underock_write_queue.dart';
@@ -20,7 +26,9 @@ import 'package:path/path.dart' as p;
 ///   flutter test test/t4167_mp_underock_real_server_test.dart
 /// ```
 ///
-/// It works in a draft of its own, which it deletes.
+/// It works in a draft of its own, which it deletes. The server needs an
+/// executor of the compilations for the tests of Therion, which are skipped
+/// without one.
 const String _serverVariable = 'UNDEROCK_TEST_URL';
 
 const String _depot = 'demo/grotte-exemple';
@@ -130,7 +138,7 @@ void main() {
     });
 
     /// Opens the draft as Mapiah does on the web.
-    Future<MPUnderockFileSystem> open() async {
+    Future<MPUnderockStartReady> start() async {
       final MPUnderockStartResult result = await MPUnderockStart.prepare(
         page: origin.replace(
           path: '/mapiah/',
@@ -146,13 +154,14 @@ void main() {
           current: origin.resolve('/mapiah/').toString(),
         ),
       );
-      final MPUnderockFileSystem fileSystem =
-          (result as MPUnderockStartReady).fileSystem;
+      final MPUnderockStartReady ready = result as MPUnderockStartReady;
 
-      addTearDown(fileSystem.queue.dispose);
+      addTearDown(ready.fileSystem.queue.dispose);
 
-      return fileSystem;
+      return ready;
     }
+
+    Future<MPUnderockFileSystem> open() async => (await start()).fileSystem;
 
     test('gives the files and the images of the draft', () async {
       final MPUnderockFileSystem fileSystem = await open();
@@ -270,6 +279,112 @@ void main() {
       fileSystem.queue.resume();
       expect(await fileSystem.queue.flush(), isEmpty);
       expect((await open()).readAsStringSync('/grotte.th'), '# after\n');
+    });
+
+    group('compiles', () {
+      final DateTime since = DateTime(2000);
+
+      /// Whether the server compiles; marks the test as skipped otherwise.
+      Future<bool> canCompile() async {
+        final http.Response answer = await browser.get(
+          Uri.parse('$drafts/$draft/compilations/aucune'),
+        );
+
+        if (answer.body.contains(MPUnderockRefusal.noCompilationCode)) {
+          markTestSkipped('The server has no executor');
+
+          return false;
+        }
+
+        return true;
+      }
+
+      test('the demonstration project, then an error in it', () async {
+        if (!await canCompile()) {
+          return;
+        }
+
+        final MPUnderockStartReady ready = await start();
+        final StringBuffer output = StringBuffer();
+
+        MPTherionRun createRun() => ready.therionBackend.createRun(
+          thConfigFilePath: ready.rootFile,
+          onOutput: output.write,
+        );
+
+        final MPTherionRun run = createRun();
+        final MPTherionExecutionResult result = await run.execute();
+
+        expect(result.localizedErrorMessage, isNull);
+        expect(output.toString(), contains('Compilation réussie'));
+        expect(
+          utf8.decode((await run.readLog(since: since))!, allowMalformed: true),
+          contains('therion'),
+        );
+
+        final List<String> files = await run.generatedFiles(since: since);
+
+        expect(files, isNotEmpty);
+        expect(files, everyElement(isNot(endsWith('.log'))));
+
+        /// Still in the queue when the run starts.
+        ready.fileSystem.writeAsStringSync(
+          ready.fileSystem.pathOf('grotte.th'),
+          'survey grotte\n  commande_inconnue\nendsurvey\n',
+        );
+
+        final MPTherionRun failed = createRun();
+        final MPTherionExecutionResult failure = await failed.execute();
+
+        expect(failure.localizedErrorMessage, contains("Therion s'est arrêté"));
+
+        final String log = utf8.decode(
+          (await failed.readLog(since: since))!,
+          allowMalformed: true,
+        );
+
+        expect(
+          parseTherionRunDiagnostics(
+            outputLines: const LineSplitter().convert(output.toString()),
+            logLines: const LineSplitter().convert(log),
+            workingDirectory: '/projet',
+          ).map(
+            (THProjectParseError error) => (error.filePath, error.lineNumber),
+          ),
+          contains((p.join(p.separator, 'projet', 'grotte.th'), 2)),
+          reason: log,
+        );
+      });
+
+      test('nothing after a stop', () async {
+        if (!await canCompile()) {
+          return;
+        }
+
+        final MPUnderockStartReady ready = await start();
+        final Completer<void> isLaunched = Completer<void>();
+
+        ready.fileSystem.writeAsStringSync(
+          ready.fileSystem.pathOf('neuf.th'),
+          '# a compilation of its own\n',
+        );
+
+        final MPTherionRun run = ready.therionBackend.createRun(
+          thConfigFilePath: ready.rootFile,
+          onOutput: (String text) {
+            if (text.startsWith(RegExp('En attente|Compilation')) &&
+                !isLaunched.isCompleted) {
+              isLaunched.complete();
+            }
+          },
+        );
+        final Future<MPTherionExecutionResult> end = run.execute();
+
+        await isLaunched.future;
+        run.stop();
+        expect((await end).localizedErrorMessage, contains('a été arrêtée'));
+        expect(await run.readLog(since: since), isNull);
+      });
     });
   });
 }
