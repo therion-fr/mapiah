@@ -16,7 +16,8 @@ enum THTextFileSaveStatus {
   alreadySaved,
 
   /// A newer revision appeared after flush but before serialization/write; no
-  /// stale write attempted.
+  /// stale write attempted. Also when the file joined the project after the
+  /// editor opened it, and the project's copy has other changes.
   supersededBeforeWrite,
 
   /// The requested revision reached disk, but a newer edit appeared while the
@@ -34,13 +35,15 @@ enum THTextFileSaveStatus {
   /// No parsed node representing the requested revision is safe to serialize.
   reparseFailed,
 
-  /// The canonical path has no writable config/data node.
+  /// The project has no writable config/data node for the canonical path, or
+  /// the editor has no path.
   unknownPath,
 
   /// The canonical path resolves to a non-writable node type.
   unsupportedNode,
 
-  /// Writer construction/serialization threw.
+  /// The text can't be written in its encoding, which lacks one of its
+  /// characters.
   serializationFailed,
 
   /// Filesystem I/O threw.

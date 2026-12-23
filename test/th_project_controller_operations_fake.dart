@@ -42,7 +42,7 @@ class MPAsyncGate {
 
 /// Constructor-injected fake [THProjectControllerOperations] that delegates to
 /// the real defaults but can hold each asynchronous operation on a gate and
-/// force each read/serialize/write to throw independently.
+/// force each read/encode/write to throw independently.
 class FakeProjectOperations {
   final THProjectControllerOperations _real =
       THProjectControllerOperations.defaults();
@@ -54,7 +54,7 @@ class FakeProjectOperations {
 
   Object? loadError;
   Object? readError;
-  Object? serializeError;
+  Object? encodeError;
   Object? writeError;
 
   /// Canonical paths whose `writeBytes` should throw a [FileSystemException],
@@ -156,12 +156,12 @@ class FakeProjectOperations {
 
         return _real.readFileContent(absolutePath);
       },
-      serializeNode: (THProjectFileNode node) {
-        if (serializeError != null) {
-          throw serializeError!;
+      encodeText: (String text, String encodingName) {
+        if (encodeError != null) {
+          throw encodeError!;
         }
 
-        return _real.serializeNode(node);
+        return _real.encodeText(text, encodingName);
       },
       writeBytes: (String canonicalPath, Uint8List bytes) async {
         writeInvoked = true;

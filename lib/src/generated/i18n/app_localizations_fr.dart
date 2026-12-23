@@ -4769,6 +4769,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String thProjectSaveDivergedCopy(Object path) {
+    return '$path n\'a pas été enregistré : le projet contient d\'autres modifications de ce fichier. Pour garder ce texte, enregistrez-le sous un autre nom. Pour obtenir le texte du projet, abandonnez les modifications.';
+  }
+
+  @override
   String thProjectSaveFailed(Object path, Object error) {
     return 'Impossible d\'enregistrer $path : $error';
   }

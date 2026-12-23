@@ -413,6 +413,18 @@ mixin _$THProjectController on THProjectControllerBase, Store {
   }
 
   @override
+  void addSaveError(String canonicalPath, String message) {
+    final _$actionInfo = _$THProjectControllerBaseActionController.startAction(
+      name: 'THProjectControllerBase.addSaveError',
+    );
+    try {
+      return super.addSaveError(canonicalPath, message);
+    } finally {
+      _$THProjectControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void selectNode(String nodeId) {
     final _$actionInfo = _$THProjectControllerBaseActionController.startAction(
       name: 'THProjectControllerBase.selectNode',

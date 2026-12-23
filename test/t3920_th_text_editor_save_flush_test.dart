@@ -3,12 +3,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapiah/src/controllers/th_project_controller.dart';
 import 'package:mapiah/src/controllers/th_project_reparse_flush_result.dart';
 import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
 import 'package:mapiah/src/controllers/th_text_file_revert_result.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/controllers/th_text_file_save_as_result.dart';
 import 'package:mapiah/src/controllers/th_text_file_save_result.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations_en.dart';
 import 'package:mapiah/src/elements/th_project/th_config_file_node.dart';
@@ -57,6 +59,37 @@ void main() {
     await controller.openProject(thconfigPath);
 
     return (controller, canonical(thconfigPath), caveOne);
+  }
+
+  /// An editor of a file outside any project, whose _Save as…_ picks
+  /// [saveAsName].
+  Future<THTextEditorController> openLoose(
+    List<int> bytes, {
+    String saveAsName = 'loose.th',
+  }) async {
+    final Directory dir = Directory.systemTemp.createTempSync(
+      'mapiah_loose_file_test_',
+    );
+    final String path = p.join(dir.path, 'loose.th');
+
+    tempDir = dir;
+    File(path).writeAsBytesSync(bytes);
+
+    final THTextEditorController editor = THTextEditorController(
+      projectController: THProjectController(),
+      saveAsFilePicker: ({
+        required String dialogTitle,
+        required String fileName,
+        String? initialDirectory,
+        required FileType type,
+        List<String>? allowedExtensions,
+      }) async => Uri.file(p.join(dir.path, saveAsName)),
+    );
+
+    addTearDown(editor.dispose);
+    await editor.loadFile(path);
+
+    return editor;
   }
 
   group('atomic revision allocation', () {
@@ -172,7 +205,7 @@ void main() {
   });
 
   group('flush before save across both debounce layers', () {
-    test('editor edit then save reparses before serialization', () async {
+    test('editor edit then save reparses before the write', () async {
       final (THProjectController controller, _, String caveOne) =
           await openMultipleSources();
 
@@ -282,7 +315,7 @@ void main() {
       expect(result.status, THTextFileSaveStatus.unknownPath);
     });
 
-    test('serialization failure reaches only serializationFailed', () async {
+    test('encoding failure reaches only serializationFailed', () async {
       final fake = FakeProjectOperations();
       final (THProjectController controller, String root, String caveOne) =
           await openMultipleSources(fake: fake);
@@ -300,7 +333,7 @@ void main() {
         expectedRootPath: root,
       );
 
-      fake.serializeError = StateError('boom');
+      fake.encodeError = StateError('boom');
 
       final THTextFileSaveResult result = await controller.saveTextProjectFile(
         canonicalPath: caveOne,
@@ -421,6 +454,349 @@ void main() {
       expect(result.status, THTextFileSaveStatus.writtenAfterProjectChange);
       expect(result.writtenRevision, revision);
       expect(fake.writeInvoked, isTrue);
+    });
+  });
+
+  group('files saved as typed', () {
+    /// Texts the parsed file can't give back.
+    const Map<String, String> texts = <String, String>{
+      'a survey not closed': 'survey one\n  # open\n',
+      'an endsurvey too many': 'survey one\nendsurvey\nendsurvey\n',
+      'mixed line endings': 'survey one\r\n  # a\n\r\nendsurvey\n# b\r\n',
+      'no final line ending': 'survey one\nendsurvey',
+    };
+
+    for (final MapEntry<String, String> entry in texts.entries) {
+      test('project .th file with ${entry.key}', () async {
+        final (THProjectController controller, _, String caveOne) =
+            await openMultipleSources();
+        final THTextEditorController editor = THTextEditorController(
+          projectController: controller,
+        );
+        addTearDown(editor.dispose);
+        await editor.loadFile(caveOne);
+        editor.setContent(entry.value);
+
+        expect((await editor.save()).status, THTextFileSaveStatus.saved);
+        expect(File(caveOne).readAsBytesSync(), utf8.encode(entry.value));
+        expect(editor.content, entry.value);
+        expect(editor.isDirty, isFalse);
+      });
+
+      test('.th file outside the project with ${entry.key}', () async {
+        final THTextEditorController editor = await openLoose(
+          utf8.encode('survey one\nendsurvey\n'),
+        );
+        editor.setContent(entry.value);
+
+        expect((await editor.save()).status, THTextFileSaveStatus.saved);
+        expect(
+          File(editor.canonicalPath).readAsBytesSync(),
+          utf8.encode(entry.value),
+        );
+        expect(editor.isDirty, isFalse);
+        expect(editor.savedContent, entry.value);
+      });
+    }
+
+    test('thconfig with mixed line endings and an open layout', () async {
+      const String text =
+          'encoding UTF-8\r\nsource cave_one.th\n\r\nlayout a\n  scale 1 500\n';
+      final (THProjectController controller, String root, _) =
+          await openMultipleSources();
+      final THTextEditorController editor = THTextEditorController(
+        projectController: controller,
+      );
+      addTearDown(editor.dispose);
+      await editor.loadFile(root);
+      editor.setContent(text);
+
+      expect((await editor.save()).status, THTextFileSaveStatus.saved);
+      expect(File(root).readAsBytesSync(), utf8.encode(text));
+    });
+
+    test('an edit undone by hand gives back the same bytes', () async {
+      final (THProjectController controller, _, String caveOne) =
+          await openMultipleSources();
+      final List<int> original = <int>[
+        ...utf8.encode('survey one\r\n# '),
+
+        /// Not valid UTF-8.
+        0xE9,
+        ...utf8.encode('\n# é\r\nendsurvey\n\r\n'),
+      ];
+
+      File(caveOne).writeAsBytesSync(original);
+      await controller.reloadProject();
+
+      final THTextEditorController editor = THTextEditorController(
+        projectController: controller,
+      );
+      addTearDown(editor.dispose);
+      await editor.loadFile(caveOne);
+
+      final String text = editor.content;
+
+      editor.setContent('$text# more\n');
+      expect((await editor.save()).status, THTextFileSaveStatus.saved);
+      expect(File(caveOne).readAsBytesSync(), isNot(original));
+      editor.setContent(text);
+      expect((await editor.save()).status, THTextFileSaveStatus.saved);
+      expect(File(caveOne).readAsBytesSync(), original);
+    });
+
+    test('project file in its encoding', () async {
+      final (THProjectController controller, _, String caveOne) =
+          await openMultipleSources();
+      final THTextEditorController editor = THTextEditorController(
+        projectController: controller,
+      );
+      addTearDown(editor.dispose);
+      await editor.loadFile(caveOne);
+
+      const String text = 'encoding ISO8859-1\nsurvey one\n# été\n';
+
+      editor.setContent(text);
+      expect((await editor.save()).status, THTextFileSaveStatus.saved);
+      expect(File(caveOne).readAsBytesSync(), latin1.encode(text));
+
+      editor.setContent('$text# €\n');
+      expect(
+        (await editor.save()).status,
+        THTextFileSaveStatus.serializationFailed,
+      );
+      expect(File(caveOne).readAsBytesSync(), latin1.encode(text));
+      expect(editor.isDirty, isTrue);
+    });
+
+    /// Mapiah reads a file in the encoding of its first command only.
+    test('an encoding line further down does not change the rest', () async {
+      const String text = 'survey one\n# été\nendsurvey\nencoding ISO8859-1\n';
+      final (THProjectController controller, _, String caveOne) =
+          await openMultipleSources();
+      final THTextEditorController editor = THTextEditorController(
+        projectController: controller,
+      );
+      addTearDown(editor.dispose);
+      await editor.loadFile(caveOne);
+      editor.setContent(text);
+
+      expect((await editor.save()).status, THTextFileSaveStatus.saved);
+      expect(File(caveOne).readAsBytesSync(), utf8.encode(text));
+    });
+  });
+
+  group('file outside the project', () {
+    const String latin1Text = 'encoding ISO8859-1\n# été\n';
+
+    test('save keeps its encoding', () async {
+      final THTextEditorController editor = await openLoose(
+        latin1.encode(latin1Text),
+      );
+
+      expect(editor.isProjectBound, isFalse);
+      expect((await editor.save()).status, THTextFileSaveStatus.alreadySaved);
+
+      editor.setContent('$latin1Text# à\n');
+
+      final THTextFileSaveResult result = await editor.save();
+
+      expect(result.status, THTextFileSaveStatus.saved);
+      expect(result.isCurrentRevisionSaved, isTrue);
+      expect(
+        File(editor.canonicalPath).readAsBytesSync(),
+        latin1.encode('$latin1Text# à\n'),
+      );
+      expect(editor.isDirty, isFalse);
+
+      /// Going back to the text of before the save is a change.
+      editor.setContent(latin1Text);
+      expect(editor.isDirty, isTrue);
+    });
+
+    test('a character its encoding lacks is not saved', () async {
+      final THTextEditorController editor = await openLoose(
+        latin1.encode(latin1Text),
+      );
+
+      editor.setContent('$latin1Text# €\n');
+      expect(
+        (await editor.save()).status,
+        THTextFileSaveStatus.serializationFailed,
+      );
+      expect(
+        File(editor.canonicalPath).readAsBytesSync(),
+        latin1.encode(latin1Text),
+      );
+      expect(editor.isDirty, isTrue);
+    });
+
+    test('a write that fails keeps the changes', () async {
+      final THTextEditorController editor = await openLoose(
+        latin1.encode(latin1Text),
+      );
+
+      editor.setContent('# x\n');
+      tempDir!.deleteSync(recursive: true);
+      expect((await editor.save()).status, THTextFileSaveStatus.writeFailed);
+      expect(editor.isDirty, isTrue);
+    });
+
+    test('an edit made during the write stays unsaved', () async {
+      final THTextEditorController editor = await openLoose(
+        latin1.encode(latin1Text),
+      );
+
+      editor.setContent('# first\n');
+
+      final Future<THTextFileSaveResult> save = editor.save();
+
+      editor.setContent('# second\n');
+      expect((await save).status, THTextFileSaveStatus.savedButSuperseded);
+      expect(File(editor.canonicalPath).readAsStringSync(), '# first\n');
+      expect(editor.isDirty, isTrue);
+    });
+
+    test('an editor without a file has nothing to save', () async {
+      final THTextEditorController editor = THTextEditorController(
+        projectController: THProjectController(),
+      );
+      addTearDown(editor.dispose);
+
+      expect((await editor.save()).status, THTextFileSaveStatus.unknownPath);
+    });
+
+    test('Save As keeps its encoding', () async {
+      final THTextEditorController editor = await openLoose(
+        latin1.encode(latin1Text),
+        saveAsName: 'copy.th',
+      );
+      final String original = editor.canonicalPath;
+      final String copy = canonical(p.join(tempDir!.path, 'copy.th'));
+
+      editor.setContent('$latin1Text# €\n');
+      expect(
+        (await editor.saveAs()).status,
+        THTextFileSaveAsStatus.serializationFailed,
+      );
+      expect(File(copy).existsSync(), isFalse);
+      expect(editor.canonicalPath, original);
+
+      editor.setContent('$latin1Text# à\n');
+      expect((await editor.saveAs()).status, THTextFileSaveAsStatus.saved);
+      expect(editor.canonicalPath, copy);
+      expect(File(copy).readAsBytesSync(), latin1.encode('$latin1Text# à\n'));
+    });
+  });
+
+  group('file that joins the project after its tab was opened', () {
+    late THProjectController controller;
+    late THTextEditorController editor;
+    late String loose;
+    late String caveOne;
+
+    /// Opens `loose.th` in an editor, then adds it to the project.
+    Future<void> openThenAdd({String saveAsName = 'loose.th'}) async {
+      (controller, _, caveOne) = await openMultipleSources();
+      loose = canonical(p.join(tempDir!.path, 'loose.th'));
+      File(loose).writeAsStringSync('survey loose\nendsurvey\n');
+      editor = THTextEditorController(
+        projectController: controller,
+        saveAsFilePicker: ({
+          required String dialogTitle,
+          required String fileName,
+          String? initialDirectory,
+          required FileType type,
+          List<String>? allowedExtensions,
+        }) async => Uri.file(p.join(tempDir!.path, saveAsName)),
+      );
+      addTearDown(editor.dispose);
+      await editor.loadFile(loose);
+      expect(editor.isProjectBound, isFalse);
+      await THProjectControllerTestAux.editAndFlush(
+        controller,
+        filePath: controller.rootConfigPath,
+        content: 'encoding UTF-8\nsource cave_one.th\nsource loose.th\n',
+      );
+      expect(controller.nodeByCanonicalPath(loose), isA<THDataFileNode>());
+    }
+
+    /// Adds a line to the project's copy, as a project command does.
+    Future<void> runProjectCommand() => THProjectControllerTestAux.editAndFlush(
+      controller,
+      filePath: loose,
+      content: '${controller.fileContentsCache[loose]}# command\n',
+    );
+
+    test('a project command keeps the text saved from the tab', () async {
+      await openThenAdd();
+      editor.setContent('survey typed\nendsurvey\n');
+
+      expect((await editor.save()).status, THTextFileSaveStatus.saved);
+      expect(editor.isDirty, isFalse);
+      expect(controller.fileContentsCache[loose], 'survey typed\nendsurvey\n');
+
+      await runProjectCommand();
+      expect(await controller.saveProjectTextFile(loose), isTrue);
+
+      const String expected = 'survey typed\nendsurvey\n# command\n';
+
+      expect(File(loose).readAsStringSync(), expected);
+      expect(controller.fileContentsCache[loose], expected);
+    });
+
+    for (final bool isCommandSaved in <bool>[false, true]) {
+      test('neither text is lost when the project changed its copy '
+          '(saved: $isCommandSaved)', () async {
+        await openThenAdd();
+        editor.setContent('survey typed\nendsurvey\n');
+        await runProjectCommand();
+        if (isCommandSaved) {
+          expect(await controller.saveProjectTextFile(loose), isTrue);
+        }
+
+        final String onDisk = File(loose).readAsStringSync();
+        const String projectText = 'survey loose\nendsurvey\n# command\n';
+
+        expect(
+          (await editor.save()).status,
+          THTextFileSaveStatus.supersededBeforeWrite,
+        );
+        expect(File(loose).readAsStringSync(), onDisk);
+        expect(controller.fileContentsCache[loose], projectText);
+        expect(controller.isFileDirty(loose), !isCommandSaved);
+        expect(editor.content, 'survey typed\nendsurvey\n');
+        expect(editor.isDirty, isTrue);
+        expect(
+          controller.projectErrors.last.message,
+          MPLocator().appLocalizations.thProjectSaveDivergedCopy(loose),
+        );
+
+        /// Revert takes the project's text, and Undo the typed one again.
+        await editor.revert();
+        expect(editor.content, projectText);
+        expect(editor.isDirty, !isCommandSaved);
+        editor.undo();
+        expect(editor.content, 'survey typed\nendsurvey\n');
+        expect((await editor.save()).status, THTextFileSaveStatus.saved);
+        expect(File(loose).readAsStringSync(), editor.content);
+        expect(controller.fileContentsCache[loose], editor.content);
+      });
+    }
+
+    test('Save As does not replace a file of the project', () async {
+      await openThenAdd(saveAsName: 'cave_one.th');
+
+      final String before = File(caveOne).readAsStringSync();
+
+      editor.setContent('survey typed\nendsurvey\n');
+      expect(
+        (await editor.saveAs()).status,
+        THTextFileSaveAsStatus.destinationCollision,
+      );
+      expect(File(caveOne).readAsStringSync(), before);
+      expect(editor.canonicalPath, loose);
+      expect(editor.isDirty, isTrue);
     });
   });
 

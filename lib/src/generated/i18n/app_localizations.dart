@@ -8036,6 +8036,12 @@ abstract class AppLocalizations {
   /// **'Failed to save {path} as {destination}: {error}'**
   String thProjectSaveAsFailed(Object path, Object destination, Object error);
 
+  /// Diagnostic shown when a text tab opened before its file joined the project cannot be saved, since the project changed its own copy of the file. Used on: THTextEditorController.save
+  ///
+  /// In en, this message translates to:
+  /// **'{path} was not saved: the project has other changes to this file. To keep this text, save it under another name. To get the project\'s text, revert the changes.'**
+  String thProjectSaveDivergedCopy(Object path);
+
   /// Diagnostic shown when a project file cannot be saved. Used on: THProjectController.saveProjectFile
   ///
   /// In en, this message translates to:

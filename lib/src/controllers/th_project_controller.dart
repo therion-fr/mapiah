@@ -1266,10 +1266,17 @@ abstract class THProjectControllerBase with Store {
 
     final Uint8List bytes;
     try {
-      bytes = _operations.serializeNode(node);
+      /// The text itself, not one rebuilt from the parsed node, which would
+      /// add or drop lines.
+      final String text = fileContentsCache[path]!;
+
+      bytes = _operations.encodeText(
+        text,
+        THProjectParser.encodingOfContent(text),
+      );
     } catch (error, stackTrace) {
       mpLocator.mpLog.e(
-        '[THProjectController] saveTextProjectFile serialize failed for $path',
+        '[THProjectController] saveTextProjectFile encoding failed for $path',
         error: error,
         stackTrace: stackTrace,
       );
@@ -1407,16 +1414,10 @@ abstract class THProjectControllerBase with Store {
       return make(THTextFileSaveAsStatus.supersededBeforeWrite);
     }
 
-    if (_hasSaveAsDestinationCollision(newPath)) {
-      projectErrors.add(
-        THProjectParseError(
-          message: mpLocator
-              .appLocalizations
-              .textEditorTabSaveAsDestinationCollision,
-          severity: THProjectParseErrorSeverity.error,
-          filePath: oldPath,
-          lineNumber: 0,
-        ),
+    if (hasSaveAsDestinationCollision(newPath)) {
+      addSaveError(
+        oldPath,
+        mpLocator.appLocalizations.textEditorTabSaveAsDestinationCollision,
       );
 
       return make(THTextFileSaveAsStatus.destinationCollision);
@@ -1583,7 +1584,23 @@ abstract class THProjectControllerBase with Store {
     );
   }
 
-  bool _hasSaveAsDestinationCollision(String canonicalPath) {
+  /// Shows [message], why the file [canonicalPath] was not saved, with the
+  /// project's errors.
+  @action
+  void addSaveError(String canonicalPath, String message) {
+    projectErrors.add(
+      THProjectParseError(
+        message: message,
+        severity: THProjectParseErrorSeverity.error,
+        filePath: canonicalPath,
+        lineNumber: 0,
+      ),
+    );
+  }
+
+  /// Whether [canonicalPath] is a file of the project or an open tab, which
+  /// _Save as…_ must not replace.
+  bool hasSaveAsDestinationCollision(String canonicalPath) {
     if (_nodesByCanonicalPath.containsKey(canonicalPath)) {
       return true;
     }

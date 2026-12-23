@@ -1,18 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:mapiah/src/auxiliary/mp_encoding_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
-import 'package:mapiah/src/auxiliary/mp_memory_file_system.dart';
 import 'package:mapiah/src/controllers/mp_general_controller.dart';
 import 'package:mapiah/src/controllers/mp_unsaved_changes_guard.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
 import 'package:mapiah/src/controllers/th_text_file_save_result.dart';
-import 'package:mapiah/src/mp_file_read_write/th_project_parser.dart';
 import 'package:mapiah/src/underock/mp_underock_constants.dart';
 import 'package:mapiah/src/underock/mp_underock_file_system.dart';
 import 'package:mapiah/src/underock/mp_underock_write_queue.dart';
@@ -99,8 +95,6 @@ class MPUnderockSaveReport {
 /// Saves the draft of Underock: the changes of the open files, then the
 /// queue that sends them to the server.
 class MPUnderockDraftSaver {
-  static final RegExp _notASCIIPattern = RegExp(r'[^\x00-\x7f]');
-
   final MPUnderockFileSystem _fileSystem;
 
   final MPUnderockTimerFactory _startTimer;
@@ -292,10 +286,6 @@ class MPUnderockDraftSaver {
           : MPUnderockUnsavedReason.saveFailed;
     }
 
-    if (!controller.isProjectBound) {
-      return _saveOutsideProject(controller);
-    }
-
     return switch ((await controller.save()).status) {
       THTextFileSaveStatus.saved || THTextFileSaveStatus.alreadySaved => null,
       THTextFileSaveStatus.supersededBeforeWrite ||
@@ -313,61 +303,5 @@ class MPUnderockDraftSaver {
       THTextFileSaveStatus.unsupportedNode ||
       THTextFileSaveStatus.writeFailed => MPUnderockUnsavedReason.saveFailed,
     };
-  }
-
-  /// Saves the text of [controller], a file outside the project:
-  /// [THTextEditorController.save] does nothing for one.
-  Future<MPUnderockUnsavedReason?> _saveOutsideProject(
-    THTextEditorController controller,
-  ) async {
-    final String path = controller.canonicalPath;
-    final Uint8List? bytes = _encode(controller.content);
-
-    if (bytes == null) {
-      return MPUnderockUnsavedReason.invalidText;
-    }
-
-    _fileSystem.writeAsBytesSync(path, bytes);
-
-    /// Reading the file just written makes it the saved text of the tab.
-    await controller.revert();
-
-    return controller.isDirty ? MPUnderockUnsavedReason.saveFailed : null;
-  }
-
-  /// [content] in the encoding it declares, `null` when that encoding lacks
-  /// one of its characters.
-  static Uint8List? _encode(String content) {
-    final String encoding = _encodingOf(content);
-
-    try {
-      final Uint8List bytes = MPEncodingAux.encode(content, encoding);
-      final String decoded = MPEncodingAux.decode(
-        bytes,
-        encoding,
-        escapeInvalidBytes: true,
-      );
-
-      return (decoded == content) ? bytes : null;
-    } on ArgumentError {
-      return null;
-    } on FormatException {
-      return null;
-    }
-  }
-
-  /// The encoding that [content] declares, as the parser finds it in a file.
-  static String _encodingOf(String content) {
-    const String path = '/content.th';
-    final MPMemoryFileSystem memory = MPMemoryFileSystem();
-
-    /// The declaration is in ASCII. The other characters could not be read
-    /// in the encoding it names.
-    memory.writeAsBytesSync(
-      path,
-      ascii.encode(content.replaceAll(_notASCIIPattern, '?')),
-    );
-
-    return THProjectParser.readFileContent(path, fileSystem: memory).encoding;
   }
 }

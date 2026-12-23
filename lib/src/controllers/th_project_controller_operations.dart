@@ -2,13 +2,10 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:typed_data';
 
+import 'package:mapiah/src/auxiliary/mp_encoding_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_file_system.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
-import 'package:mapiah/src/elements/th_project/th_config_file_node.dart';
-import 'package:mapiah/src/elements/th_project/th_data_file_node.dart';
 import 'package:mapiah/src/elements/th_project/th_project_file_node.dart';
-import 'package:mapiah/src/mp_file_read_write/th_config_file_writer.dart';
-import 'package:mapiah/src/mp_file_read_write/th_file_writer.dart';
 import 'package:mapiah/src/mp_file_read_write/th_project_parser.dart';
 
 /// Asynchronous full-project / file-node load. Mirrors
@@ -48,9 +45,11 @@ typedef THProjectSpliceOperation = Future<THProjectSpliceResult> Function({
 typedef THProjectReadFileContentOperation =
     ({String content, String encoding}) Function(String absolutePath);
 
-/// Synchronous serialization of a writable config/data node to bytes.
-typedef THProjectSerializeNodeOperation = Uint8List Function(
-  THProjectFileNode node,
+/// Synchronous encoding of the text of a config/data file. Mirrors
+/// [MPEncodingAux.encode]; throws when the encoding lacks a character.
+typedef THProjectEncodeTextOperation = Uint8List Function(
+  String text,
+  String encodingName,
 );
 
 /// Asynchronous byte write for one canonical path.
@@ -59,13 +58,13 @@ typedef THProjectWriteBytesOperation = Future<void> Function(
   Uint8List bytes,
 );
 
-/// Immutable bundle of the parser/serializer/reader/writer boundaries a
+/// Immutable bundle of the parser/encoder/reader/writer boundaries a
 /// [THProjectController] touches during lifecycle, re-parse, revert, and save.
 ///
 /// Production construction uses [THProjectControllerOperations.defaults], which
-/// uses the static parser, the concrete writers and an [MPFileSystem].
+/// uses the static parser, [MPEncodingAux] and an [MPFileSystem].
 /// Controller unit tests inject a bundle through the constructor to hold each
-/// operation at its real `await` boundary and to force read/serialize/write
+/// operation at its real `await` boundary and to force read/encode/write
 /// failures independently — without touching `mpLocator`, static parser state,
 /// or process-wide callbacks.
 class THProjectControllerOperations {
@@ -77,7 +76,7 @@ class THProjectControllerOperations {
 
   final THProjectReadFileContentOperation readFileContent;
 
-  final THProjectSerializeNodeOperation serializeNode;
+  final THProjectEncodeTextOperation encodeText;
 
   final THProjectWriteBytesOperation writeBytes;
 
@@ -86,7 +85,7 @@ class THProjectControllerOperations {
     required this.parseFileContent,
     required this.spliceFileNodeChildren,
     required this.readFileContent,
-    required this.serializeNode,
+    required this.encodeText,
     required this.writeBytes,
   });
 
@@ -147,27 +146,12 @@ class THProjectControllerOperations {
           ),
       readFileContent: (String absolutePath) =>
           THProjectParser.readFileContent(absolutePath, fileSystem: fileSystem),
-      serializeNode: _defaultSerializeNode,
+      encodeText: MPEncodingAux.encode,
       writeBytes: (String canonicalPath, Uint8List bytes) =>
           (fileSystem ?? MPLocator().mpFileSystem).writeAsBytes(
             canonicalPath,
             bytes,
           ),
-    );
-  }
-
-  static Uint8List _defaultSerializeNode(THProjectFileNode node) {
-    if (node is THConfigFileNode) {
-      return THConfigFileWriter().serializeToBytes(node.configFile);
-    }
-
-    if (node is THDataFileNode) {
-      return THFileWriter().serializeToBytes(node.dataFile);
-    }
-
-    throw ArgumentError(
-      'THProjectControllerOperations.serializeNode: '
-      '${node.runtimeType} is not a writable config/data node.',
     );
   }
 }

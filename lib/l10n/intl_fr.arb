@@ -1269,6 +1269,7 @@
   "thProjectParseWrongArgumentCount": "« {command} » n'est pas suivi du seul nom de fichier que Therion attend : Therion s'arrête sur une erreur à cette ligne.",
   "thProjectReloadFailed": "Impossible de recharger le projet : {error}",
   "thProjectSaveAsFailed": "Impossible d'enregistrer {path} sous {destination} : {error}",
+  "thProjectSaveDivergedCopy": "{path} n'a pas été enregistré : le projet contient d'autres modifications de ce fichier. Pour garder ce texte, enregistrez-le sous un autre nom. Pour obtenir le texte du projet, abandonnez les modifications.",
   "thProjectSaveFailed": "Impossible d'enregistrer {path} : {error}",
   "thProjectTreeErrorDotLine": "Ligne {lineNumber} : {detail}",
   "thProjectTreeErrorDotMore": "{count, plural, one {…et {count} autre} other {…et {count} autres}}",

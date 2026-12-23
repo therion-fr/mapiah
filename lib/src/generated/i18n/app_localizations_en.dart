@@ -4684,6 +4684,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String thProjectSaveDivergedCopy(Object path) {
+    return '$path was not saved: the project has other changes to this file. To keep this text, save it under another name. To get the project\'s text, revert the changes.';
+  }
+
+  @override
   String thProjectSaveFailed(Object path, Object error) {
     return 'Failed to save $path: $error';
   }

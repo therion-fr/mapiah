@@ -663,7 +663,7 @@ void main() {
             parseFileContent: defaults.parseFileContent,
             spliceFileNodeChildren: defaults.spliceFileNodeChildren,
             readFileContent: defaults.readFileContent,
-            serializeNode: defaults.serializeNode,
+            encodeText: defaults.encodeText,
             writeBytes: defaults.writeBytes,
           ),
         );

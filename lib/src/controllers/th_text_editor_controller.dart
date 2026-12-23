@@ -26,6 +26,7 @@ import 'package:mapiah/src/controllers/th_text_file_save_result.dart';
 import 'package:mapiah/src/controllers/th_text_project_content_snapshot.dart';
 import 'package:mapiah/src/elements/th_project/th_config_file_node.dart';
 import 'package:mapiah/src/elements/th_project/th_data_file_node.dart';
+import 'package:mapiah/src/elements/th_project/th_missing_file_node.dart';
 import 'package:mapiah/src/elements/th_project/th_project_file_node.dart';
 import 'package:mapiah/src/elements/th_project/th_project_parse_error.dart';
 import 'package:mapiah/src/mp_file_read_write/th_project_parser.dart';
@@ -577,14 +578,24 @@ abstract class THTextEditorControllerBase
   @action
   Future<THTextFileSaveResult> save() async {
     if (!isProjectBound) {
-      return THTextFileSaveResult(
-        canonicalPath: canonicalPath,
-        projectEpoch: -1,
-        requestedRevision: observedRevision,
-        writtenRevision: null,
-        currentRevision: observedRevision,
-        status: THTextFileSaveStatus.unknownPath,
-      );
+      final THTextProjectContentSnapshot? projectCopy = isDirty
+          ? _projectCopyOfUntracked()
+          : null;
+
+      if (projectCopy == null) {
+        return _saveUntracked();
+      }
+
+      if ((projectCopy.content != _localSavedContent) &&
+          (projectCopy.content != content)) {
+        return _rejectDivergedSave(projectCopy);
+      }
+
+      _bindToProject(projectCopy);
+
+      if (content != projectCopy.content) {
+        setContent(content, undoMode: MPTextUndoMode.command);
+      }
     }
 
     final int capturedEpoch = _ownedProjectEpoch!;
@@ -627,6 +638,121 @@ abstract class THTextEditorControllerBase
     _applySaveResult(result);
 
     return result;
+  }
+
+  /// The project's copy of this editor's file when the file was opened outside
+  /// the project and joined it since, or `null`.
+  THTextProjectContentSnapshot? _projectCopyOfUntracked() {
+    if (canonicalPath.isEmpty) {
+      return null;
+    }
+
+    final THTextProjectContentSnapshot snapshot = _projectController
+        .textContentSnapshot(canonicalPath);
+
+    return snapshot.isProjectTracked ? snapshot : null;
+  }
+
+  /// Makes this editor the one of [projectCopy]'s file, without changing its
+  /// text.
+  void _bindToProject(THTextProjectContentSnapshot projectCopy) {
+    _ownedProjectEpoch = projectCopy.projectEpoch;
+    _ownedRootPath = projectCopy.rootPath;
+    observedRevision = projectCopy.currentRevision;
+    isDirty = projectCopy.isDirty;
+  }
+
+  /// The project changed its copy of the file after this editor read it:
+  /// writing either text would drop the other's changes.
+  THTextFileSaveResult _rejectDivergedSave(
+    THTextProjectContentSnapshot projectCopy,
+  ) {
+    _projectController.addSaveError(
+      canonicalPath,
+      mpLocator.appLocalizations.thProjectSaveDivergedCopy(canonicalPath),
+    );
+
+    return THTextFileSaveResult(
+      canonicalPath: canonicalPath,
+      projectEpoch: projectCopy.projectEpoch,
+      requestedRevision: observedRevision,
+      writtenRevision: null,
+      currentRevision: projectCopy.currentRevision,
+      status: THTextFileSaveStatus.supersededBeforeWrite,
+    );
+  }
+
+  /// Saves a file outside the project: a plain disk write.
+  Future<THTextFileSaveResult> _saveUntracked() async {
+    final String savedText = content;
+    final THTextFileSaveStatus status;
+
+    if (canonicalPath.isEmpty) {
+      status = THTextFileSaveStatus.unknownPath;
+    } else if (!isDirty) {
+      status = THTextFileSaveStatus.alreadySaved;
+    } else {
+      final THTextFileSaveStatus writeStatus = await _writeUntracked(
+        canonicalPath,
+        savedText,
+      );
+
+      if (writeStatus == THTextFileSaveStatus.saved) {
+        _localSavedContent = savedText;
+        isDirty = content != savedText;
+      }
+
+      status = (writeStatus == THTextFileSaveStatus.saved) && isDirty
+          ? THTextFileSaveStatus.savedButSuperseded
+          : writeStatus;
+    }
+
+    return THTextFileSaveResult(
+      canonicalPath: canonicalPath,
+      projectEpoch: -1,
+      requestedRevision: observedRevision,
+      writtenRevision:
+          (status == THTextFileSaveStatus.saved) ||
+              (status == THTextFileSaveStatus.savedButSuperseded)
+          ? observedRevision
+          : null,
+      currentRevision: observedRevision,
+      status: status,
+    );
+  }
+
+  /// Writes [text] to [path] in the encoding its `encoding` line names.
+  Future<THTextFileSaveStatus> _writeUntracked(String path, String text) async {
+    final Uint8List bytes;
+
+    try {
+      bytes = MPEncodingAux.encode(
+        text,
+        THProjectParser.encodingOfContent(text),
+      );
+    } catch (error, stackTrace) {
+      mpLocator.mpLog.e(
+        '[THTextEditorController] untracked encoding failed for $path',
+        error: error,
+        stackTrace: stackTrace,
+      );
+
+      return THTextFileSaveStatus.serializationFailed;
+    }
+
+    try {
+      await fileSystem.writeAsBytes(path, bytes);
+    } catch (error, stackTrace) {
+      mpLocator.mpLog.e(
+        '[THTextEditorController] untracked write failed for $path',
+        error: error,
+        stackTrace: stackTrace,
+      );
+
+      return THTextFileSaveStatus.writeFailed;
+    }
+
+    return THTextFileSaveStatus.saved;
   }
 
   @override
@@ -815,16 +941,13 @@ abstract class THTextEditorControllerBase
   /// (there is no project graph entry to rewrite and no dependents to
   /// retarget).
   Future<THTextFileSaveAsResult> _saveAsUntracked(String destination) async {
-    try {
-      await fileSystem.writeAsBytes(
-        destination,
-        MPEncodingAux.encode(content, mpDefaultEncoding),
-      );
-    } catch (error, stackTrace) {
-      mpLocator.mpLog.e(
-        '[THTextEditorController] saveAs untracked write failed for $destination',
-        error: error,
-        stackTrace: stackTrace,
+    /// A file the project names but doesn't find may be created.
+    if ((_projectController.nodeByCanonicalPath(destination)
+            is! THMissingFileNode) &&
+        _projectController.hasSaveAsDestinationCollision(destination)) {
+      _projectController.addSaveError(
+        canonicalPath,
+        mpLocator.appLocalizations.textEditorTabSaveAsDestinationCollision,
       );
 
       return THTextFileSaveAsResult(
@@ -833,7 +956,25 @@ abstract class THTextEditorControllerBase
         projectEpoch: -1,
         requestedRevision: observedRevision,
         writtenRevision: null,
-        status: THTextFileSaveAsStatus.writeFailed,
+        status: THTextFileSaveAsStatus.destinationCollision,
+        isRootChange: false,
+      );
+    }
+
+    final String savedText = content;
+    final THTextFileSaveStatus status = await _writeUntracked(
+      destination,
+      savedText,
+    );
+
+    if (status != THTextFileSaveStatus.saved) {
+      return THTextFileSaveAsResult(
+        oldCanonicalPath: canonicalPath,
+        newCanonicalPath: destination,
+        projectEpoch: -1,
+        requestedRevision: observedRevision,
+        writtenRevision: null,
+        status: _mapSaveStatusToSaveAsStatus(status),
         isRootChange: false,
       );
     }
@@ -845,8 +986,8 @@ abstract class THTextEditorControllerBase
       newFilename: destination,
     );
     canonicalPath = destination;
-    _localSavedContent = content;
-    isDirty = false;
+    _localSavedContent = savedText;
+    isDirty = content != savedText;
 
     return THTextFileSaveAsResult(
       oldCanonicalPath: previousCanonicalPath,
@@ -865,7 +1006,23 @@ abstract class THTextEditorControllerBase
     _reparseTimer?.cancel();
 
     if (!isProjectBound) {
-      _revertUntrackedFromDisk();
+      final THTextProjectContentSnapshot? projectCopy =
+          _projectCopyOfUntracked();
+
+      if (projectCopy == null) {
+        _revertUntrackedFromDisk();
+      } else {
+        /// Revert is an undo step.
+        _projectController
+            .textUndoHistoryOf(canonicalPath)
+            .record(
+              oldText: content,
+              newText: projectCopy.content,
+              isCommand: true,
+            );
+        content = projectCopy.content;
+        _bindToProject(projectCopy);
+      }
 
       return;
     }
