@@ -2,15 +2,14 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io' show FileSystemException;
+import 'dart:typed_data';
 
 import 'package:charset/charset.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_platform.dart';
-import 'package:mapiah/src/auxiliary/mp_therion_generated_files_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_therion_runner.dart';
-import 'package:mapiah/src/auxiliary/mp_url_launcher.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/th_project_therion_diagnostics_aux.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
@@ -39,8 +38,8 @@ class MPRunTherionDialogWidget extends StatefulWidget {
   final String thConfigFilePath;
   final MPTherionRunner? therionRunner;
 
-  /// Opens a generated file; `MPUrlLauncher.openFile` when `null`. Tests
-  /// replace it.
+  /// Opens a generated file; the runner's `openGeneratedFile` when `null`.
+  /// Tests replace it.
   final MPGeneratedFileOpener? fileOpener;
 
   const MPRunTherionDialogWidget({
@@ -221,10 +220,7 @@ class _MPRunTherionDialogWidgetState extends State<MPRunTherionDialogWidget> {
     List<String> generatedFiles;
 
     try {
-      generatedFiles = await MPTherionGeneratedFilesAux.detect(
-        thConfigFilePath: widget.thConfigFilePath,
-        since: startTime,
-      );
+      generatedFiles = await _therionRunner.generatedFiles(since: startTime);
     } on Object catch (error, stackTrace) {
       mpLocator.mpLog.e(
         'Failed to find the files Therion generated',
@@ -259,7 +255,7 @@ class _MPRunTherionDialogWidgetState extends State<MPRunTherionDialogWidget> {
     }
 
     final MPGeneratedFileOpener opener =
-        widget.fileOpener ?? MPUrlLauncher.openFile;
+        widget.fileOpener ?? _therionRunner.openGeneratedFile;
     final List<String> failedFileNames = <String>[];
 
     for (final String file in files) {
@@ -368,27 +364,6 @@ class _MPRunTherionDialogWidgetState extends State<MPRunTherionDialogWidget> {
       return <String>[appLocalizations.mapiahTherionRunNoTherionOutputFound];
     }
 
-    final String thConfigDirectoryPath = p.dirname(widget.thConfigFilePath);
-    final String therionLogFilePath = p.join(
-      thConfigDirectoryPath,
-      mpTherionLogFileName,
-    );
-    final File therionLogFile = File(therionLogFilePath);
-    final bool therionLogFileExists = await therionLogFile.exists();
-
-    if (!therionLogFileExists) {
-      return <String>[appLocalizations.mapiahTherionRunNoTherionOutputFound];
-    }
-
-    final DateTime therionLogLastModified = await therionLogFile.lastModified();
-    final bool therionLogIsNewerThanStartTime = therionLogLastModified.isAfter(
-      startTime,
-    );
-
-    if (!therionLogIsNewerThanStartTime) {
-      return <String>[appLocalizations.mapiahTherionRunNoTherionOutputFound];
-    }
-
     final List<String> decodingAttemptLines = <String>[];
     final Encoding? cp1252Encoding = Charset.getByName('cp1252');
 
@@ -408,7 +383,13 @@ class _MPRunTherionDialogWidgetState extends State<MPRunTherionDialogWidget> {
         ];
 
     try {
-      final List<int> therionLogFileBytes = await therionLogFile.readAsBytes();
+      final Uint8List? therionLogFileBytes = await _therionRunner.readLog(
+        since: startTime,
+      );
+
+      if (therionLogFileBytes == null) {
+        return <String>[appLocalizations.mapiahTherionRunNoTherionOutputFound];
+      }
 
       for (final ({String name, Encoding encoding}) logEncoding
           in logEncodings) {
@@ -702,24 +683,28 @@ class _MPRunTherionDialogWidgetState extends State<MPRunTherionDialogWidget> {
                             },
                           ),
                           const SizedBox(height: mpTherionRunDialogSpacing),
-                          Text(
-                            appLocalizations.mapiahTherionRunParametersLabel,
-                          ),
-                          const SizedBox(height: mpSettingsPageFieldSpacing),
-                          TextField(
-                            controller: _runParametersController,
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              border: OutlineInputBorder(),
+                          if (mpLocator
+                              .mpTherionBackend
+                              .usesLocalExecutable) ...<Widget>[
+                            Text(
+                              appLocalizations.mapiahTherionRunParametersLabel,
                             ),
-                            onChanged: (String value) {
-                              mpLocator.mpSettingsController.setString(
-                                MPSettingID.Therion_RunParameters,
-                                value,
-                              );
-                            },
-                          ),
-                          const SizedBox(height: mpTherionRunDialogSpacing),
+                            const SizedBox(height: mpSettingsPageFieldSpacing),
+                            TextField(
+                              controller: _runParametersController,
+                              decoration: const InputDecoration(
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                              onChanged: (String value) {
+                                mpLocator.mpSettingsController.setString(
+                                  MPSettingID.Therion_RunParameters,
+                                  value,
+                                );
+                              },
+                            ),
+                            const SizedBox(height: mpTherionRunDialogSpacing),
+                          ],
                           if (_brokenTH2FilePaths.isNotEmpty) ...<Widget>[
                             _buildBrokenFilesWarning(appLocalizations, theme),
                             const SizedBox(height: mpTherionRunDialogSpacing),

@@ -103,9 +103,10 @@ Future<void> _raiseDesktopWindow() async {
 
 /// Sets up the live link with an IDE when `--ide_bridge` names a loopback
 /// endpoint, before any file loads. Returns the endpoint, or `null` when
-/// there is no link. See `docs/plans/2026-12-10-ide-bridge.md`.
+/// there is no link, as on the web, which can't open the sockets it needs.
+/// See `docs/plans/2026-12-10-ide-bridge.md`.
 MPIDEBridgeEndpoint? _prepareIDEBridge(String? optionValue) {
-  if (optionValue == null) {
+  if ((optionValue == null) || MPPlatform.isWeb) {
     return null;
   }
 

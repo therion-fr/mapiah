@@ -5,7 +5,9 @@ import 'package:mapiah/src/painters/th2_element_type_icon_painter.dart';
 import 'package:mapiah/src/auxiliary/mp_default_file_system_native.dart'
     if (dart.library.js_interop) 'mp_default_file_system_web.dart';
 import 'package:mapiah/src/auxiliary/mp_file_system.dart';
+import 'package:mapiah/src/auxiliary/mp_local_therion_backend.dart';
 import 'package:mapiah/src/auxiliary/mp_log.dart';
+import 'package:mapiah/src/auxiliary/mp_therion_backend.dart';
 import 'package:mapiah/src/controllers/mp_autosave_controller.dart';
 import 'package:mapiah/src/controllers/mp_general_controller.dart';
 import 'package:mapiah/src/controllers/mp_ide_bridge_controller.dart';
@@ -120,6 +122,11 @@ class MPLocator {
   /// take an optional file system that defaults to it, so a test passes its
   /// own instead of changing this one.
   MPFileSystem mpFileSystem = mpDefaultFileSystem();
+
+  /// What runs Therion: the one installed on this computer. Set it once, at
+  /// startup, before [mpSettingsController] is created: it looks for Therion
+  /// as soon as it is.
+  MPTherionBackend mpTherionBackend = const MPLocalTherionBackend();
 
   /// What shows the workspace windows. Tests set a fake.
   MPWindowHost mpWindowHost = const MPSingleWindowHost();

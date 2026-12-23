@@ -6,7 +6,9 @@ import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_dialog_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_font_aux.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
+import 'package:mapiah/src/controllers/mp_autosave_controller.dart';
 import 'package:mapiah/src/controllers/mp_settings_controller.dart';
+import 'package:mapiah/src/controllers/mp_telemetry_controller.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:mapiah/src/controllers/types/mp_text_editor_autocomplete.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
@@ -152,6 +154,22 @@ class _MPSettingsPageState extends State<MPSettingsPage> {
         ),
       ),
     );
+  }
+
+  /// Whether the page shows [type] and _Apply_ saves it: not an internal
+  /// setting, nor one of something this Mapiah doesn't have, as on the web.
+  bool _isSettingShown(MPSettingID type) {
+    switch (type) {
+      case MPSettingID.Main_AutoSaveIntervalMinutes:
+        return MPAutosaveController.isSupported();
+      case MPSettingID.Main_TelemetryConsent:
+        return MPTelemetryControllerBase.isSupported();
+      case MPSettingID.Therion_ExecutablePath:
+      case MPSettingID.Therion_RunParameters:
+        return mpLocator.mpTherionBackend.usesLocalExecutable;
+      default:
+        return type.section() != mpSettingsInternalSection;
+    }
   }
 
   /// Whether [type] can't be changed, since another setting being changed
@@ -772,7 +790,7 @@ class _MPSettingsPageState extends State<MPSettingsPage> {
     final Map<MPSettingID, String?> newErrors = {};
 
     for (final MPSettingID type in MPSettingID.values) {
-      if (type.section() == mpSettingsInternalSection) {
+      if (!_isSettingShown(type)) {
         continue;
       }
 
@@ -872,8 +890,8 @@ class _MPSettingsPageState extends State<MPSettingsPage> {
 
   List<String> _sortedSections(AppLocalizations appLocalizations) {
     final Set<String> sectionSet = MPSettingID.values
+        .where(_isSettingShown)
         .map((MPSettingID type) => type.section())
-        .where((String section) => section != mpSettingsInternalSection)
         .toSet();
 
     final List<String> sections = sectionSet.toList();
@@ -900,7 +918,10 @@ class _MPSettingsPageState extends State<MPSettingsPage> {
     String section,
   ) {
     final List<MPSettingID> settings = MPSettingID.values
-        .where((MPSettingID type) => type.section() == section)
+        .where(
+          (MPSettingID type) =>
+              (type.section() == section) && _isSettingShown(type),
+        )
         .toList();
 
     settings.sort((MPSettingID a, MPSettingID b) {

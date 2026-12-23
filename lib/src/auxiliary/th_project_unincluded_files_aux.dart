@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:io' show FileSystemException;
-import 'dart:isolate';
 
+import 'package:flutter/foundation.dart';
 import 'package:mapiah/src/auxiliary/mp_file_system.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/auxiliary/mp_new_project_file_aux.dart';
@@ -36,9 +36,10 @@ class THProjectUnincludedScanResult {
 /// The `.th` and `.th2` files in the project folder that the project doesn't
 /// read. See `docs/plans/2026-12-13-unincluded-project-files.md`.
 class THProjectUnincludedFilesAux {
-  /// Scans [rootFolder] off the UI thread; see [scanSync]. The default file
-  /// system is read before the isolate starts: the isolate has its own copy
-  /// of [MPLocator], with the default one.
+  /// Scans [rootFolder] off the UI thread, or on it on the web, which has no
+  /// isolates; see [scanSync]. The default file system is read before the
+  /// isolate starts: the isolate has its own copy of [MPLocator], with the
+  /// default one.
   static Future<THProjectUnincludedScanResult> scan(
     String rootFolder, {
     int maxEntries = mpProjectUnincludedScanMaxEntries,
@@ -46,12 +47,20 @@ class THProjectUnincludedFilesAux {
   }) {
     final MPFileSystem usedFileSystem = fileSystem ?? MPLocator().mpFileSystem;
 
-    return Isolate.run(
-      () => scanSync(
-        rootFolder,
-        maxEntries: maxEntries,
-        fileSystem: usedFileSystem,
-      ),
+    return compute(_scanMessage, (
+      rootFolder: rootFolder,
+      maxEntries: maxEntries,
+      fileSystem: usedFileSystem,
+    ), debugLabel: 'Unincluded files scan');
+  }
+
+  static THProjectUnincludedScanResult _scanMessage(
+    ({String rootFolder, int maxEntries, MPFileSystem fileSystem}) message,
+  ) {
+    return scanSync(
+      message.rootFolder,
+      maxEntries: message.maxEntries,
+      fileSystem: message.fileSystem,
     );
   }
 

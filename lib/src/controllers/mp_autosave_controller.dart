@@ -9,6 +9,7 @@ import 'package:mapiah/src/auxiliary/mp_autosave_store.dart';
 import 'package:mapiah/src/auxiliary/mp_directory_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_encoding_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_log.dart';
+import 'package:mapiah/src/auxiliary/mp_platform.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/mp_general_controller.dart';
 import 'package:mapiah/src/controllers/mp_settings_controller.dart';
@@ -99,6 +100,10 @@ class _MPAutosaveBackup {
 ///
 /// Not a MobX store: it only observes the other controllers.
 class MPAutosaveController {
+  /// Whether backups can be written: they are files on this computer's disk,
+  /// which the web doesn't have. Tests replace it.
+  static bool Function() isSupported = () => !MPPlatform.isWeb;
+
   final MPSettingsController settingsController;
   final MPGeneralController generalController;
   final THProjectController projectController;
@@ -157,9 +162,10 @@ class MPAutosaveController {
 
   /// Opens this Mapiah's session and starts following the files and the
   /// interval setting. Call after the settings have loaded. When the
-  /// session can't be opened, backups stay off for this run (logged).
+  /// session can't be opened, backups stay off for this run (logged). Does
+  /// nothing where backups aren't supported.
   Future<void> start() async {
-    if (_isStarted) {
+    if (_isStarted || !isSupported()) {
       return;
     }
 
@@ -181,7 +187,8 @@ class MPAutosaveController {
   /// then this Mapiah's own folder can't be told apart. Their locks stay
   /// held until [finishRecoverable].
   Future<List<MPAutosaveRecoverable>> findRecoverable() async {
-    /// Never started, as in tests that don't run the app: nothing to find.
+    /// Never started, as where backups aren't supported or in tests that
+    /// don't run the app: nothing to find.
     if (!_isStarted) {
       return const <MPAutosaveRecoverable>[];
     }

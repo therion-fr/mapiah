@@ -509,7 +509,8 @@ class MPDialogAux {
   }
 
   static Future<void> checkForUpdates() async {
-    if (_isUpdateCheckRunning) {
+    /// The server the page comes from chooses the web version's release.
+    if (MPPlatform.isWeb || _isUpdateCheckRunning) {
       return;
     }
 

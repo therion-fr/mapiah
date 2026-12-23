@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:convert';
-import 'dart:isolate';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -75,9 +74,10 @@ class XVIFileParser {
   int _numberDecimalPositions = 0;
 
   /// Parses the file in a background isolate, so a big file doesn't freeze
-  /// the UI. Only [fileName] and [fileBytes] go to the isolate; the result
-  /// comes back without being copied. An unexpected error, such as a file
-  /// that can't be read, is returned as a failed parse.
+  /// the UI. The web has no isolates: there it is parsed on the UI thread.
+  /// Only [fileName] and [fileBytes] go to the isolate; the result comes back
+  /// without being copied. An unexpected error, such as a file that can't be
+  /// read, is returned as a failed parse.
   ///
   /// Without [fileBytes], reads [fileName] from [fileSystem], which defaults
   /// to `MPLocator().mpFileSystem`, before the isolate starts: the isolate
@@ -103,20 +103,19 @@ class XVIFileParser {
       }
     }
 
-    final Uint8List isolateBytes = bytes;
-
-    return Isolate.run(
-      () => _parseCatchingErrors(fileName, isolateBytes),
-      debugName: 'XVI parse',
-    );
+    return compute(_parseCatchingErrors, (
+      fileName: fileName,
+      fileBytes: bytes,
+    ), debugLabel: 'XVI parse');
   }
 
   static (XVIFile?, bool, List<String>) _parseCatchingErrors(
-    String fileName,
-    Uint8List? fileBytes,
+    ({String fileName, Uint8List fileBytes}) message,
   ) {
+    final String fileName = message.fileName;
+
     try {
-      return XVIFileParser().parse(fileName, fileBytes: fileBytes);
+      return XVIFileParser().parse(fileName, fileBytes: message.fileBytes);
     } catch (e) {
       return (null, false, ["Error reading '$fileName': $e"]);
     }

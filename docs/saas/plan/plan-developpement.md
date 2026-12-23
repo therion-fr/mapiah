@@ -67,11 +67,13 @@ Le ticket chapeau est CDS74/underock#1. Il liste les mêmes tickets, avec leur �
 | 4 | #11 | Compiler Mapiah pour le web : constantes entières et dossier web/ | — |
 | 4 | #12 | Interface de plateforme à la place de Platform | #11 |
 | 4 | #13 | Interface de système de fichiers | #12 |
-| 4 | #14 | Exécuteur Therion remplaçable, variante sans isolate, réglages par compte | #13 |
+| 4 | #14 | Service Therion remplaçable, variante sans isolate, absences du web | #13 |
 | 4 | #15 | Protocole entre la coque d'Underock et Mapiah web | #12 |
 | 4 | CDS74/underock#47 | API de fichiers d'un brouillon : liste, octets exacts, création, suppression, déplacement | CDS74/underock#13 |
 | 4 | #34 | Système de fichiers distant d'Underock | #13, CDS74/underock#47 |
 | 4 | #35 | Ouvrir `sous-dine` dans Mapiah web, et mesurer | #14, #34 |
+| 4 | CDS74/underock#48 | Réglages de Mapiah par compte, côté serveur | — |
+| 4 | #36 | Exécuteur Therion et réglages distants d'Underock | #14, #34, CDS74/underock#48 |
 | 4 | CDS74/underock#10 | Embarquer Mapiah web dans la coque | CDS74/underock#5, #14, #15, #34, #35 |
 | 5 | #17 | Opérations partagées sur un .th2 et annulation par personne | #16, #13 |
 | 5 | CDS74/underock#11 | Édition simultanée du texte | CDS74/underock#10, #16 |
@@ -84,6 +86,11 @@ Le 22 décembre 2026, le ticket #13 a été coupé en quatre. Il garde l'interfa
 Mapiah. CDS74/underock#47 fournit l'API de fichiers du serveur. #34 écrit le système de fichiers
 distant qui l'emploie. #35 ouvre un projet réel dans un navigateur et mesure.
 
+Le même jour, le ticket #14 a été coupé en trois. Il garde les points d'accroche destinés à l'amont :
+service Therion remplaçable, variante sans isolate, absences du web. CDS74/underock#48 garde les
+réglages par compte sur le serveur. #36 écrit l'exécuteur et les réglages distants, dans des fichiers
+propres au fork.
+
 Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il reste à créer.
 
 ## Étape 0 : détail
@@ -93,7 +100,7 @@ Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il re
 | Spécification fonctionnelle ([spec-editeur.md](../specs/spec-editeur.md)) | écrite et validée, deux points ouverts (F-NEW-06, F-NEW-08), deux à confirmer (F-NEW-03, F-NEW-04) |
 | Spécification technique ([spec-technique.md](../specs/spec-technique.md)) | écrite, des points ouverts |
 | ADR-0001 à ADR-0008 | écrits |
-| Prototype A, Mapiah en Flutter web ([étude](../etudes/prototype-a-flutter-web.md)) | compile sur `saas` (#11) ; ne démarre pas encore (#12) |
+| Prototype A, Mapiah en Flutter web ([étude](../etudes/prototype-a-flutter-web.md)) | compile (#11) et démarre dans un navigateur (#14) ; l'ouverture d'un projet reste à faire (#34, #35) |
 | Prototype B, édition simultanée d'un `.th2` | à faire |
 | Proposition à l'amont ([texte](proposition-amont-cible-web.md)) | publiée : rsevero/mapiah#60, réponse attendue |
 

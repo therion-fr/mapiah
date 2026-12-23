@@ -18,6 +18,12 @@ class MPTelemetryController = MPTelemetryControllerBase
     with _$MPTelemetryController;
 
 abstract class MPTelemetryControllerBase with Store {
+  /// Whether this Mapiah can send usage data, when the user agrees to it. The
+  /// web version never asks nor sends any. Tests replace it.
+  static bool Function() isSupported = () => !MPPlatform.isWeb;
+
+  /// The user's answer, `null` until known. Stays `null`, which records and
+  /// sends nothing, where telemetry isn't supported.
   @observable
   bool? consentState;
 
@@ -28,6 +34,10 @@ abstract class MPTelemetryControllerBase with Store {
   DateTime? _therionStartedAt;
 
   Future<void> initialize() async {
+    if (!isSupported()) {
+      return;
+    }
+
     final MPLocator locator = MPLocator();
     final bool? consent = locator.mpSettingsController.getBoolIfSet(
       MPSettingID.Main_TelemetryConsent,
@@ -47,6 +57,10 @@ abstract class MPTelemetryControllerBase with Store {
 
   @action
   Future<void> setConsent(bool value) async {
+    if (!isSupported()) {
+      return;
+    }
+
     final MPLocator locator = MPLocator();
 
     consentState = value;

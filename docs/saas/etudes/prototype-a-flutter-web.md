@@ -91,6 +91,39 @@ dans l'horloge simulée d'un test de widget ne se termine pas. Le ticket #34 doi
 images en mémoire avant leur affichage, ou changer cette lecture. Une image `.svg` ou `.xvi` se lit en
 asynchrone.
 
+### Depuis le ticket #14
+
+Relevé du 22 décembre 2026, sur la branche du ticket #14. La page est construite par
+`flutter build web --no-web-resources-cdn`, servie en local, puis ouverte dans Chrome sans interface.
+
+**Mapiah démarre dans le navigateur.** La page d'accueil s'affiche : barre d'outils, panneau du
+projet, boutons « Open project/file », « New project » et « Run Therion ».
+
+| Contrôle | Résultat |
+|---|---|
+| Dialogue au démarrage | aucun |
+| Erreur non interceptée dans la console | aucune |
+| Requêtes hors de l'hôte local | aucune, sur 13 requêtes |
+| « Appliquer » dans les réglages | aucune requête ; les réglages vont dans `localStorage` |
+| Réglages de télémétrie et de sauvegarde de secours | absents de la page des réglages |
+| Taille de `main.dart.js` | 10,4 Mo, 3,0 Mo avec gzip |
+
+Sans l'option `--no-web-resources-cdn`, Flutter charge CanvasKit et les polices depuis des serveurs
+de Google. La construction du service doit donc employer cette option.
+
+Ce qui a changé dans le code :
+
+- `MPLocator.mpTherionBackend` porte le service qui lance Therion. `MPLocalTherionBackend` lance un
+  processus, comme avant. L'exécuteur distant (#36) sera une autre implémentation de
+  `MPTherionBackend`. Il faut la fixer avant la création de `MPSettingsController`.
+- Aucun fichier de `lib/` n'emploie plus `Isolate.run`. La fonction `compute` de Flutter la remplace.
+  Dans un navigateur, l'analyse d'un gros `.xvi` bloque donc l'interface le temps du calcul.
+- La sauvegarde de secours, la télémétrie, la recherche de nouvelle version et le lien IDE ne font
+  rien dans un navigateur.
+
+Dans un navigateur, le service local ne trouve pas Therion. « Run Therion » ne marche donc pas avant
+#36. L'ouverture d'un projet réel n'a pas été essayée : elle demande #34, puis #35.
+
 ## Ce que ces mesures disent
 
 - Le compilateur n'est pas l'obstacle. L'obstacle est l'exécution : chaque accès au système
@@ -113,11 +146,11 @@ par fichier. Les usages les plus denses sont dans `mp_autosave_store.dart`,
 
 ## Ce qui reste à faire pour clore le prototype A
 
-- Franchir le démarrage : remplacer les 40 usages de `Platform.` par une interface d'essai.
 - Fournir le système de fichiers distant (#34), à la place du système vide en mémoire.
 - Ouvrir un `thconfig` de `sous-dine`, afficher l'arbre, ouvrir un `.th2` en lecture (#35).
 - Mesurer : temps de premier chargement, mémoire, fluidité sur le plus gros `.th2` de
   `sous-dine`.
 - Vérifier le rendu : polices, symboles Therion, images de fond `.jpg` et `.pnm`.
 
-Ces mesures ne disent rien encore sur les performances ni sur le rendu dans un navigateur.
+Ces mesures ne disent rien encore sur les performances ni sur le rendu d'un dessin dans un
+navigateur.

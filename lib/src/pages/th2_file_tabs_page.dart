@@ -9,6 +9,7 @@ import 'package:mapiah/src/auxiliary/mp_open_file_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_system_open_files_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_text_to_user.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
+import 'package:mapiah/src/controllers/mp_telemetry_controller.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/widgets/mp_telemetry_consent_dialog.dart';
@@ -70,7 +71,8 @@ class _TH2FileTabsPageState extends State<TH2FileTabsPage> {
       /// The startup dialogs may have taken the focus.
       mpLocator.mpGeneralController.mainWindow.requestTabFocus();
 
-      if (!mpDebugTelemetrySkipConsent &&
+      if (MPTelemetryControllerBase.isSupported() &&
+          !mpDebugTelemetrySkipConsent &&
           (mpDebugTelemetryAlwaysShowConsent ||
               !mpLocator.mpSettingsController.isBoolSet(
                 MPSettingID.Main_TelemetryConsent,
