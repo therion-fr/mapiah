@@ -97,8 +97,8 @@ class MPUnderockAnswer extends MPUnderockFakeFault {
     : body = jsonEncode(<String, String>{'code': code});
 }
 
-/// An Underock server that holds one draft in memory and follows the
-/// contract of its file, image and compilation routes, for the tests.
+/// An Underock server that holds one draft and the settings of one account in
+/// memory and follows the contract of their routes, for the tests.
 class MPUnderockFakeServer {
   static final Uri page = Uri.parse(
     'https://exemple.test/mapiah/'
@@ -182,6 +182,25 @@ class MPUnderockFakeServer {
     'diagnostics': diagnostics,
   };
 
+  /// The settings of the account.
+  final Map<String, Object?> settings = <String, Object?>{};
+
+  /// How many times the settings were read. The requests of the settings are
+  /// not in [requests].
+  int settingsReadCount = 0;
+
+  /// The changes of the settings received, in order, even the refused ones.
+  final List<Map<String, Object?>> settingsChanges = <Map<String, Object?>>[];
+
+  /// The keys of the settings the server refuses.
+  final Set<String> refusedSettings = <String>{};
+
+  /// What happens to the next requests of the settings, in order.
+  final List<MPUnderockFakeFault> settingsFaults = <MPUnderockFakeFault>[];
+
+  /// While set, no request of the settings is answered before it completes.
+  Completer<void>? settingsGate;
+
   /// How many requests wait for their answer, and the most that ever did.
   int runningRequests = 0;
   int maxRunningRequests = 0;
@@ -211,6 +230,10 @@ class MPUnderockFakeServer {
   );
 
   Future<http.Response> _handle(http.Request request) async {
+    if (request.url.path == '/api/mapiah/reglages') {
+      return _handleSettings(request);
+    }
+
     final List<MPUnderockFakeFault> faults = (request.method == 'GET')
         ? readFaults
         : writeFaults;
@@ -246,6 +269,73 @@ class MPUnderockFakeServer {
     }
 
     return response;
+  }
+
+  Future<http.Response> _handleSettings(http.Request request) async {
+    final MPUnderockFakeFault? fault = settingsFaults.isEmpty
+        ? null
+        : settingsFaults.removeAt(0);
+
+    if (fault is MPUnderockCutBefore) {
+      throw http.ClientException('cut before', request.url);
+    }
+
+    final bool isRead = request.method == 'GET';
+    final Map<String, Object?> changes = isRead
+        ? const <String, Object?>{}
+        : (jsonDecode(request.body) as Map<String, dynamic>)['reglages']
+              as Map<String, Object?>;
+
+    if (isRead) {
+      settingsReadCount++;
+    } else {
+      settingsChanges.add(changes);
+    }
+
+    await settingsGate?.future;
+
+    if (fault is MPUnderockAnswer) {
+      return http.Response(fault.body, fault.status);
+    }
+
+    final http.Response response = _answerSettings(request, changes);
+
+    if (fault is MPUnderockCutAfter) {
+      throw http.ClientException('cut after', request.url);
+    }
+
+    return response;
+  }
+
+  http.Response _answerSettings(
+    http.Request request,
+    Map<String, Object?> changes,
+  ) {
+    if (!isSessionOpen) {
+      return http.Response('', 401);
+    }
+
+    if (request.method == 'GET') {
+      return http.Response.bytes(
+        utf8.encode(jsonEncode(<String, Object?>{'reglages': settings})),
+        200,
+        headers: const <String, String>{'content-type': 'application/json'},
+      );
+    }
+
+    if (request.headers['Content-Type'] != 'application/json') {
+      return _refusal(400, 'demande_invalide');
+    }
+
+    if (changes.keys.any(refusedSettings.contains)) {
+      return _refusal(400, 'reglage_invalide');
+    }
+
+    settings
+      ..addAll(changes)
+      ..removeWhere((String _, Object? value) => value == null);
+
+    return http.Response('', 204);
   }
 
   static http.Response _refusal(int status, String code) => http.Response(

@@ -8,6 +8,7 @@ import 'package:mapiah/src/underock/mp_underock_host.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 /// Starts Mapiah on a draft of Underock: the one the shell names when Mapiah
 /// is in its frame, otherwise the one of the address of the page. See
@@ -31,6 +32,9 @@ Future<void> main() async {
     case final MPUnderockStartReady ready:
       final String? rootFile = ready.rootFile;
 
+      /// Before the settings controller is created: it takes the store that is
+      /// there.
+      SharedPreferencesAsyncPlatform.instance = ready.settingsStore;
       mapiah.mpLocator
         ..mpFileSystem = ready.fileSystem
         ..mpTherionBackend = ready.therionBackend;

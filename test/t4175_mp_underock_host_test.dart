@@ -3,16 +3,24 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mapiah/main.dart';
+import 'package:mapiah/src/underock/mp_underock_constants.dart';
 import 'package:mapiah/src/underock/mp_underock_host.dart';
 import 'package:mapiah/src/underock/mp_underock_link.dart';
 import 'package:mapiah/src/underock/mp_underock_messages.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences_platform_interface/types.dart';
 
 import 'mp_underock_fake_browser.dart';
 import 'mp_underock_fake_server.dart';
+import 'th2_text_mode_test_aux.dart';
+import 'th_test_aux.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  if (!THTestAux.ensureTestEnvironment()) {
+    throw StateError('The test environment could not be initialized.');
+  }
 
   late MPUnderockFakeServer server;
   late MPUnderockFakeBrowser browser;
@@ -169,6 +177,87 @@ void main() {
     ready.fileSystem.writeAsStringSync(path, 'survey d\nendsurvey\n');
     await pumpEventQueue();
     expect(port.paramsOf('session/expired'), hasLength(2));
+  });
+
+  group('the settings of the account:', () {
+    const String loupe = 'TH2Edit_ShowLoupe';
+
+    setUp(TH2TextModeTestAux.setUp);
+
+    Future<void> change(
+      WidgetTester tester,
+      MPUnderockStartReady draft, {
+      required bool showsLoupe,
+    }) async {
+      await draft.settingsStore.setBool(
+        loupe,
+        showsLoupe,
+        const SharedPreferencesOptions(),
+      );
+      await tester.pump(mpUnderockSettingsPause);
+    }
+
+    testWidgets('they leave after the session is renewed, and not after '
+        'shutdown', (WidgetTester tester) async {
+      final (_, MPUnderockStartResult result) = (await tester.runAsync(
+        startInFrame,
+      ))!;
+      final MPUnderockStartReady draft = result as MPUnderockStartReady;
+
+      server.isSessionOpen = false;
+      await change(tester, draft, showsLoupe: false);
+      expect(port.paramsOf('session/expired'), hasLength(1));
+      expect(server.settings, isEmpty);
+      server.isSessionOpen = true;
+      port.notify('session/renewed');
+      await tester.pump();
+      expect(server.settings, <String, Object>{loupe: false});
+
+      port.notify('shutdown');
+      server.settingsChanges.clear();
+      await change(tester, draft, showsLoupe: false);
+      expect(server.settingsChanges, isEmpty);
+    });
+
+    testWidgets('a message says that they were not read, on a small screen '
+        'with the text at 200%', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(480, 900);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      browser = MPUnderockFakeBrowser(isInFrame: false);
+      server.settingsFaults.add(const MPUnderockAnswer(404));
+
+      final MPUnderockHost host = await start();
+
+      await host.readDraft(client: server.httpClient);
+      await tester.pumpWidget(MapiahApp(appBuilder: host.appBuilder));
+      await tester.pumpAndSettle();
+
+      final Finder message = find.text(
+        MPUnderockMessages.settingsNotRead(isInFrame: false),
+      );
+      final Finder close = find.widgetWithText(
+        OutlinedButton,
+        MPUnderockMessages.close,
+      );
+
+      expect(message, findsOneWidget);
+      expect(close.hitTestable(), findsOneWidget);
+      expect(tester.widget<Text>(message).style!.fontSize, greaterThan(16));
+      expect(tester.getSize(close).height, greaterThanOrEqualTo(44));
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(message, findsNothing);
+
+      /// Once: the app is built again when the language changes.
+      await tester.pumpWidget(
+        MapiahApp(key: UniqueKey(), appBuilder: host.appBuilder),
+      );
+      await tester.pumpAndSettle();
+      expect(message, findsNothing);
+    });
   });
 
   test('F6 leaves the frame once the link is open', () async {

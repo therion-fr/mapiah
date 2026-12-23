@@ -7,8 +7,10 @@ import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
 import 'package:mapiah/src/elements/command_options/th_command_option.dart';
+import 'package:mapiah/src/underock/mp_underock_constants.dart';
 import 'package:mapiah/src/underock/mp_underock_save_state.dart';
 import 'package:mapiah/src/underock/mp_underock_write_queue.dart';
+import 'package:shared_preferences_platform_interface/types.dart';
 
 import 'mp_underock_fake_browser.dart';
 import 'mp_underock_fake_server.dart';
@@ -194,6 +196,26 @@ void main() {
     server.isUpdating = false;
     expect(await flush(), unsaved(<String>[]));
     expect(aux.saveStates['a.th'], 'saved');
+  });
+
+  test('a flush sends the settings after the session expired', () async {
+    const String loupe = 'TH2Edit_ShowLoupe';
+
+    await start();
+    aux.host.followProject();
+    server.isSessionOpen = false;
+    await aux.draft.settingsStore.setBool(
+      loupe,
+      false,
+      const SharedPreferencesOptions(),
+    );
+    await Future<void>.delayed(mpUnderockSettingsPause * 2);
+    expect(server.settings, isEmpty);
+    expect(port.paramsOf('session/expired'), hasLength(1));
+    server.isSessionOpen = true;
+    await flush();
+    await pumpEventQueue();
+    expect(server.settings, <String, Object>{loupe: false});
   });
 
   test('a cut is refused, until the next try', () async {

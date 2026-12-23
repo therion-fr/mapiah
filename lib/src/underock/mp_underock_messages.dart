@@ -164,6 +164,13 @@ class MPUnderockMessages {
           'prévenez un responsable.',
   };
 
+  /// Why Mapiah has its first settings, and what to do.
+  static String settingsNotRead({required bool isInFrame}) =>
+      "Vos réglages de Mapiah n'ont pas pu être lus sur le serveur. Si vous "
+      'les changez maintenant, vos changements ne seront pas gardés. Pour '
+      'retrouver vos réglages, rechargez '
+      '${_pageName(isInFrame: isInFrame)}.';
+
   static String _pageName({required bool isInFrame}) =>
       isInFrame ? "la page d'Underock" : 'cette page';
 

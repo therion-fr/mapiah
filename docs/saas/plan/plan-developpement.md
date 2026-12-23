@@ -139,6 +139,19 @@ brouillon, voile à 200 %. Trois faits concernent la suite :
 - Un glisser en cours au début de la lecture seule se termine, 3 secondes au plus, et sa modification
   compte.
 
+Relevé du 23 décembre 2026 sur #51. Mapiah web garde ses réglages dans le compte de la personne, et
+non plus dans le navigateur. L'essai s'est fait contre un vrai serveur Underock (`7c760d6`), dans
+Chromium et dans Firefox : rechargement, deux comptes dans le même navigateur, deux onglets, session
+expirée, serveur arrêté. Quatre faits concernent la suite :
+
+- `MPUnderockSettingsStore` envoie seulement ce que la personne a changé. « Appliquer » sans
+  changement n'envoie rien.
+- Si la lecture échoue au démarrage, le brouillon s'ouvre, un message le dit et aucun réglage ne part.
+- Restent dans la mémoire de l'onglet : les projets récents, la télémétrie, les dates de recherche de
+  version, la fenêtre et les deux réglages de l'exécutable Therion.
+- Un onglet ouvert ne voit pas les réglages changés dans un autre onglet : il les lit à son prochain
+  chargement.
+
 Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il reste à créer.
 
 ## Étape 0 : détail

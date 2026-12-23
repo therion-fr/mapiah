@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 // Serves a web build of Mapiah under the content security policy of Underock (its ADR-0019), and,
-// for `check-shell.mjs`, a small invented draft and a page that stands for the shell.
+// for `check-shell.mjs`, a small invented draft, the settings of its person and a page that stands for the shell.
 import { createHash, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -10,6 +10,7 @@ import { extname, join, normalize } from 'node:path';
 export const BASE = '/mapiah/';
 const SHELL_FILES = { '/': 'shell.html', '/shell.mjs': 'shell.mjs' };
 const DRAFT = '/api/projets/club/exemple/brouillons/essai/';
+const SETTINGS = '/api/mapiah/reglages';
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png',
@@ -77,8 +78,25 @@ async function answerDraft(draft, request, url, response) {
   return send(200, { modifie: text !== known, empreinte: fingerprint(text) });
 }
 
-// Listens on a free port of this machine. `draft` holds `files`, `isSessionOpen` and `gate`, a
-// promise each writing waits for. Without it, there is no shell and no server API.
+// The settings of the account, on `settings`: their values by key. The changes received are kept in
+// `settingsChanges`. While `settings` is undefined, the server doesn't have the route.
+async function answerSettings(draft, request, response) {
+  const send = (status, body) =>
+    response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+  if (draft.settings === undefined) return send(404, { code: 'introuvable' });
+  if (!draft.isSessionOpen) return response.writeHead(401).end();
+  if (request.method === 'GET') return send(200, { reglages: draft.settings });
+  const parts = [];
+  for await (const part of request) parts.push(part);
+  const { reglages } = JSON.parse(Buffer.concat(parts).toString());
+  draft.settingsChanges.push(reglages);
+  draft.settings = Object.fromEntries(Object.entries({ ...draft.settings, ...reglages })
+    .filter(([, value]) => value !== null));
+  return response.writeHead(204).end();
+}
+
+// Listens on a free port of this machine. `draft` holds `files`, `settings`, `settingsChanges`,
+// `isSessionOpen` and `gate`, a promise each writing of a file waits for. Without it, there is no shell and no server API.
 export async function serve(folder, draft) {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost');
@@ -87,6 +105,7 @@ export async function serve(folder, draft) {
       if (url.pathname.startsWith(BASE)) await sendBuild(folder, url.pathname, response);
       else if (shellFile) await sendShell(shellFile, response);
       else if (draft && url.pathname.startsWith(DRAFT)) await answerDraft(draft, request, url, response);
+      else if (draft && url.pathname === SETTINGS) await answerSettings(draft, request, response);
       else response.writeHead(404).end();
     } catch {
       response.writeHead(404).end();

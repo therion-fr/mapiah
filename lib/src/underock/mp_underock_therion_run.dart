@@ -38,6 +38,8 @@ class MPUnderockTherionRun implements MPTherionRun {
 
   final MPTherionOutputCallback _onOutput;
 
+  final void Function()? _onLaunch;
+
   final void Function(String id)? _onStarted;
 
   final MPUnderockTimerFactory _startTimer;
@@ -66,6 +68,7 @@ class MPUnderockTherionRun implements MPTherionRun {
     required MPUnderockDraftSaver draftSaver,
     required this.rootFile,
     required MPTherionOutputCallback onOutput,
+    void Function()? onLaunch,
     void Function(String id)? onStarted,
     required MPUnderockTimerFactory startTimer,
     required MPUnderockDownloader download,
@@ -73,6 +76,7 @@ class MPUnderockTherionRun implements MPTherionRun {
        _queue = queue,
        _draftSaver = draftSaver,
        _onOutput = onOutput,
+       _onLaunch = onLaunch,
        _onStarted = onStarted,
        _startTimer = startTimer,
        _download = download;
@@ -110,6 +114,7 @@ class MPUnderockTherionRun implements MPTherionRun {
 
     /// The person asks for a new try, maybe after logging in again.
     _queue.resume();
+    _onLaunch?.call();
 
     final MPUnderockSaveReport report = await _draftSaver.saveAll();
 

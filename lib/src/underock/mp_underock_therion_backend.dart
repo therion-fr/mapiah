@@ -21,6 +21,10 @@ class MPUnderockTherionBackend implements MPTherionBackend {
   /// What saves the draft before each compilation.
   final MPUnderockDraftSaver draftSaver;
 
+  /// Called when the person launches a compilation, maybe after logging in
+  /// again.
+  final void Function()? _onLaunch;
+
   /// Called with the identifier of each compilation the server accepts.
   final void Function(String id)? _onStarted;
 
@@ -33,11 +37,13 @@ class MPUnderockTherionBackend implements MPTherionBackend {
     required MPUnderockClient client,
     required MPUnderockFileSystem fileSystem,
     required this.draftSaver,
+    void Function()? onLaunch,
     void Function(String id)? onStarted,
     MPUnderockTimerFactory? startTimer,
     MPUnderockDownloader? download,
   }) : _client = client,
        _fileSystem = fileSystem,
+       _onLaunch = onLaunch,
        _onStarted = onStarted,
        _startTimer = startTimer ?? Timer.new,
        _download = download ?? mpUnderockDownload;
@@ -62,6 +68,7 @@ class MPUnderockTherionBackend implements MPTherionBackend {
     draftSaver: draftSaver,
     rootFile: _fileSystem.serverPathOf(thConfigFilePath),
     onOutput: onOutput,
+    onLaunch: _onLaunch,
     onStarted: _onStarted,
     startTimer: _startTimer,
     download: _download,

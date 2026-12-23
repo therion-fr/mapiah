@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapiah/src/auxiliary/mp_therion_backend.dart';
 import 'package:mapiah/src/underock/mp_underock_address.dart';
+import 'package:mapiah/src/underock/mp_underock_constants.dart';
 import 'package:mapiah/src/underock/mp_underock_messages.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences_platform_interface/types.dart';
 
 import 'mp_underock_fake_server.dart';
 
@@ -49,6 +53,90 @@ void main() {
       ..compilationChanges = <Map<String, Object?>>[server.endOf('reussie')];
     expect((await run.execute()).success, isTrue);
     expect(server.compilations.single.rootFile, 'thconfig');
+  });
+
+  group('the settings of the account:', () {
+    const SharedPreferencesOptions options = SharedPreferencesOptions();
+    const String loupe = 'TH2Edit_ShowLoupe';
+
+    /// Lets the changes of the settings leave.
+    Future<void> waitForChanges(WidgetTester tester) =>
+        tester.pump(mpUnderockSettingsPause);
+
+    testWidgets('they are read at the same time as the files', (
+      WidgetTester tester,
+    ) async {
+      server
+        ..settings[loupe] = false
+        ..gate = Completer<void>();
+
+      final Future<MPUnderockStartResult> starting = prepare();
+
+      await tester.pump();
+      expect(server.settingsReadCount, 1);
+      server.gate!.complete();
+
+      final MPUnderockStartReady ready = await starting as MPUnderockStartReady;
+
+      expect(ready.settingsStore.isRead, isTrue);
+      expect(await ready.settingsStore.getBool(loupe, options), isFalse);
+      await ready.settingsStore.setBool(loupe, true, options);
+      await waitForChanges(tester);
+      expect(server.settings, <String, Object>{loupe: true});
+    });
+
+    testWidgets('when they can not be read, the draft opens and nothing is '
+        'sent', (WidgetTester tester) async {
+      server.settingsFaults.addAll(
+        List<MPUnderockFakeFault>.filled(3, const MPUnderockCutBefore()),
+      );
+
+      final Future<MPUnderockStartResult> starting = prepare();
+
+      for (final Duration delay in mpUnderockSettingsReadRetryDelays) {
+        await tester.pump(delay);
+      }
+
+      final MPUnderockStartReady ready = await starting as MPUnderockStartReady;
+
+      expect(ready.rootFile, 'https://exemple.test/thconfig');
+      expect(ready.settingsStore.isRead, isFalse);
+      await ready.settingsStore.setBool(loupe, false, options);
+      await waitForChanges(tester);
+      expect(server.settingsChanges, isEmpty);
+    });
+
+    testWidgets('a draft that can not be opened does not wait for them', (
+      WidgetTester tester,
+    ) async {
+      server
+        ..hasRight = false
+        ..settingsGate = Completer<void>();
+      expect(await prepare(), isA<MPUnderockStartFailure>());
+      server.settingsGate!.complete();
+      await tester.pump();
+    });
+
+    testWidgets('a compilation sends them after the person logged in again', (
+      WidgetTester tester,
+    ) async {
+      final MPUnderockStartReady ready =
+          await prepare() as MPUnderockStartReady;
+
+      server.isSessionOpen = false;
+      await ready.settingsStore.setBool(loupe, false, options);
+      await waitForChanges(tester);
+      expect(server.settings, isEmpty);
+
+      server
+        ..isSessionOpen = true
+        ..canCompile = false;
+      await ready.therionBackend
+          .createRun(thConfigFilePath: ready.rootFile!, onOutput: (String _) {})
+          .execute();
+      await tester.pump();
+      expect(server.settings, <String, Object>{loupe: false});
+    });
   });
 
   group('the draft the shell names:', () {

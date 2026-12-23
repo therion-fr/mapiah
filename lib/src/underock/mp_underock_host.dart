@@ -14,6 +14,7 @@ import 'package:mapiah/src/underock/mp_underock_focus.dart';
 import 'package:mapiah/src/underock/mp_underock_lines.dart';
 import 'package:mapiah/src/underock/mp_underock_link.dart';
 import 'package:mapiah/src/underock/mp_underock_messages.dart';
+import 'package:mapiah/src/underock/mp_underock_notice.dart';
 import 'package:mapiah/src/underock/mp_underock_reload.dart';
 import 'package:mapiah/src/underock/mp_underock_save_state.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
@@ -83,6 +84,9 @@ class MPUnderockHost {
 
   bool _isShutDown = false;
 
+  /// Whether the person knows that the settings were not read, if so.
+  bool _areUnreadSettingsTold = false;
+
   /// Whether the shell opened the link in read-only.
   bool _isReadOnlyAtFirst = false;
 
@@ -108,8 +112,28 @@ class MPUnderockHost {
   /// Goes around the whole app, or around its failure page.
   Widget appBuilder(BuildContext context, Widget? child) {
     followProject();
+    _tellUnreadSettings();
 
     return _focus.wrap(context, child);
+  }
+
+  /// Says once, over the first image of the app, that the settings were not
+  /// read.
+  void _tellUnreadSettings() {
+    final MPUnderockStartReady? draft = _draft;
+
+    if ((draft == null) ||
+        draft.settingsStore.isRead ||
+        _areUnreadSettingsTold) {
+      return;
+    }
+
+    _areUnreadSettingsTold = true;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => MPUnderockNotice.show(
+        MPUnderockMessages.settingsNotRead(isInFrame: isInFrame),
+      ),
+    );
   }
 
   /// Finds what is around Mapiah. In a frame, it waits until the shell opens
@@ -294,6 +318,7 @@ class MPUnderockHost {
     }
 
     draft.fileSystem.queue.resume();
+    draft.settingsStore.resume();
 
     return _flushAnswer((await draft.draftSaver.saveAll()).unsaved);
   }
@@ -483,6 +508,8 @@ class MPUnderockHost {
     if (queue?.stopReason == MPUnderockStopReason.sessionExpired) {
       queue!.resume();
     }
+
+    _draft?.settingsStore.resume();
   }
 
   /// The shell takes the frame away: nothing is written any more
@@ -494,6 +521,7 @@ class MPUnderockHost {
     _diagnostics?.dispose();
     _gestureEnd?.dispose();
     _draft?.draftSaver.dispose();
+    _draft?.settingsStore.dispose();
     _link?.close();
   }
 }

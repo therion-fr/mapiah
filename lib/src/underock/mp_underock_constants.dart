@@ -39,6 +39,15 @@ const Duration mpUnderockAutosavePause = Duration(seconds: 1);
 /// How long a change waits at most when the person goes on.
 const Duration mpUnderockAutosaveLimit = Duration(seconds: 10);
 
+/// The waits before the settings of the account are read again after a cut.
+const List<Duration> mpUnderockSettingsReadRetryDelays = <Duration>[
+  Duration(seconds: 1),
+  Duration(seconds: 2),
+];
+
+/// How long the changes of the settings gather before they are sent.
+const Duration mpUnderockSettingsPause = Duration(seconds: 1);
+
 /// How long the read-only state waits at most for the end of a gesture.
 const Duration mpUnderockGestureEndTimeout = Duration(seconds: 3);
 

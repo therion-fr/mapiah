@@ -14,10 +14,13 @@ import 'package:mapiah/src/controllers/th_project_therion_diagnostics_aux.dart';
 import 'package:mapiah/src/elements/th_project/th_project_parse_error.dart';
 import 'package:mapiah/src/underock/mp_underock_address.dart';
 import 'package:mapiah/src/underock/mp_underock_client.dart';
+import 'package:mapiah/src/underock/mp_underock_constants.dart';
 import 'package:mapiah/src/underock/mp_underock_file_system.dart';
+import 'package:mapiah/src/underock/mp_underock_settings_store.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
 import 'package:mapiah/src/underock/mp_underock_write_queue.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences_platform_interface/types.dart';
 
 /// Tries the file system against a real Underock server, one of development
 /// with its demonstration repository, on this computer:
@@ -282,6 +285,75 @@ void main() {
       fileSystem.queue.resume();
       expect(await fileSystem.queue.flush(), isEmpty);
       expect((await open()).readAsStringSync('/grotte.th'), '# after\n');
+    });
+
+    test('keeps the settings in the account', () async {
+      const SharedPreferencesOptions options = SharedPreferencesOptions();
+      const String size = 'TextEditor_FontSize';
+      const String loupe = 'TH2Edit_ShowLoupe';
+      const String areaOptions = 'Internal_DefaultAreaOptions';
+      const Set<String> keys = <String>{size, loupe, areaOptions};
+
+      Future<MPUnderockSettingsStore> openStore() async {
+        final MPUnderockSettingsStore store = (await start()).settingsStore;
+
+        addTearDown(store.dispose);
+        expect(store.isRead, isTrue);
+
+        return store;
+      }
+
+      /// The changes leave together, after their pause.
+      Future<void> waitForChanges() =>
+          Future<void>.delayed(mpUnderockSettingsPause * 2);
+
+      Future<Map<String, Object>> valuesOf(MPUnderockSettingsStore store) =>
+          store.getPreferences(
+            const GetPreferencesParameters(
+              filter: PreferencesFilters(allowList: keys),
+            ),
+            options,
+          );
+
+      Future<void> remove(MPUnderockSettingsStore store, Set<String> keys) =>
+          store.clear(
+            ClearPreferencesParameters(
+              filter: PreferencesFilters(allowList: keys),
+            ),
+            options,
+          );
+
+      /// What an earlier test left.
+      await remove(await openStore(), keys);
+      await waitForChanges();
+
+      final MPUnderockSettingsStore store = await openStore();
+
+      expect(await valuesOf(store), isEmpty);
+      await store.setDouble(size, 18, options);
+      await store.setBool(loupe, false, options);
+      await store.setStringList(areaOptions, <String>['é "x"', ''], options);
+      await waitForChanges();
+
+      final MPUnderockSettingsStore reopened = await openStore();
+      final Map<String, Object> values = await valuesOf(reopened);
+
+      expect(values, <String, Object>{
+        size: 18.0,
+        loupe: false,
+        areaOptions: <String>['é "x"', ''],
+      });
+      expect(values[size], isA<double>());
+
+      await remove(reopened, <String>{loupe});
+      await waitForChanges();
+      expect((await valuesOf(await openStore())).keys, <String>{
+        size,
+        areaOptions,
+      });
+      await remove(reopened, keys);
+      await waitForChanges();
+      expect(await valuesOf(await openStore()), isEmpty);
     });
 
     group('compiles', () {

@@ -147,6 +147,10 @@ class MPUnderockAddress {
     queryParameters: (path == null) ? null : <String, String>{'chemin': path},
   );
 
+  /// The settings of Mapiah in the account of the person.
+  Uri get settingsRoute =>
+      origin.replace(pathSegments: const <String>['api', 'mapiah', 'reglages']);
+
   /// The list of the files of the draft.
   Uri get filesRoute => _route(<String>['fichiers']);
 

@@ -6,6 +6,7 @@ import 'package:mapiah/src/underock/mp_underock_client.dart';
 import 'package:mapiah/src/underock/mp_underock_draft_saver.dart';
 import 'package:mapiah/src/underock/mp_underock_file_system.dart';
 import 'package:mapiah/src/underock/mp_underock_messages.dart';
+import 'package:mapiah/src/underock/mp_underock_settings_store.dart';
 import 'package:mapiah/src/underock/mp_underock_therion_backend.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -16,13 +17,18 @@ sealed class MPUnderockStartResult {
 }
 
 /// The draft is ready: Mapiah can open [rootFile] in [fileSystem], save it
-/// with [draftSaver] and compile it with [therionBackend].
+/// with [draftSaver] and compile it with [therionBackend], with the settings
+/// of [settingsStore].
 class MPUnderockStartReady extends MPUnderockStartResult {
   final MPUnderockFileSystem fileSystem;
 
   final MPUnderockDraftSaver draftSaver;
 
   final MPUnderockTherionBackend therionBackend;
+
+  /// The settings of the account. It is there even when they can't be read:
+  /// the draft opens all the same.
+  final MPUnderockSettingsStore settingsStore;
 
   /// The absolute path of the root file of the project, `null` when the
   /// shell gives none.
@@ -32,6 +38,7 @@ class MPUnderockStartReady extends MPUnderockStartResult {
     required this.fileSystem,
     required this.draftSaver,
     required this.therionBackend,
+    required this.settingsStore,
     required this.rootFile,
   });
 }
@@ -50,8 +57,8 @@ class MPUnderockStartFailure extends MPUnderockStartResult {
 class MPUnderockStart {
   MPUnderockStart._();
 
-  /// Reads the draft at [address], `null` when the page names none, with
-  /// [client]. [context] is the one of the paths, [p.context] except in the
+  /// Reads the draft at [address], `null` when the page names none, and the
+  /// settings of the account with [client]. [context] is the one of the paths, [p.context] except in the
   /// tests. [onSessionExpired] is called each time the server answers that
   /// the person must log in, during the reading and afterwards.
   /// [onCompilationStarted] gets the identifier of each compilation Mapiah
@@ -76,7 +83,13 @@ class MPUnderockStart {
       client: underock,
       context: context,
     );
-    final MPUnderockResult<void>? failure = await fileSystem.load();
+    final Future<MPUnderockResult<void>?> loading = fileSystem.load();
+
+    /// At the same time. It never fails: a draft that can't be opened doesn't
+    /// wait for it.
+    final Future<MPUnderockSettingsStore> loadingSettings =
+        MPUnderockSettingsStore.load(client: underock);
+    final MPUnderockResult<void>? failure = await loading;
 
     if (failure != null) {
       return MPUnderockStartFailure(
@@ -100,6 +113,7 @@ class MPUnderockStart {
     final MPUnderockDraftSaver draftSaver = MPUnderockDraftSaver(
       fileSystem: fileSystem,
     );
+    final MPUnderockSettingsStore settingsStore = await loadingSettings;
 
     return MPUnderockStartReady(
       fileSystem: fileSystem,
@@ -108,8 +122,10 @@ class MPUnderockStart {
         client: underock,
         fileSystem: fileSystem,
         draftSaver: draftSaver,
+        onLaunch: settingsStore.resume,
         onStarted: onCompilationStarted,
       ),
+      settingsStore: settingsStore,
       rootFile: rootFile,
     );
   }

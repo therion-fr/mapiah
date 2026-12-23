@@ -2,7 +2,7 @@
 // Copyright (C) 2023- Mapiah Ltda
 // Drives a web build of Mapiah in the frame of a test shell, `shell.html`, on an invented draft:
 // the link, the files, the saves, the focus of the keyboard, the lines, the errors, the files that
-// change on the server and the read-only state. No server of Underock is needed.
+// change on the server, the read-only state and the settings of the account. No server of Underock is needed.
 // Usage: node packaging/web/check-shell.mjs <folder of the build> [chromium|firefox…]
 // CAPTURES=<folder> also writes images of the window there.
 import assert from 'node:assert/strict';
@@ -18,6 +18,8 @@ const START_SETTLE_MS = 1_500;
 // How long a slow computer may need to give the focus to the control that is waited for.
 const FOCUS_TIMEOUT_MS = 15_000;
 const SLOW_FRAME_MS = 130;
+// Longer than the time the changes of the settings gather.
+const SETTINGS_SETTLE_MS = 2_000;
 const DRAFT = {
   thconfig: 'encoding utf-8\nsource a.th\n',
   'a.th': 'encoding utf-8\nsurvey a\n  input plan.th2\nendsurvey\n',
@@ -40,7 +42,9 @@ async function capture(page, name) {
 // A browser window on the test shell, or on Mapiah alone, with a draft of its own.
 // With `frameDelay`, each frame of the pages comes that many milliseconds late.
 async function openWindow(browser, problems, path = '/', { frameDelay = 0 } = {}) {
-  const draft = { files: { ...DRAFT }, isSessionOpen: true, gate: undefined };
+  const draft = {
+    files: { ...DRAFT }, settings: {}, settingsChanges: [], isSessionOpen: true, gate: undefined,
+  };
   const { server, origin } = await serve(folder, draft);
   const context = await browser.newContext({ viewport: { width: 1200, height: 850 } });
   const page = await context.newPage();
@@ -375,6 +379,53 @@ const steps = {
   // The browser then moves the focus long after Mapiah gave it.
   'gives the text its focus again on a slow computer': async (open, name) =>
     writesNothingUnderVeil(await open('/', { frameDelay: SLOW_FRAME_MS }), `${name}-slow`),
+
+  'keeps the settings in the account': async (open, name) => {
+    const { draft, page, mapiah, waitFor } = await open();
+    const loupe = () => mapiah().getByRole('switch', { name: 'Show loupe' });
+    const openSettings = async () => {
+      await mapiah().getByRole('button', { name: 'Settings' }).first().click();
+      await loupe().waitFor();
+    };
+    const apply = async () => {
+      await mapiah().getByRole('button', { name: 'Apply', exact: true }).click();
+      await page.waitForTimeout(SETTINGS_SETTLE_MS);
+    };
+    await page.setViewportSize({ width: 1200, height: 3000 });
+    await page.evaluate(() => { window.shell.frame.height = 2800; });
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await openSettings();
+    await apply();
+    assert.deepEqual(draft.settingsChanges, [], 'nothing changed');
+    await loupe().click();
+    await apply();
+    assert.deepEqual(draft.settingsChanges, [{ TH2Edit_ShowLoupe: false }]);
+
+    await mapiah().evaluate(() => window.location.reload());
+    await waitFor('document/shown', 2);
+    await page.waitForTimeout(START_SETTLE_MS);
+    await openSettings();
+    assert.equal(await loupe().getAttribute('aria-checked'), 'false');
+    await apply();
+    assert.equal(draft.settingsChanges.length, 1);
+
+    // The settings can't be read: the draft opens, and nothing is sent.
+    draft.settings = undefined;
+    await mapiah().evaluate(() => window.location.reload());
+    await waitFor('document/shown', 3);
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.equal(await mapiah().getByText('Vos réglages de Mapiah').count(), 1);
+    await capture(page, `${name}-settings`);
+    const close = mapiah().getByRole('button', { name: 'Fermer' });
+    assert.ok((await close.boundingBox()).height >= 44);
+    await close.click();
+    draft.settings = {};
+    await openSettings();
+    await loupe().click();
+    await apply();
+    assert.equal(draft.settingsChanges.length, 1);
+  },
 
   'asks nobody about a newer version': async (open) => {
     const { page, mapiah, waitFor } = await open();

@@ -128,13 +128,14 @@ class MPUnderockContent {
   const MPUnderockContent({required this.bytes, required this.fingerprint});
 }
 
-/// Sends requests to the file and compilation routes of a draft. It keeps nothing and never
-/// throws for what the network or the server does: it returns an
-/// [MPUnderockResult].
+/// Sends requests to the file and compilation routes of a draft, and to those
+/// of the settings of the account. It keeps nothing and never throws for what
+/// the network or the server does: it returns an [MPUnderockResult].
 ///
 /// On the web, the browser adds the session cookie and the `Origin` header
 /// to the requests, as they go to the origin of the page.
 class MPUnderockClient {
+  static const int _noContentStatus = 204;
   static const int _partialContentStatus = 206;
 
   static const String _jsonContentType = 'application/json';
@@ -274,6 +275,29 @@ class MPUnderockClient {
           : bytes;
     },
   );
+
+  /// The settings of Mapiah in the account of the person, by key.
+  Future<MPUnderockResult<Map<String, Object?>>> readSettings() => _send(
+    'GET',
+    address.settingsRoute,
+    read: (http.Response response) =>
+        _jsonOf(response)['reglages'] as Map<String, dynamic>,
+  );
+
+  /// Makes [changes] in the settings of the account, all of them or none. A
+  /// `null` removes a setting, and the ones that are not named stay.
+  Future<MPUnderockResult<void>> changeSettings(Map<String, Object?> changes) =>
+      _send(
+        'PATCH',
+        address.settingsRoute,
+        body: utf8.encode(jsonEncode(<String, Object?>{'reglages': changes})),
+        contentType: _jsonContentType,
+        read: (http.Response response) {
+          if (response.statusCode != _noContentStatus) {
+            throw FormatException('Not a change', response.statusCode);
+          }
+        },
+      );
 
   /// Sends a request and reads the answer with [read] when its status is one
   /// of success. An answer [read] can't use is a cut: it does not come from
