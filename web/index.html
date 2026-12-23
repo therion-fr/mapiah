@@ -53,6 +53,7 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <!-- A server with a content security policy replaces __CSP_NONCE__ in each answer. -->
+  <script id="flutter-bootstrap" src="flutter_bootstrap.js" nonce="__CSP_NONCE__" async></script>
 </body>
 </html>

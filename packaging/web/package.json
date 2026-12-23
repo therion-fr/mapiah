@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Checks the web image of Mapiah in a browser",
+  "license": "GPL-3.0-or-later",
+  "dependencies": { "playwright": "1.65.1" }
+}

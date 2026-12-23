@@ -1,6 +1,6 @@
 # Continuous integration of the saas branch: static analysis, up-to-date localizations, tests and
-# the web build,
-# on each pull request and on each push to saas. Upstream has no CI on pushes or pull requests.
+# the web image, on each pull request and on each push to saas. Upstream has no CI on pushes or
+# pull requests.
 #
 # Every job runs on the runner of archive.cds74.org (label ubuntu-latest, image
 # gitea/runner-images:ubuntu-latest). Once .gitea/workflows/ exists, Gitea no longer reads
@@ -18,6 +18,8 @@ on:
 env:
   # The version of .github/workflows/build-linux.yml.
   FLUTTER_VERSION: "3.50.3"
+  REGISTRY: archive.cds74.org
+  IMAGE: archive.cds74.org/cds74/mapiah-web
 
 # On a pull request, a new push cancels the run before it. On saas, no run is cancelled.
 concurrency:
@@ -74,8 +76,11 @@ jobs:
           chown -R "$(id -u):$(id -g)" "$FLUTTER_ROOT"
           setpriv --bounding-set=-dac_override --inh-caps=-dac_override scripts/test_fast.sh 2
 
-  # The web build of the fork: upstream does not support the web. This job only checks that the
-  # compilation still succeeds; it does not start the app in a browser.
+  # The web build of the fork: upstream does not support the web. This job checks that the plain
+  # build compiles, then builds the image archive.cds74.org/cds74/mapiah-web, which Underock
+  # embeds, and opens it in a browser (packaging/web/). On saas it also pushes the image, as :<sha>
+  # and :saas. Secrets of the repository, set by forge.yml of CDS74/cds74-ansible: REGISTRY_USER
+  # and REGISTRY_TOKEN.
   #
   # It waits for the tests, whatever their result: both at once need more memory than the runner has,
   # which froze it.
@@ -96,6 +101,35 @@ jobs:
         run: flutter pub get
       - name: Build for the web
         run: flutter build web
-      # The start of Mapiah embedded in Underock: it opens the draft that the address names.
-      - name: Build for Underock
-        run: flutter build web -t lib/main_underock.dart --output build/web_underock
+      - name: Build the image for Underock
+        run: packaging/web/build.sh "$IMAGE:$GITHUB_SHA"
+      - name: Install the browser
+        working-directory: packaging/web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      # The files come out of the image: the check opens what Underock will copy.
+      - name: Open the image in a browser
+        run: |
+          container="$(docker create "$IMAGE:$GITHUB_SHA" none)"
+          docker cp "$container:/mapiah" "$RUNNER_TEMP/mapiah"
+          docker rm "$container"
+          test "$(cat "$RUNNER_TEMP/mapiah/REVISION")" = "$(git rev-parse HEAD)"
+          node packaging/web/check.mjs "$RUNNER_TEMP/mapiah"
+      - name: Push the image
+        if: github.event_name == 'push'
+        env:
+          REGISTRY_USER: ${{ secrets.REGISTRY_USER }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          if [ -z "$REGISTRY_USER" ] || [ -z "$REGISTRY_TOKEN" ]; then
+            echo "error: the secrets REGISTRY_USER and REGISTRY_TOKEN are not set" >&2
+            exit 1
+          fi
+          printf '%s' "$REGISTRY_TOKEN" | docker login "$REGISTRY" -u "$REGISTRY_USER" --password-stdin
+          docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:saas"
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:saas"
+      - name: Log out of the registry
+        if: always() && github.event_name == 'push'
+        run: docker logout "$REGISTRY"
