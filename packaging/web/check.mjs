@@ -3,29 +3,12 @@
 // Opens a web build of Mapiah in a browser, under the content security policy of Underock (its
 // ADR-0019), and fails on a violation, on an error or on a request to another origin.
 // Usage: node packaging/web/check.mjs <folder of the build> [chromium|firefox…]
-import { randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { extname, join, normalize } from 'node:path';
 import * as playwright from 'playwright';
+import { BASE, serve } from './serve.mjs';
 
-const BASE = '/mapiah/';
 const START_TIMEOUT_MS = 30_000;
 // The app reports a drawing error just after its first frame.
 const SETTLE_MS = 3_000;
-const TYPES = {
-  '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json',
-  '.wasm': 'application/wasm', '.png': 'image/png',
-};
-// The hash of an empty style sheet: Flutter's SelectionArea adds one without the nonce, then fills
-// it by script.
-const EMPTY_STYLE = "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='";
-
-const policy = (nonce) => [
-  "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'",
-  `style-src 'self' 'nonce-${nonce}' ${EMPTY_STYLE}`, "img-src 'self' data: blob:",
-  "object-src 'none'", "base-uri 'self'", "frame-ancestors 'self'", "form-action 'none'",
-].join('; ');
 
 const [folder, ...names] = process.argv.slice(2);
 if (folder === undefined) {
@@ -33,27 +16,7 @@ if (folder === undefined) {
   process.exit(2);
 }
 
-const server = createServer(async (request, response) => {
-  const { pathname } = new URL(request.url, 'http://localhost');
-  try {
-    if (!pathname.startsWith(BASE)) throw new Error('outside the app');
-    const path = normalize(pathname.slice(BASE.length));
-    const name = path === '.' ? 'index.html' : path;
-    let body = await readFile(join(folder, name));
-    const headers = { 'Content-Type': TYPES[extname(name)] ?? 'application/octet-stream' };
-    if (name === 'index.html') {
-      const nonce = randomBytes(16).toString('base64');
-      if (!body.includes('__CSP_NONCE__')) throw new Error('index.html has no place for the nonce');
-      body = body.toString().replaceAll('__CSP_NONCE__', nonce);
-      headers['Content-Security-Policy'] = policy(nonce);
-    }
-    response.writeHead(200, headers).end(body);
-  } catch {
-    response.writeHead(404).end();
-  }
-});
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const origin = `http://127.0.0.1:${server.address().port}`;
+const { server, origin } = await serve(folder);
 
 async function check(name) {
   const problems = [];

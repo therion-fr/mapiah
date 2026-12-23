@@ -38,6 +38,8 @@ class MPUnderockTherionRun implements MPTherionRun {
 
   final MPTherionOutputCallback _onOutput;
 
+  final void Function(String id)? _onStarted;
+
   final MPUnderockTimerFactory _startTimer;
 
   final MPUnderockDownloader _download;
@@ -64,12 +66,14 @@ class MPUnderockTherionRun implements MPTherionRun {
     required MPUnderockDraftSaver draftSaver,
     required this.rootFile,
     required MPTherionOutputCallback onOutput,
+    void Function(String id)? onStarted,
     required MPUnderockTimerFactory startTimer,
     required MPUnderockDownloader download,
   }) : _client = client,
        _queue = queue,
        _draftSaver = draftSaver,
        _onOutput = onOutput,
+       _onStarted = onStarted,
        _startTimer = startTimer,
        _download = download;
 
@@ -138,6 +142,7 @@ class MPUnderockTherionRun implements MPTherionRun {
     final MPUnderockCompilation compilation = launched.value;
 
     _compilation = compilation;
+    _onStarted?.call(compilation.id);
 
     if (_isStopped) {
       await _stopCompilation(compilation);

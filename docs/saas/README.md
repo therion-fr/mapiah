@@ -42,3 +42,35 @@ flowchart LR
 | Serveur et coque web | `CDS74/underock`, à créer | dans ce dépôt neuf ; ici jusqu'à sa création |
 | OIDC, rôles par dépôt, bouton Éditer | `CDS74/ngkarst` | ADR et specs de ngkarst |
 | Opérations de forge manquantes | `CDS74/thkit` | specs de `thkit` |
+
+## Essayer Mapiah web sans Underock
+
+L'essai ouvre la construction web dans le cadre d'une page qui joue la coque, `shell.html`. Un petit
+serveur tient un brouillon inventé en mémoire. Ni le serveur d'Underock ni un compte ne sont
+nécessaires. Depuis la racine du dépôt :
+
+1. Construire Mapiah web :
+
+   ```sh
+   flutter build web --release --target lib/main_underock.dart --base-href /mapiah/ \
+       --csp --no-web-resources-cdn --output build/web_underock
+   ```
+
+2. Installer Playwright et ses navigateurs :
+
+   ```sh
+   npm --prefix packaging/web ci
+   (cd packaging/web && npx playwright install chromium firefox)
+   ```
+
+3. Lancer l'essai :
+
+   ```sh
+   node packaging/web/check-shell.mjs build/web_underock
+   ```
+
+Pour essayer un seul navigateur, ajouter `chromium` ou `firefox` à la dernière commande. La variable
+`CAPTURES` donne un dossier où l'essai écrit une image de la fenêtre avec un texte à 200 %.
+
+Playwright n'envoie pas de vraies touches à Firefox : Mapiah reçoit Tab, mais le navigateur déplace
+aussi le focus. Il faut essayer l'indentation par Tab à la main, ou avec `xdotool`.

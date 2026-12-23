@@ -10,6 +10,9 @@ enum MPUnderockStartProblem {
   /// The address of the page misses something, or is damaged.
   wrongAddress,
 
+  /// The shell and Mapiah don't understand each other.
+  noLink,
+
   /// The person must log in again.
   sessionExpired,
 
@@ -113,6 +116,8 @@ class MPUnderockMessages {
   static String causeOf(MPUnderockStartProblem problem) => switch (problem) {
     MPUnderockStartProblem.wrongAddress =>
       "L'adresse de cette page est incomplète.",
+    MPUnderockStartProblem.noLink =>
+      "L'éditeur ne comprend pas la page d'Underock qui le contient.",
     MPUnderockStartProblem.sessionExpired => 'Votre connexion a expiré.',
     MPUnderockStartProblem.noRight =>
       "Vous n'avez pas le droit de modifier ce projet.",
@@ -123,11 +128,22 @@ class MPUnderockMessages {
     MPUnderockStartProblem.serverTrouble => 'Le serveur a un problème.',
   };
 
-  /// What to do.
-  static String adviceOf(MPUnderockStartProblem problem) => switch (problem) {
+  /// What to do. [isInFrame] says whether the page of Underock is around
+  /// Mapiah: it is then the page to load again.
+  static String adviceOf(
+    MPUnderockStartProblem problem, {
+    bool isInFrame = false,
+  }) => switch (problem) {
     MPUnderockStartProblem.wrongAddress =>
       "Revenez à l'accueil d'Underock, puis ouvrez le projet depuis la "
           'liste.',
+    MPUnderockStartProblem.noLink =>
+      "Rechargez la page d'Underock. Si le problème continue, prévenez un "
+          'responsable.',
+    MPUnderockStartProblem.sessionExpired when isInFrame =>
+      'Connectez-vous de nouveau à Underock dans un autre onglet. Revenez '
+          "ensuite ici, puis rechargez la page d'Underock si le projet ne "
+          "s'ouvre pas tout seul.",
     MPUnderockStartProblem.sessionExpired =>
       "Revenez à l'accueil d'Underock, connectez-vous, puis ouvrez de "
           'nouveau le projet.',
@@ -139,11 +155,16 @@ class MPUnderockMessages {
       "Revenez à l'accueil d'Underock, puis vérifiez les fichiers du "
           'brouillon.',
     MPUnderockStartProblem.noAnswer =>
-      'Vérifiez votre connexion à Internet, puis rechargez cette page.',
+      'Vérifiez votre connexion à Internet, puis rechargez '
+          '${_pageName(isInFrame: isInFrame)}.',
     MPUnderockStartProblem.serverTrouble =>
-      'Attendez quelques minutes, puis rechargez cette page. Si le problème '
-          'continue, prévenez un responsable.',
+      'Attendez quelques minutes, puis rechargez '
+          '${_pageName(isInFrame: isInFrame)}. Si le problème continue, '
+          'prévenez un responsable.',
   };
+
+  static String _pageName({required bool isInFrame}) =>
+      isInFrame ? "la page d'Underock" : 'cette page';
 
   /// The detail of [result], for the person who repairs. `null` when there
   /// is nothing to add.

@@ -5,7 +5,8 @@ import 'dart:convert';
 import 'package:mapiah/src/underock/mp_underock_constants.dart';
 
 /// Where the draft of a survey repository is on Underock, and the root file
-/// of the project to open in it, as the address of the page says:
+/// of the project to open in it. In the frame of the shell, the shell says it
+/// when the link opens. Without the shell, the address of the page says it:
 /// `?depot=<owner>/<name>&brouillon=<id>&topo=<path of the thconfig>`.
 ///
 /// The server is always the origin of the page: no parameter changes it.
@@ -32,8 +33,9 @@ class MPUnderockAddress {
   /// The identifier of the draft.
   final String draft;
 
-  /// The path of the root file of the project, relative to the repository.
-  final String rootFile;
+  /// The path of the root file of the project, relative to the repository,
+  /// `null` when the shell gives none.
+  final String? rootFile;
 
   const MPUnderockAddress({
     required this.origin,
@@ -61,21 +63,47 @@ class MPUnderockAddress {
       return null;
     }
 
-    final List<String> depot = (parameters[depotParameter] ?? '').split('/');
-    final String draft = parameters[draftParameter] ?? '';
-    final String rootFile = parameters[rootFileParameter] ?? '';
+    return _checked(
+      page: page,
+      depot: parameters[depotParameter] ?? '',
+      draft: parameters[draftParameter] ?? '',
+      rootFile: parameters[rootFileParameter] ?? '',
+    );
+  }
 
-    if ((depot.length != 2) ||
-        !depot.every(isName) ||
+  /// Reads [project], what the shell gives when the link opens (T-PMW-11).
+  /// The server is the one of [page]. Returns `null` when a field is missing
+  /// or is not valid.
+  static MPUnderockAddress? fromProject(Object? project, {required Uri page}) =>
+      switch (project) {
+        {
+          'repository': final String repository,
+          'draft': final String draft,
+          'topo': final String? topo,
+        } =>
+          _checked(page: page, depot: repository, draft: draft, rootFile: topo),
+        _ => null,
+      };
+
+  static MPUnderockAddress? _checked({
+    required Uri page,
+    required String depot,
+    required String draft,
+    required String? rootFile,
+  }) {
+    final List<String> names = depot.split('/');
+
+    if ((names.length != 2) ||
+        !names.every(isName) ||
         !isName(draft) ||
-        !isValidPath(rootFile)) {
+        ((rootFile != null) && !isValidPath(rootFile))) {
       return null;
     }
 
     return MPUnderockAddress(
       origin: Uri(scheme: page.scheme, host: page.host, port: page.port),
-      owner: depot.first,
-      repository: depot.last,
+      owner: names.first,
+      repository: names.last,
       draft: draft,
       rootFile: rootFile,
     );

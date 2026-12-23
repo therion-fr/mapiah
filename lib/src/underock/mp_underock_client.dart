@@ -143,8 +143,15 @@ class MPUnderockClient {
 
   final http.Client _client;
 
-  MPUnderockClient({required this.address, required http.Client client})
-    : _client = client;
+  /// Called each time the server answers that the person must log in.
+  final void Function()? _onSessionExpired;
+
+  MPUnderockClient({
+    required this.address,
+    required http.Client client,
+    void Function()? onSessionExpired,
+  }) : _client = client,
+       _onSessionExpired = onSessionExpired;
 
   /// The files of the draft.
   Future<MPUnderockResult<List<MPUnderockListedFile>>> listFiles() => _send(
@@ -299,6 +306,10 @@ class MPUnderockClient {
       final http.Response response = await http.Response.fromStream(
         await _client.send(request),
       );
+
+      if (response.statusCode == MPUnderockRefusal.unauthorized) {
+        _onSessionExpired?.call();
+      }
 
       if (!_isSuccess(response.statusCode)) {
         return MPUnderockRefusal<T>(

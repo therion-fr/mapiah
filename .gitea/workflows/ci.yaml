@@ -103,11 +103,11 @@ jobs:
         run: flutter build web
       - name: Build the image for Underock
         run: packaging/web/build.sh "$IMAGE:$GITHUB_SHA"
-      - name: Install the browser
+      - name: Install the browsers
         working-directory: packaging/web
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox
       # The files come out of the image: the check opens what Underock will copy.
       - name: Open the image in a browser
         run: |
@@ -116,6 +116,8 @@ jobs:
           docker rm "$container"
           test "$(cat "$RUNNER_TEMP/mapiah/REVISION")" = "$(git rev-parse HEAD)"
           node packaging/web/check.mjs "$RUNNER_TEMP/mapiah"
+      - name: Open the image in the frame of a test shell
+        run: node packaging/web/check-shell.mjs "$RUNNER_TEMP/mapiah"
       - name: Push the image
         if: github.event_name == 'push'
         env:

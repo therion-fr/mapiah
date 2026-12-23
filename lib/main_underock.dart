@@ -2,30 +2,57 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:http/http.dart' as http;
 import 'package:mapiah/main.dart' as mapiah;
+import 'package:mapiah/src/underock/mp_underock_browser.dart';
+import 'package:mapiah/src/underock/mp_underock_host.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
-/// Starts Mapiah on the draft of Underock the address of the page names. See
+/// Starts Mapiah on a draft of Underock: the one the shell names when Mapiah
+/// is in its frame, otherwise the one of the address of the page. See
 /// `MPUnderockAddress` for its parameters. Build it with
 /// `flutter build web -t lib/main_underock.dart`.
 ///
 /// It doesn't initialize Flutter before [mapiah.main], which does it in a
 /// zone of its own.
 Future<void> main() async {
-  final MPUnderockStartResult result = await MPUnderockStart.prepare(
+  final MPUnderockBrowser browser = mpUnderockBrowser()..keepAddress();
+  final MPUnderockHost host = await MPUnderockHost.open(
+    browser: browser,
     page: Uri.base,
+    clientVersion: _readVersion(),
+  );
+  final MPUnderockStartResult result = await host.readDraft(
     client: http.Client(),
   );
 
   switch (result) {
     case final MPUnderockStartReady ready:
+      final String? rootFile = ready.rootFile;
+
       mapiah.mpLocator
         ..mpFileSystem = ready.fileSystem
         ..mpTherionBackend = ready.therionBackend;
 
       /// Without an option: `--thconfig` would run Therion too.
-      mapiah.main(<String>[ready.rootFile]);
+      mapiah.main(<String>[?rootFile], appBuilder: host.appBuilder);
     case final MPUnderockStartFailure failure:
-      runApp(MPUnderockStartFailurePage(failure: failure));
+      runApp(
+        MPUnderockStartFailurePage(
+          failure: failure,
+          isInFrame: host.isInFrame,
+          appBuilder: host.appBuilder,
+        ),
+      );
+  }
+}
+
+/// The version of Mapiah, empty when it can't be read: the shell only shows
+/// it.
+Future<String> _readVersion() async {
+  try {
+    return (await PackageInfo.fromPlatform()).version;
+  } on Object {
+    return '';
   }
 }

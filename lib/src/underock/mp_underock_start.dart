@@ -15,18 +15,22 @@ sealed class MPUnderockStartResult {
   const MPUnderockStartResult();
 }
 
-/// The draft is ready: Mapiah can open [rootFile] in [fileSystem] and
-/// compile it with [therionBackend].
+/// The draft is ready: Mapiah can open [rootFile] in [fileSystem], save it
+/// with [draftSaver] and compile it with [therionBackend].
 class MPUnderockStartReady extends MPUnderockStartResult {
   final MPUnderockFileSystem fileSystem;
 
+  final MPUnderockDraftSaver draftSaver;
+
   final MPUnderockTherionBackend therionBackend;
 
-  /// The absolute path of the root file of the project.
-  final String rootFile;
+  /// The absolute path of the root file of the project, `null` when the
+  /// shell gives none.
+  final String? rootFile;
 
   const MPUnderockStartReady({
     required this.fileSystem,
+    required this.draftSaver,
     required this.therionBackend,
     required this.rootFile,
   });
@@ -46,15 +50,19 @@ class MPUnderockStartFailure extends MPUnderockStartResult {
 class MPUnderockStart {
   MPUnderockStart._();
 
-  /// Reads the draft the address of [page] names, with [client]. [context]
-  /// is the one of the paths, [p.context] except in the tests.
+  /// Reads the draft at [address], `null` when the page names none, with
+  /// [client]. [context] is the one of the paths, [p.context] except in the
+  /// tests. [onSessionExpired] is called each time the server answers that
+  /// the person must log in, during the reading and afterwards.
+  /// [onCompilationStarted] gets the identifier of each compilation Mapiah
+  /// launches.
   static Future<MPUnderockStartResult> prepare({
-    required Uri page,
+    required MPUnderockAddress? address,
     required http.Client client,
+    void Function()? onSessionExpired,
+    void Function(String id)? onCompilationStarted,
     p.Context? context,
   }) async {
-    final MPUnderockAddress? address = MPUnderockAddress.tryParse(page);
-
     if (address == null) {
       return const MPUnderockStartFailure(MPUnderockStartProblem.wrongAddress);
     }
@@ -62,6 +70,7 @@ class MPUnderockStart {
     final MPUnderockClient underock = MPUnderockClient(
       address: address,
       client: client,
+      onSessionExpired: onSessionExpired,
     );
     final MPUnderockFileSystem fileSystem = MPUnderockFileSystem(
       client: underock,
@@ -76,21 +85,30 @@ class MPUnderockStart {
       );
     }
 
-    final String rootFile = fileSystem.pathOf(address.rootFile);
+    final String? serverRootFile = address.rootFile;
+    final String? rootFile = (serverRootFile == null)
+        ? null
+        : fileSystem.pathOf(serverRootFile);
 
-    if (!fileSystem.fileExistsSync(rootFile)) {
+    if ((rootFile != null) && !fileSystem.fileExistsSync(rootFile)) {
       return MPUnderockStartFailure(
         MPUnderockStartProblem.noRootFile,
-        detail: address.rootFile,
+        detail: serverRootFile,
       );
     }
 
+    final MPUnderockDraftSaver draftSaver = MPUnderockDraftSaver(
+      fileSystem: fileSystem,
+    );
+
     return MPUnderockStartReady(
       fileSystem: fileSystem,
+      draftSaver: draftSaver,
       therionBackend: MPUnderockTherionBackend(
         client: underock,
         fileSystem: fileSystem,
-        draftSaver: MPUnderockDraftSaver(fileSystem: fileSystem),
+        draftSaver: draftSaver,
+        onStarted: onCompilationStarted,
       ),
       rootFile: rootFile,
     );
@@ -120,7 +138,18 @@ class MPUnderockStartFailurePage extends StatelessWidget {
 
   final MPUnderockStartFailure failure;
 
-  const MPUnderockStartFailurePage({super.key, required this.failure});
+  /// Whether the page is in the frame of the shell.
+  final bool isInFrame;
+
+  /// Puts a widget around the page.
+  final TransitionBuilder? appBuilder;
+
+  const MPUnderockStartFailurePage({
+    super.key,
+    required this.failure,
+    this.isInFrame = false,
+    this.appBuilder,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -134,6 +163,7 @@ class MPUnderockStartFailurePage extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: MPUnderockMessages.startFailureTitle,
+      builder: appBuilder,
       home: Scaffold(
         body: SafeArea(
           child: SingleChildScrollView(
@@ -162,7 +192,10 @@ class MPUnderockStartFailurePage extends StatelessWidget {
                       ),
                       gap,
                       Text(
-                        MPUnderockMessages.adviceOf(failure.problem),
+                        MPUnderockMessages.adviceOf(
+                          failure.problem,
+                          isInFrame: isInFrame,
+                        ),
                         style: textStyle,
                       ),
                       if (detail != null) ...<Widget>[

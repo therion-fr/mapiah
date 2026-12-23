@@ -12,6 +12,7 @@ import 'package:mapiah/src/controllers/th_text_file_save_result.dart';
 import 'package:mapiah/src/underock/mp_underock_constants.dart';
 import 'package:mapiah/src/underock/mp_underock_file_system.dart';
 import 'package:mapiah/src/underock/mp_underock_write_queue.dart';
+import 'package:mobx/mobx.dart';
 
 /// Why a text is not on the server.
 enum MPUnderockUnsavedReason {
@@ -93,11 +94,16 @@ class MPUnderockSaveReport {
 }
 
 /// Saves the draft of Underock: the changes of the open files, then the
-/// queue that sends them to the server.
+/// queue that sends them to the server. After [dispose], nothing is sent.
 class MPUnderockDraftSaver {
   final MPUnderockFileSystem _fileSystem;
 
   final MPUnderockTimerFactory _startTimer;
+
+  /// The texts that [saveAll] could not save as they are, by the name of
+  /// their file.
+  final ObservableMap<String, String?> _invalidTexts =
+      ObservableMap<String, String?>();
 
   /// Completes when the calls of [saveAll] made so far are done.
   Future<void> _lastSave = Future<void>.value();
@@ -115,6 +121,23 @@ class MPUnderockDraftSaver {
   /// those of the queue, by path. Observable in a MobX reaction.
   List<MPUnderockUnsavedFile> get unsavedFiles =>
       _unsavedFiles(const <String, MPUnderockUnsavedReason>{});
+
+  /// The paths of the files whose text is still the one [saveAll] could not
+  /// save as it is. Observable in a MobX reaction.
+  Set<String> get invalidPaths => <String>{
+    for (final MapEntry<String, String?> entry in _invalidTexts.entries)
+      if (_textOf(entry.key) == entry.value)
+        _fileSystem.serverPathOf(entry.key),
+  };
+
+  /// The text of [filename] the person writes, `null` for a drawing out of
+  /// text mode.
+  String? _textOf(String filename) =>
+      _generalController
+          .getTH2FileEditControllerIfExists(filename)
+          ?.textEditController
+          ?.content ??
+      _generalController.getTextEditorControllerIfExists(filename)?.content;
 
   /// [failures] says why the last save of a file, by name, failed.
   List<MPUnderockUnsavedFile> _unsavedFiles(
@@ -216,6 +239,9 @@ class MPUnderockDraftSaver {
     );
   }
 
+  /// Stops the queue for good.
+  void dispose() => _fileSystem.queue.dispose();
+
   Future<void> _save(
     Map<String, MPUnderockUnsavedReason> failures, {
     required Completer<void> deadline,
@@ -232,6 +258,14 @@ class MPUnderockDraftSaver {
 
       try {
         final MPUnderockUnsavedReason? failure = await _saveFile(file);
+
+        runInAction(() {
+          if (failure == MPUnderockUnsavedReason.invalidText) {
+            _invalidTexts[file.filename] = _textOf(file.filename);
+          } else {
+            _invalidTexts.remove(file.filename);
+          }
+        });
 
         if (failure != null) {
           failures[file.filename] = failure;

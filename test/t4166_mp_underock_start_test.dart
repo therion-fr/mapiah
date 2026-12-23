@@ -2,6 +2,7 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapiah/src/auxiliary/mp_therion_backend.dart';
+import 'package:mapiah/src/underock/mp_underock_address.dart';
 import 'package:mapiah/src/underock/mp_underock_messages.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +19,7 @@ void main() {
   });
 
   Future<MPUnderockStartResult> prepare([Uri? page]) => MPUnderockStart.prepare(
-    page: page ?? MPUnderockFakeServer.page,
+    address: MPUnderockAddress.tryParse(page ?? MPUnderockFakeServer.page),
     client: server.httpClient,
     context: p.Context(
       style: p.Style.url,
@@ -30,14 +31,14 @@ void main() {
     final MPUnderockStartReady ready = await prepare() as MPUnderockStartReady;
 
     expect(ready.rootFile, 'https://exemple.test/thconfig');
-    expect(ready.fileSystem.readAsStringSync(ready.rootFile), 'source a.th\n');
+    expect(ready.fileSystem.readAsStringSync(ready.rootFile!), 'source a.th\n');
     expect(server.requests, <String>['GET fichiers']);
   });
 
   test('gives what compiles the root file', () async {
     final MPUnderockStartReady ready = await prepare() as MPUnderockStartReady;
     final MPTherionRun run = ready.therionBackend.createRun(
-      thConfigFilePath: ready.rootFile,
+      thConfigFilePath: ready.rootFile!,
       onOutput: (String _) {},
     );
 
@@ -48,6 +49,66 @@ void main() {
       ..compilationChanges = <Map<String, Object?>>[server.endOf('reussie')];
     expect((await run.execute()).success, isTrue);
     expect(server.compilations.single.rootFile, 'thconfig');
+  });
+
+  group('the draft the shell names:', () {
+    final Uri page = Uri.parse('https://exemple.test:8443/mapiah/?depot=x/y');
+
+    test('its fields and the server of the page', () {
+      final MPUnderockAddress address = MPUnderockAddress.fromProject(
+        const <String, Object?>{
+          'repository': 'club/exemple',
+          'draft': 'abc',
+          'topo': 'massif/thconfig',
+          'later': 1,
+        },
+        page: page,
+      )!;
+
+      expect(address.rootFile, 'massif/thconfig');
+      expect(
+        '${address.filesRoute}',
+        'https://exemple.test:8443/api/projets/club/exemple/brouillons/abc/'
+            'fichiers',
+      );
+    });
+
+    test('nothing when a field is missing or not valid', () {
+      const Map<String, Object?> valid = <String, Object?>{
+        'repository': 'club/exemple',
+        'draft': 'abc',
+        'topo': null,
+      };
+
+      expect(MPUnderockAddress.fromProject(valid, page: page), isNotNull);
+
+      for (final Object? project in <Object?>[
+        null,
+        'club/exemple',
+        <String, Object?>{...valid, 'repository': 'club'},
+        <String, Object?>{...valid, 'repository': 'club/../x'},
+        <String, Object?>{...valid, 'draft': 'a/b'},
+        <String, Object?>{...valid, 'draft': 3},
+        <String, Object?>{...valid, 'topo': '../thconfig'},
+        <String, Object?>{...valid}..remove('topo'),
+      ]) {
+        expect(MPUnderockAddress.fromProject(project, page: page), isNull);
+      }
+    });
+
+    test('without a root file, the draft opens without a project', () async {
+      final MPUnderockStartReady ready = await MPUnderockStart.prepare(
+        address: MPUnderockAddress.fromProject(const <String, Object?>{
+          'repository': 'demo/grotte',
+          'draft': 'd1',
+          'topo': null,
+        }, page: page),
+        client: server.httpClient,
+      ) as MPUnderockStartReady;
+
+      expect(ready.rootFile, isNull);
+      expect(server.requests, <String>['GET fichiers']);
+    });
   });
 
   group('says why it fails:', () {
@@ -117,6 +178,16 @@ void main() {
       expect(cut.problem, MPUnderockStartProblem.noAnswer);
       expect(cut.detail, contains('cut before'));
     });
+  });
+
+  test('in a frame, the page to load again is the one of Underock', () {
+    for (final MPUnderockStartProblem problem
+        in MPUnderockStartProblem.values) {
+      expect(
+        MPUnderockMessages.adviceOf(problem, isInFrame: true),
+        isNot(contains('cette page')),
+      );
+    }
   });
 
   testWidgets('the failure page fits a small screen with the text at 200%', (

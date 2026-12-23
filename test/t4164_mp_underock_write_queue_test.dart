@@ -43,6 +43,10 @@ void main() {
   const MPUnderockFileStatus saved = MPUnderockFileStatus(
     MPUnderockFileState.saved,
   );
+  const MPUnderockFileStatus cut = MPUnderockFileStatus(
+    MPUnderockFileState.pending,
+    isAfterCut: true,
+  );
   const MPUnderockFileStatus pending = MPUnderockFileStatus(
     MPUnderockFileState.pending,
   );
@@ -217,7 +221,7 @@ void main() {
       await settle();
 
       for (int i = 0; i < 7; i++) {
-        expect(queue.statuses['a.th'], pending);
+        expect(queue.statuses['a.th'], cut);
         await retry();
       }
 
@@ -271,7 +275,7 @@ void main() {
       server.writeFaults.add(const MPUnderockCutAfter());
       queue.delete('a.th');
       await settle();
-      expect(queue.statuses['a.th'], pending);
+      expect(queue.statuses['a.th'], cut);
       await retry();
       expect(queue.statuses, isEmpty);
       expect(queue.unsavedPaths, isEmpty);
@@ -284,7 +288,7 @@ void main() {
       write('a.th', 'one');
       await settle();
       await retry();
-      expect(queue.statuses['a.th'], pending);
+      expect(queue.statuses['a.th'], cut);
       await retry();
       expect(queue.statuses['a.th'], saved);
     });

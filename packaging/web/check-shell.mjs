@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2023- Mapiah Ltda
+// Drives a web build of Mapiah in the frame of a test shell, `shell.html`, on an invented draft:
+// the link, the files, the saves and the focus of the keyboard. No server of Underock is needed.
+// Usage: node packaging/web/check-shell.mjs <folder of the build> [chromium|firefox…]
+// CAPTURES=<folder> also writes images of the window there.
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import * as playwright from 'playwright';
+import { BASE, serve } from './serve.mjs';
+
+const START_TIMEOUT_MS = 60_000;
+// The focus settles after the time Mapiah holds the control the shell names.
+const SETTLE_MS = 300;
+// Longer than the time the test shell gives the focus back at the start.
+const START_SETTLE_MS = 1_500;
+const DRAFT = {
+  thconfig: 'encoding utf-8\nsource a.th\n',
+  'a.th': 'encoding utf-8\nsurvey a\n  input plan.th2\nendsurvey\n',
+  'plan.th2': 'encoding utf-8\nscrap s1 -projection plan\n  point 100 100 station -name 1\n'
+    + '  line wall\n    0 0\n    200 50\n    300 200\n  endline\nendscrap\n',
+};
+
+const [folder, ...names] = process.argv.slice(2);
+if (folder === undefined) {
+  console.error('usage: node packaging/web/check-shell.mjs <folder of the build> [chromium|firefox…]');
+  process.exit(2);
+}
+
+// A browser window on the test shell, or on Mapiah alone, with a draft of its own.
+async function openWindow(browser, problems, path = '/') {
+  const draft = { files: { ...DRAFT }, isSessionOpen: true, gate: undefined };
+  const { server, origin } = await serve(folder, draft);
+  const context = await browser.newContext({ viewport: { width: 1200, height: 850 } });
+  const page = await context.newPage();
+  page.on('pageerror', (error) => problems.push(`error: ${error}`));
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.protocol.startsWith('http') && url.origin !== origin) problems.push(`request to ${url}`);
+  });
+  await page.exposeFunction('reportViolation', (text) => problems.push(`policy: ${text}`));
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (event) =>
+    window.reportViolation(`${event.violatedDirective} blocked ${event.blockedURI}`)));
+  await page.goto(origin + path);
+  const mapiah = () => page.frames().find((frame) => frame.url().includes(BASE));
+  const shell = (method, ...values) =>
+    page.evaluate(([name, list]) => window.shell[name](...list), [method, values]);
+  const received = (method) => page.evaluate((name) =>
+    window.shell.received.filter((message) => message.method === name)
+      .map((message) => message.params), method);
+  const waitFor = async (method, count = 1) => {
+    await page.waitForFunction(([name, expected]) =>
+      window.shell.received.filter((message) => message.method === name).length >= expected,
+    [method, count], { timeout: START_TIMEOUT_MS });
+  };
+  // `before` or `after` in the shell, or the role of the element that has the focus in Mapiah.
+  const where = async () => {
+    await page.waitForTimeout(SETTLE_MS);
+    const id = await page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
+    if (id !== 'frame') return id;
+    return mapiah().evaluate(() => {
+      const element = document.activeElement;
+      const name = element.getAttribute('aria-label') ?? element.textContent;
+      return `mapiah ${element.getAttribute('role') ?? element.tagName.toLowerCase()} ${name}`.trim();
+    });
+  };
+  const press = async (key) => {
+    await page.keyboard.press(key);
+    return where();
+  };
+  // Closes the window as the person does. Returns whether the browser asked first.
+  const closes = async () => {
+    const asked = page.waitForEvent('dialog', { timeout: 2_000 }).then(
+      async (dialog) => {
+        await dialog.dismiss();
+        return true;
+      },
+      () => false,
+    );
+    await page.close({ runBeforeUnload: true });
+    return asked;
+  };
+  const end = async () => {
+    await context.close();
+    server.close();
+  };
+  return {
+    draft, origin, context, page, mapiah, shell, received, waitFor, where, press, closes, end,
+  };
+}
+
+const steps = {
+  'opens the link, then the files, without taking the focus': async (open) => {
+    const { page, mapiah, shell, received, waitFor, where } = await open();
+    await waitFor('document/shown');
+    assert.deepEqual((await received('initialize')).length, 1);
+    assert.deepEqual(await received('document/shown'), [{ file: null }]);
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.equal(await where(), 'before');
+    for (const file of ['thconfig', 'a.th', 'plan.th2']) {
+      assert.deepEqual(await shell('request', 'document/open', { file }), { ok: true });
+      await page.waitForTimeout(START_SETTLE_MS);
+      assert.equal(await where(), 'before', file);
+      assert.deepEqual((await received('document/shown')).at(-1), { file });
+    }
+    assert.deepEqual(await shell('request', 'document/open', { file: 'absent.th' }), {
+      ok: false, error: 'not_found',
+    });
+    assert.deepEqual(await mapiah().evaluate(() => [
+      document.querySelectorAll('flt-semantics[role=button]').length > 0,
+      document.querySelectorAll('flt-semantics-placeholder').length,
+    ]), [true, 0]);
+  },
+
+  'takes a port from the shell only, and only one': async (open) => {
+    const { origin, context, page, shell, waitFor } = await open('/?mute');
+    await page.waitForFunction(() => window.shell.isGreeted(), null, { timeout: START_TIMEOUT_MS });
+    const [stranger] = await Promise.all([
+      context.waitForEvent('page'),
+      page.evaluate((url) => { window.open(url); },
+        `${origin.replace('127.0.0.1', 'localhost')}/shell.mjs`),
+    ]);
+    await stranger.waitForLoadState();
+    const forge = (from, target) => from.evaluate(async (name) => {
+      const channel = new MessageChannel();
+      let count = 0;
+      channel.port1.onmessage = () => { count += 1; };
+      (name === 'opener' ? window.opener : window).frames[0]
+        .postMessage('mapiah/port', '*', [channel.port2]);
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      return count;
+    }, target);
+    assert.equal(await forge(stranger, 'opener'), 0, 'port of another origin');
+    await stranger.close();
+    await shell('openLink');
+    await waitFor('document/shown');
+    assert.equal(await forge(page, 'self'), 0, 'second port');
+  },
+
+  'enters and leaves with Tab and F6': async (open) => {
+    const { page, mapiah, shell, waitFor, where, press } = await open();
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await page.focus('#before');
+    const first = await press('Tab');
+    assert.match(first, /^mapiah button/);
+    assert.equal(await press('Shift+Tab'), 'before');
+    await page.focus('#after');
+    const last = await press('Shift+Tab');
+    assert.match(last, /^mapiah /);
+    assert.notEqual(last, first);
+    assert.equal(await press('Tab'), 'after');
+    // F6 gives the focus back to the control that had it.
+    assert.equal(await press('F6'), last);
+    assert.equal(await press('Shift+F6'), 'before');
+
+    for (const file of ['a.th', 'plan.th2']) {
+      await shell('request', 'document/open', { file, focus: true });
+      assert.match(await where(), /^mapiah/, file);
+      assert.equal(await press('F6'), 'after', file);
+      assert.match(await press('F6'), /^mapiah/, file);
+      assert.equal(await press('Shift+F6'), 'before', file);
+    }
+
+    await press('F6');
+    await mapiah().getByRole('button', { name: 'Keyboard Shortcuts' }).click();
+    await page.waitForTimeout(1_000);
+    assert.match(await press('Tab'), /^mapiah/, 'dialog');
+    assert.equal(await press('F6'), 'after', 'dialog');
+    assert.match(await press('F6'), /^mapiah/, 'dialog');
+    assert.equal(await press('Shift+F6'), 'before', 'dialog');
+  },
+
+  'leaves its failure page with F6 and Tab': async (open) => {
+    const { page, shell, where, press } = await open('/?draft=absent');
+    await page.waitForFunction(() => window.shell.received.length > 0, null,
+      { timeout: START_TIMEOUT_MS });
+    await page.waitForTimeout(START_SETTLE_MS * 2);
+    assert.deepEqual(await shell('request', 'document/open', { file: 'a.th' }), {
+      ok: false, error: 'unreadable',
+    });
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    for (const [key, side] of [['F6', 'after'], ['Shift+F6', 'before']]) {
+      await page.evaluate(() => window.shell.enter('previous'));
+      assert.match(await where(), /^mapiah/);
+      assert.equal(await press(key), side);
+    }
+  },
+
+  'saves on demand, and asks before a text is lost': async (open) => {
+    const { draft, page, mapiah, shell, received, waitFor, where, closes } = await open();
+    const lastState = async () => (await received('document/saveState')).at(-1);
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('request', 'document/open', { file: 'a.th', focus: true });
+    assert.match(await where(), /^mapiah textarea/);
+    await page.keyboard.type('# one');
+    await waitFor('document/saveState');
+    assert.deepEqual(await lastState(), { file: 'a.th', state: 'pending' });
+    assert.equal(await closes(), true, 'asks after a key');
+
+    draft.isSessionOpen = false;
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: ['a.th'] });
+    assert.deepEqual(await lastState(), {
+      file: 'a.th', state: 'refused', code: 'session_expiree',
+    });
+    assert.equal((await received('session/expired')).length, 1);
+    draft.isSessionOpen = true;
+    await shell('notify', 'session/renewed');
+    await page.waitForTimeout(1_000);
+    assert.deepEqual(await lastState(), { file: 'a.th', state: 'saved' });
+    assert.match(draft.files['a.th'], /# one/);
+
+    await page.keyboard.type('# two');
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    assert.match(draft.files['a.th'], /# two/);
+
+    // The frame loads again: the link opens again.
+    await mapiah().evaluate(() => window.location.reload());
+    await waitFor('initialize', 2);
+    assert.equal(await shell('portCount'), 2);
+    assert.deepEqual(await shell('request', 'document/open', { file: 'thconfig' }), { ok: true });
+    assert.equal(await closes(), false, 'does not ask once saved');
+  },
+
+  'asks before a text is lost without a frame': async (open) => {
+    const { page, closes } = await open(`${BASE}?depot=club/exemple&brouillon=essai&topo=thconfig`);
+    await page.locator('flt-semantics[aria-label="a.th"]').first().click({ timeout: START_TIMEOUT_MS });
+    await page.waitForTimeout(START_SETTLE_MS);
+    await page.keyboard.type('# one');
+    await page.waitForTimeout(SETTLE_MS);
+    assert.equal(await closes(), true);
+  },
+
+  'follows the size of the text': async (open, name) => {
+    const { page, mapiah, shell, waitFor } = await open();
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('request', 'document/open', { file: 'a.th' });
+    // The height of the tab of the file follows its text.
+    const height = () => mapiah().evaluate(() =>
+      document.querySelector('flt-semantics[aria-label*="/a.th"]').getBoundingClientRect().height);
+    await page.waitForTimeout(START_SETTLE_MS);
+    const before = await height();
+    await shell('notify', 'appearance/changed', { textScale: 2, theme: 'dark' });
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.equal(await mapiah().evaluate(() =>
+      getComputedStyle(document.documentElement).fontSize), '32px');
+    if (process.env.CAPTURES) {
+      await page.screenshot({ path: join(process.env.CAPTURES, `${name}-200.png`) });
+    }
+    assert.ok(await height() > before);
+  },
+};
+
+async function check(name) {
+  const browser = await playwright[name].launch();
+  let isGood = true;
+  for (const [title, step] of Object.entries(steps)) {
+    const problems = [];
+    const windows = [];
+    try {
+      await step(async (path) => {
+        const opened = await openWindow(browser, problems, path);
+        windows.push(opened);
+        return opened;
+      }, name);
+    } catch (error) {
+      problems.push(error.stack);
+    }
+    for (const opened of windows) await opened.end();
+    console.log(`${name}: ${title}: ${problems.length === 0 ? 'ok' : 'FAILED'}`);
+    for (const problem of problems) console.log(`  ${problem.slice(0, 900)}`);
+    isGood &&= problems.length === 0;
+  }
+  await browser.close();
+  return isGood;
+}
+
+const results = await Promise.all((names.length > 0 ? names : ['chromium', 'firefox']).map(check));
+process.exit(results.every(Boolean) ? 0 : 1);

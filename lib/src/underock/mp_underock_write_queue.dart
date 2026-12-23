@@ -52,11 +52,16 @@ class MPUnderockFileStatus {
   /// [MPUnderockFileState.stopped].
   final MPUnderockStopReason? stopReason;
 
+  /// Whether the last attempt had no answer that counts, when [state] is
+  /// [MPUnderockFileState.pending]: the queue tries again later.
+  final bool isAfterCut;
+
   const MPUnderockFileStatus(
     this.state, {
     this.httpStatus,
     this.code,
     this.stopReason,
+    this.isAfterCut = false,
   });
 
   @override
@@ -65,15 +70,17 @@ class MPUnderockFileStatus {
       (other.state == state) &&
       (other.httpStatus == httpStatus) &&
       (other.code == code) &&
-      (other.stopReason == stopReason);
+      (other.stopReason == stopReason) &&
+      (other.isAfterCut == isAfterCut);
 
   @override
-  int get hashCode => Object.hash(state, httpStatus, code, stopReason);
+  int get hashCode =>
+      Object.hash(state, httpStatus, code, stopReason, isAfterCut);
 
   @override
   String toString() =>
       'MPUnderockFileStatus(${state.name}, $httpStatus, $code, '
-      '${stopReason?.name})';
+      '${stopReason?.name}, $isAfterCut)';
 }
 
 /// What the server has at a path, as far as Mapiah knows.
@@ -670,7 +677,10 @@ class MPUnderockWriteQueue {
       );
     }
 
-    return const MPUnderockFileStatus(MPUnderockFileState.pending);
+    return MPUnderockFileStatus(
+      MPUnderockFileState.pending,
+      isAfterCut: file.cutCount > 0,
+    );
   }
 
   /// The paths of the files whose last change is not on the server, sorted.

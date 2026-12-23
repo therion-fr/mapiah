@@ -117,9 +117,24 @@ prototype qui la tranche.
 - **T-MAP-04** La fenêtre de bureau, la nouvelle instance, la sauvegarde de secours sur disque et
   le lien IDE sont absents de la construction web.
 - **T-MAP-05** Les réglages de l'utilisateur sont gardés par compte, sur le serveur.
-- **T-MAP-06** La coque et Mapiah web échangent des messages : ouvrir un fichier, état
-  d'enregistrement, aller à une ligne, diagnostics. (ouvert) Le protocole du lien IDE
-  (`docs/ide_bridge_protocol.md`) est le modèle à étudier.
+- **T-MAP-06** Mapiah web est dans un cadre de la page d'Underock. Les deux échangent des messages
+  JSON-RPC 2.0 sur un port : ouvrir un fichier, état d'enregistrement, taille du texte, focus du
+  clavier, session. Le contrat est `docs/specs/spec-protocole-mapiah.md` de `CDS74/underock`
+  (T-PMW-01 et suivantes). Le code est dans `lib/src/underock/`, à partir de `MPUnderockHost`.
+  Le protocole du lien IDE (`docs/ide_bridge_protocol.md`) est distinct et ne change pas.
+- **T-MAP-10** Dans le cadre, la coque nomme le brouillon à l'ouverture du lien, et l'adresse de
+  Mapiah n'a pas de paramètre. Hors du cadre, l'adresse le nomme :
+
+  | Paramètre | Contenu |
+  |---|---|
+  | `depot` | le dépôt, `<propriétaire>/<nom>` |
+  | `brouillon` | l'identifiant du brouillon |
+  | `topo` | le chemin du `thconfig` à ouvrir, depuis la racine du dépôt |
+
+  Le serveur est toujours l'origine de la page. Mapiah refuse une adresse dont un paramètre manque
+  ou n'est pas valide.
+- **T-MAP-11** Le navigateur demande une confirmation avant de fermer la page si un texte n'est pas
+  sur le serveur, dans le cadre et hors du cadre.
 - **T-MAP-07** La construction web du fork n'envoie aucune télémétrie vers l'amont.
 - **T-MAP-08** Chaque abstraction (T-MAP-01 à T-MAP-03) est d'abord proposée à l'amont. Le code
   propre à l'éditeur vit dans des fichiers neufs. Un fichier de l'amont ne reçoit que le point

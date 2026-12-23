@@ -146,7 +146,9 @@ Future<void> _startIDEBridge(MPIDEBridgeEndpoint endpoint) async {
   );
 }
 
-void main(List<String> arguments) {
+/// [appBuilder] puts a widget of an entry point of its own around the whole
+/// app, its dialogs included.
+void main(List<String> arguments, {TransitionBuilder? appBuilder}) {
   late final MPCommandLine commandLine;
 
   try {
@@ -257,6 +259,7 @@ void main(List<String> arguments) {
           positionalFilePaths: positionalFiles,
           th2FilePaths: th2Files,
           thConfigFilePath: thConfigFile,
+          appBuilder: appBuilder,
         ),
       );
 
@@ -277,11 +280,15 @@ class MapiahApp extends StatelessWidget {
   final List<String> th2FilePaths;
   final String? thConfigFilePath;
 
+  /// Puts a widget around the navigator, `null` for none.
+  final TransitionBuilder? appBuilder;
+
   const MapiahApp({
     super.key,
     this.positionalFilePaths = const <String>[],
     this.th2FilePaths = const <String>[],
     this.thConfigFilePath,
+    this.appBuilder,
   });
 
   @override
@@ -321,7 +328,9 @@ class MapiahApp extends StatelessWidget {
           builder: (BuildContext context, Widget? child) {
             // markdown_widget still imports package:flutter/material.dart.
             // ignore: deprecated_member_use
-            return MaterialUiCompatibilityBridge(child: child!);
+            return MaterialUiCompatibilityBridge(
+              child: appBuilder?.call(context, child) ?? child!,
+            );
           },
           home: TH2FileTabsPage(
             positionalFilePaths: positionalFilePaths,

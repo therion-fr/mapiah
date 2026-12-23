@@ -324,4 +324,23 @@ void main() {
     expect(controller.overlayWindowController.overlayWindows, isEmpty);
     expect(second.openFileOrder, <String>[controller.th2File.filename]);
   });
+
+  testWidgets('Tab never stops on a widget that holds other stops', (
+    WidgetTester tester,
+  ) async {
+    general.addFileTab(textFile('a.th'), window: main);
+    await pumpWindow(tester, main);
+
+    final Iterable<FocusNode> stops = FocusManager
+        .instance
+        .rootScope
+        .traversalDescendants
+        .where((FocusNode node) => node is! FocusScopeNode);
+
+    expect(stops, isNotEmpty);
+
+    for (final FocusNode stop in stops) {
+      expect(stop.traversalDescendants, isEmpty, reason: '$stop');
+    }
+  });
 }

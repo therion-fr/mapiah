@@ -29,7 +29,8 @@ const List<Duration> mpUnderockRetryDelays = <Duration>[
 /// How long `MPUnderockWriteQueue.flush` waits by default.
 const Duration mpUnderockFlushTimeout = Duration(seconds: 30);
 
-/// How long `MPUnderockDraftSaver.saveAll` takes at most by default.
+/// How long `MPUnderockDraftSaver.saveAll` takes at most by default, and the
+/// answer to `document/flush` since it came (T-PMW-19).
 const Duration mpUnderockSaveTimeout = Duration(seconds: 25);
 
 /// The wait before the state of a compilation is read for the first time,
@@ -67,3 +68,15 @@ const Set<String> mpUnderockImageExtensions = <String>{
   'pgm',
   'pbm',
 };
+
+/// The longest message between Mapiah and the shell, in characters
+/// (T-PMW-06).
+const int mpUnderockMaxMessageLength = 16 * 1024 * 1024;
+
+/// The bounds of the text size the shell gives (T-PMW-21).
+const double mpUnderockMinTextScale = 0.5;
+const double mpUnderockMaxTextScale = 4;
+
+/// How long a control asked by the shell takes the focus again when the
+/// browser gives it to another one (T-PMW-33).
+const Duration mpUnderockFocusHoldTime = Duration(milliseconds: 100);

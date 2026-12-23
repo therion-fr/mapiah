@@ -12,6 +12,7 @@ import 'package:mapiah/src/auxiliary/mp_therion_backend.dart';
 import 'package:mapiah/src/auxiliary/mp_windows_therion_runner.dart';
 import 'package:mapiah/src/controllers/th_project_therion_diagnostics_aux.dart';
 import 'package:mapiah/src/elements/th_project/th_project_parse_error.dart';
+import 'package:mapiah/src/underock/mp_underock_address.dart';
 import 'package:mapiah/src/underock/mp_underock_client.dart';
 import 'package:mapiah/src/underock/mp_underock_file_system.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
@@ -140,13 +141,15 @@ void main() {
     /// Opens the draft as Mapiah does on the web.
     Future<MPUnderockStartReady> start() async {
       final MPUnderockStartResult result = await MPUnderockStart.prepare(
-        page: origin.replace(
-          path: '/mapiah/',
-          queryParameters: <String, String>{
-            'depot': _depot,
-            'brouillon': draft,
-            'topo': 'thconfig',
-          },
+        address: MPUnderockAddress.tryParse(
+          origin.replace(
+            path: '/mapiah/',
+            queryParameters: <String, String>{
+              'depot': _depot,
+              'brouillon': draft,
+              'topo': 'thconfig',
+            },
+          ),
         ),
         client: browser,
         context: p.Context(
@@ -308,7 +311,7 @@ void main() {
         final StringBuffer output = StringBuffer();
 
         MPTherionRun createRun() => ready.therionBackend.createRun(
-          thConfigFilePath: ready.rootFile,
+          thConfigFilePath: ready.rootFile!,
           onOutput: output.write,
         );
 
@@ -370,7 +373,7 @@ void main() {
         );
 
         final MPTherionRun run = ready.therionBackend.createRun(
-          thConfigFilePath: ready.rootFile,
+          thConfigFilePath: ready.rootFile!,
           onOutput: (String text) {
             if (text.startsWith(RegExp('En attente|Compilation')) &&
                 !isLaunched.isCompleted) {

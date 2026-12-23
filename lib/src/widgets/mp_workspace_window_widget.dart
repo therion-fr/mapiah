@@ -1065,6 +1065,9 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
       bindings: bindings,
       child: Focus(
         autofocus: true,
+
+        /// It only listens to the keys: Tab must not stop on it.
+        skipTraversal: true,
         onKeyEvent: (node, event) {
           if (event is KeyDownEvent &&
               event.logicalKey == LogicalKeyboardKey.keyT &&

@@ -1215,6 +1215,10 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
 
         Widget mainEditor = Focus(
           focusNode: _buffer.textEditorFocusNode,
+
+          /// It only listens to the keys of the text field below it: Tab must
+          /// not stop on it.
+          skipTraversal: true,
           onKeyEvent: _handleKeyEvent,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
