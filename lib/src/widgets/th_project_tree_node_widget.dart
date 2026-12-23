@@ -947,12 +947,14 @@ class THProjectTreeNodeWidget extends StatelessWidget {
     // THScrapNode.isFromTH2File (always false today): no-op.
   }
 
-  /// Compiler diagnostics are attached only at text-editor file nodes
-  /// ([THConfigFileNode]/[THDataFileNode]); logical nodes, [TH2FileNode], and
+  /// Compiler diagnostics are attached only at file nodes
+  /// ([THConfigFileNode]/[THDataFileNode]/[TH2FileNode]); logical nodes and
   /// [THMissingFileNode] keep showing only their own parse-time
   /// [THProjectNode.parseErrors].
   List<THProjectParseError> _errorsForNode(THProjectNode currentNode) {
-    if ((currentNode is THConfigFileNode) || (currentNode is THDataFileNode)) {
+    if ((currentNode is THConfigFileNode) ||
+        (currentNode is THDataFileNode) ||
+        (currentNode is TH2FileNode)) {
       return <THProjectParseError>[
         ...currentNode.parseErrors,
         ...mpLocator.thProjectController.compilerErrorsForPath(
@@ -970,7 +972,9 @@ class THProjectTreeNodeWidget extends StatelessWidget {
   ) {
     mpLocator.thProjectController.selectNode(node.id);
 
-    if ((node is! THConfigFileNode) && (node is! THDataFileNode)) {
+    if ((node is! THConfigFileNode) &&
+        (node is! THDataFileNode) &&
+        (node is! TH2FileNode)) {
       return;
     }
 
@@ -985,6 +989,16 @@ class THProjectTreeNodeWidget extends StatelessWidget {
     final int targetLine = compilerErrors.isNotEmpty
         ? compilerErrors.first.lineNumber
         : nodeErrors.first.lineNumber;
+
+    if (fileNode is TH2FileNode) {
+      _showTH2Line(
+        MPWorkspaceWindowScope.of(context, listen: false),
+        fileNode.absolutePath,
+        targetLine,
+      );
+
+      return;
+    }
 
     _openTextEditorTab(context, fileNode.absolutePath, lineNumber: targetLine);
   }
@@ -1015,6 +1029,25 @@ class THProjectTreeNodeWidget extends StatelessWidget {
     mpLocator.mpGeneralController
         .getTH2FileEditController(filename: written.filePath)
         .requestShowTextLineOf(th2MPID);
+  }
+
+  /// Opens the drawing at [filePath] and, when it knows the lines of its
+  /// elements, selects the one of [lineNumber].
+  static void _showTH2Line(
+    MPWorkspaceWindowController window,
+    String filePath,
+    int lineNumber,
+  ) {
+    mpLocator.mpGeneralController.getTH2FileEditController(filename: filePath);
+    mpLocator.mpGeneralController.addFileTab(filePath, window: window);
+    unawaited(
+      mpLocator.mpIDEBridgeControllerIfCreated?.reveal(<String, Object?>{
+            'targets': <Map<String, Object?>>[
+              <String, Object?>{'file': filePath, 'firstLine': lineNumber},
+            ],
+          }) ??
+          Future<void>.value(),
+    );
   }
 
   static void _showTextLine(

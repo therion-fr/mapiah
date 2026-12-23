@@ -75,6 +75,7 @@ Map<String, Object?> mpUnderockWelcome({
   Object? draft = 'd1',
   Object? topo = 'thconfig',
   Object? textScale = 1,
+  Object? isReadOnly = false,
 }) => <String, Object?>{
   'protocolVersion': version,
   'server': <String, Object?>{'name': 'Underock', 'version': '0.1.0'},
@@ -84,7 +85,7 @@ Map<String, Object?> mpUnderockWelcome({
     'draft': draft,
     'topo': topo,
   },
-  'readOnly': false,
+  'readOnly': isReadOnly,
   'appearance': <String, Object?>{'textScale': textScale, 'theme': 'light'},
 };
 

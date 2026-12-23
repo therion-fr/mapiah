@@ -350,7 +350,7 @@ abstract class MPIDEBridgeControllerBase with Store {
 
   static String? _resolve(String path) {
     try {
-      return File(path).resolveSymbolicLinksSync();
+      return MPLocator().mpFileSystem.resolveSymbolicLinksSync(path);
     } on FileSystemException {
       return null;
     }
@@ -475,7 +475,7 @@ abstract class MPIDEBridgeControllerBase with Store {
       return 'Not a .th2 file: $path';
     }
 
-    if (!File(normalized).existsSync()) {
+    if (!MPLocator().mpFileSystem.fileExistsSync(normalized)) {
       return 'File not found: $path';
     }
 
@@ -793,12 +793,14 @@ abstract class MPIDEBridgeControllerBase with Store {
     final Map<String, List<MPIDEBridgeOverlayItem>> layers = overlayLayersOf(
       filename,
     );
+    final TH2TextLineMap? lineMap = controller.diskLineMap;
     final Object key = (
       controller,
       _overlaysRevision,
       controller.modelRevision,
       controller.structureRevision,
       controller.diskTextRevision,
+      lineMap,
     );
     final (Object, Map<int, MPIDEBridgeElementOverlay>)? cached =
         _elementOverlaysCache[filename];
@@ -807,7 +809,6 @@ abstract class MPIDEBridgeControllerBase with Store {
       return cached.$2;
     }
 
-    final TH2TextLineMap? lineMap = controller.diskLineMap;
     final Map<int, MPIDEBridgeElementOverlay> overlays =
         (layers.isEmpty || (lineMap == null) || controller.isBroken)
         ? const <int, MPIDEBridgeElementOverlay>{}
@@ -880,11 +881,12 @@ abstract class MPIDEBridgeControllerBase with Store {
       }
     }
 
-    await _reloadKeepingView(filename);
+    await reloadKeepingView(filename);
   }
 
-  /// Reloads [filename] and shows the new drawing as the old one was shown.
-  Future<void> _reloadKeepingView(String filename) async {
+  /// Reloads [filename], without asking about its unsaved changes, and shows
+  /// the new drawing as the old one was shown.
+  Future<void> reloadKeepingView(String filename) async {
     final TH2FileEditController? previous = _general
         .getTH2FileEditControllerIfExists(filename);
     final bool hasView =

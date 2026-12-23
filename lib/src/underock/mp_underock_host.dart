@@ -5,14 +5,19 @@ import 'package:http/http.dart' as http;
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/underock/mp_underock_address.dart';
 import 'package:mapiah/src/underock/mp_underock_browser.dart';
+import 'package:mapiah/src/underock/mp_underock_closed_tabs_dialog.dart';
 import 'package:mapiah/src/underock/mp_underock_constants.dart';
+import 'package:mapiah/src/underock/mp_underock_diagnostics.dart';
 import 'package:mapiah/src/underock/mp_underock_documents.dart';
 import 'package:mapiah/src/underock/mp_underock_draft_saver.dart';
 import 'package:mapiah/src/underock/mp_underock_focus.dart';
+import 'package:mapiah/src/underock/mp_underock_lines.dart';
 import 'package:mapiah/src/underock/mp_underock_link.dart';
 import 'package:mapiah/src/underock/mp_underock_messages.dart';
+import 'package:mapiah/src/underock/mp_underock_reload.dart';
 import 'package:mapiah/src/underock/mp_underock_save_state.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
+import 'package:mapiah/src/underock/mp_underock_veil.dart';
 import 'package:mapiah/src/underock/mp_underock_write_queue.dart';
 import 'package:mobx/mobx.dart';
 import 'package:path/path.dart' as p;
@@ -21,9 +26,13 @@ import 'package:path/path.dart' as p;
 /// page is in a frame, the shell of Underock, behind an [MPUnderockLink].
 class MPUnderockHost {
   /// The groups of messages, as the protocol names them (T-PMW-13).
+  static const String _accessGroup = 'access';
   static const String _compilationGroup = 'compilation';
+  static const String _diagnosticsGroup = 'diagnostics';
   static const String _focusGroup = 'focus';
   static const String _openGroup = 'open';
+  static const String _reloadGroup = 'reload';
+  static const String _revealGroup = 'reveal';
   static const String _saveGroup = 'save';
   static const String _sessionGroup = 'session';
   static const String _textScaleGroup = 'textScale';
@@ -32,6 +41,10 @@ class MPUnderockHost {
   static const List<String> _capabilities = <String>[
     _openGroup,
     _saveGroup,
+    _revealGroup,
+    _reloadGroup,
+    _diagnosticsGroup,
+    _accessGroup,
     _textScaleGroup,
     _focusGroup,
     _sessionGroup,
@@ -56,6 +69,10 @@ class MPUnderockHost {
 
   MPUnderockDocuments? _documents;
 
+  MPUnderockReload? _reloader;
+
+  MPUnderockDiagnostics? _diagnostics;
+
   MPUnderockSaveStates? _saveStates;
 
   /// What follows the project and its tabs, once the app is there.
@@ -65,6 +82,11 @@ class MPUnderockHost {
   bool _isSessionExpired = false;
 
   bool _isShutDown = false;
+
+  /// Whether the shell opened the link in read-only.
+  bool _isReadOnlyAtFirst = false;
+
+  MPUnderockGestureEnd? _gestureEnd;
 
   late final MPUnderockFocus _focus;
 
@@ -133,6 +155,8 @@ class MPUnderockHost {
 
       _address = MPUnderockAddress.fromProject(welcome['project'], page: page);
 
+      _isReadOnlyAtFirst = welcome['readOnly'] == true;
+
       final Object? appearance = welcome['appearance'];
 
       if (appearance is Map<String, Object?>) {
@@ -155,6 +179,18 @@ class MPUnderockHost {
           (_) => _flush(),
           timeout: mpUnderockSaveTimeout,
           onTimeout: () => _flushAnswer(_draft?.draftSaver.unsavedFiles),
+        ),
+        'document/reload': MPUnderockRequest(MPUnderockLane.ordered, _reload),
+        'reveal': MPUnderockNotification(MPUnderockLane.ordered, _reveal),
+        'diagnostics/set': MPUnderockNotification(
+          MPUnderockLane.ordered,
+          (Map<String, Object?> params) => _diagnostics?.set(
+            MPUnderockShellDiagnostic.listFrom(params['items']),
+          ),
+        ),
+        'access/changed': MPUnderockNotification(
+          MPUnderockLane.ordered,
+          _changeAccess,
         ),
         'focus/enter': MPUnderockNotification(
           MPUnderockLane.afterReading,
@@ -209,9 +245,26 @@ class MPUnderockHost {
   void _attach(MPUnderockStartReady draft) {
     _draft = draft;
     _documents = MPUnderockDocuments(draft.fileSystem);
+
+    _reloader = MPUnderockReload(
+      fileSystem: draft.fileSystem,
+      saver: draft.draftSaver,
+      onTabsClosed: MPUnderockClosedTabsDialog.show,
+    );
+
+    /// The drawings keep the lines of their elements from now on.
+    MPLocator().mpIDEBridgeController;
+    _diagnostics = MPUnderockDiagnostics(
+      fileSystem: draft.fileSystem,
+      rootFile: draft.rootFile,
+    );
     _browser.confirmLeaving(
       () => !_isShutDown && draft.draftSaver.unsavedFiles.isNotEmpty,
     );
+
+    if (_isReadOnlyAtFirst) {
+      _setReadOnly(MPUnderockMessages.readOnlyReason);
+    }
 
     if (_link != null) {
       _saveStates = MPUnderockSaveStates(
@@ -268,6 +321,8 @@ class MPUnderockHost {
       return;
     }
 
+    _gestureEnd = MPUnderockGestureEnd();
+
     bool isRead = draft!.rootFile == null;
     String? told;
     bool isTold = false;
@@ -295,14 +350,10 @@ class MPUnderockHost {
 
   Future<Map<String, Object?>> _open(Map<String, Object?> params) async {
     final Object? file = params['file'];
-    final Object takesFocus = params['focus'] ?? false;
+    final bool takesFocus = _flagOf(params, 'focus');
 
     if ((file is! String) || !MPUnderockAddress.isValidPath(file)) {
       throw const MPUnderockInvalidParams('file');
-    }
-
-    if (takesFocus is! bool) {
-      throw const MPUnderockInvalidParams('focus');
     }
 
     /// Without a draft, the failure page is there.
@@ -314,6 +365,80 @@ class MPUnderockHost {
           );
 
     return <String, Object?>{'ok': problem == null, 'error': ?problem?.code};
+  }
+
+  Future<Map<String, Object?>> _reload(Map<String, Object?> params) async {
+    final Object? files = params['files'];
+
+    if ((files != null) &&
+        ((files is! List<Object?>) ||
+            !files.every(
+              (Object? file) =>
+                  (file is String) && MPUnderockAddress.isValidPath(file),
+            ))) {
+      throw const MPUnderockInvalidParams('files');
+    }
+
+    await _reloader?.run(
+      files: (files as List<Object?>?)?.cast<String>().toSet(),
+      discards: _flagOf(params, 'discard'),
+    );
+
+    return const <String, Object?>{};
+  }
+
+  /// Lets nobody change the files, or lets them again (T-PMW-22). The change
+  /// of a gesture that is under way still counts: the shell asks for the
+  /// texts that wait just after.
+  Future<void> _changeAccess(Map<String, Object?> params) async {
+    final Object? isReadOnly = params['readOnly'];
+    final Object? reason = params['reason'];
+
+    if (isReadOnly is! bool) {
+      throw const MPUnderockInvalidParams('readOnly');
+    }
+
+    if (reason is! String?) {
+      throw const MPUnderockInvalidParams('reason');
+    }
+
+    if (!isReadOnly) {
+      _setReadOnly(null);
+
+      return;
+    }
+
+    final bool isGiven = reason?.trim().isNotEmpty ?? false;
+
+    _setReadOnly(isGiven ? reason : MPUnderockMessages.readOnlyReason);
+    await _gestureEnd?.wait();
+  }
+
+  void _setReadOnly(String? reason) {
+    final MPUnderockStartReady? draft = _draft;
+
+    /// Without a draft, the failure page says what to do.
+    if (draft != null) {
+      draft.draftSaver.isReadOnly = reason != null;
+      _focus.cover(reason);
+    }
+  }
+
+  Future<void> _reveal(Map<String, Object?> params) async {
+    final bool takesFocus = _flagOf(params, 'focus');
+
+    await _documents?.reveal(
+      MPUnderockLineTarget.listFrom(params['targets']),
+      opens: _flagOf(params, 'open'),
+      takesFocus: takesFocus,
+      beforeShowing: takesFocus ? _focus.take : () {},
+    );
+  }
+
+  static bool _flagOf(Map<String, Object?> params, String name) {
+    final Object flag = params[name] ?? false;
+
+    return (flag is bool) ? flag : throw MPUnderockInvalidParams(name);
   }
 
   /// Follows the size of the text the person chose in the shell. Its theme
@@ -365,6 +490,8 @@ class MPUnderockHost {
     _isShutDown = true;
     _stopFollowing?.call();
     _saveStates?.dispose();
+    _diagnostics?.dispose();
+    _gestureEnd?.dispose();
     _draft?.draftSaver.dispose();
     _link?.close();
   }

@@ -109,6 +109,8 @@ class MPUnderockDraftSaver {
   final ObservableMap<String, String?> _invalidTexts =
       ObservableMap<String, String?>();
 
+  final Observable<bool> _isReadOnly = Observable<bool>(false);
+
   /// Completes when the calls of [saveAll] made so far are done.
   Future<void> _lastSave = Future<void>.value();
 
@@ -183,6 +185,9 @@ class MPUnderockDraftSaver {
     for (final MPUnsavedFile file in _modifiedFiles())
       if (!_isUnnamed(file)) file.filename: _stateOf(file),
   };
+
+  /// The names of the files that lack changes, those without a name apart.
+  Set<String> get modifiedFilenames => modifiedStates.keys.toSet();
 
   Object _stateOf(MPUnsavedFile file) {
     final TH2FileEditController? drawing = _drawingOf(file);
@@ -329,6 +334,12 @@ class MPUnderockDraftSaver {
         drawing.isInteractiveLineSimplificationDialogOpen.value,
   );
 
+  /// Whether the shell lets nobody change the files (T-PMW-22): then nothing
+  /// is saved by itself, only on demand. Observable in a MobX reaction.
+  bool get isReadOnly => _isReadOnly.value;
+
+  set isReadOnly(bool value) => runInAction(() => _isReadOnly.value = value);
+
   /// Stops the queue for good.
   void dispose() {
     onDispose?.call();
@@ -339,6 +350,16 @@ class MPUnderockDraftSaver {
   /// throw.
   Future<void> _inTurn(Future<void> Function() write) =>
       _lastWrite = _lastWrite.then((_) => write());
+
+  /// Runs [change] while no file is written: after the writes asked before,
+  /// and before the next ones. It throws what [change] throws.
+  Future<void> runAlone(Future<void> Function() change) {
+    final Future<void> run = _lastWrite.then((_) => change());
+
+    _lastWrite = run.then((_) {}, onError: (Object _) {});
+
+    return run;
+  }
 
   Future<void> _save(
     Map<String, MPUnderockUnsavedReason> failures, {

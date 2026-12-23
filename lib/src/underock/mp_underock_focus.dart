@@ -4,8 +4,11 @@ import 'dart:async';
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
+import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/controllers/mp_workspace_window_controller.dart';
 import 'package:mapiah/src/underock/mp_underock_browser.dart';
 import 'package:mapiah/src/underock/mp_underock_constants.dart';
+import 'package:mapiah/src/underock/mp_underock_veil.dart';
 
 /// The control that takes the focus when it enters the frame (T-PMW-33).
 enum MPUnderockFocusTarget { first, last, previous }
@@ -39,7 +42,13 @@ class MPUnderockFocus {
   /// Holds every control of Mapiah, and is none itself.
   final FocusNode _gate;
 
-  /// The last control that had the focus.
+  /// The veil, the only control of Mapiah while it is there.
+  final FocusNode _veil = FocusNode(debugLabel: 'Veil of Mapiah');
+
+  /// Why the person can't change the files, `null` when they can.
+  final ValueNotifier<String?> _veilReason = ValueNotifier<String?>(null);
+
+  /// The last control that had the focus, the veil apart.
   FocusNode? _last;
 
   /// The control that keeps the focus a short time after it entered: the
@@ -47,6 +56,10 @@ class MPUnderockFocus {
   FocusNode? _held;
 
   Timer? _timer;
+
+  /// Whether the veil just left: [_last] is to have the focus again, so what
+  /// has it meanwhile does not count.
+  bool _isReturning = false;
 
   /// Whether Flutter is there.
   bool _isAttached = false;
@@ -82,6 +95,10 @@ class MPUnderockFocus {
   void attach() {
     _isAttached = true;
     FocusManager.instance.addListener(_follow);
+
+    if (_isVeiled) {
+      _afterFrame(_focusVeil);
+    }
   }
 
   void detach() {
@@ -108,13 +125,80 @@ class MPUnderockFocus {
 
     final FocusNode? node = _find(target);
 
-    if (node == null) {
-      return;
+    if (node != null) {
+      _hold(node);
     }
+  }
 
+  /// Gives the focus to [node], which keeps it a short time.
+  void _hold(FocusNode node) {
+    _release();
     _held = node;
     _timer = Timer(mpUnderockFocusHoldTime, _release);
     node.requestFocus();
+  }
+
+  bool get _isVeiled => _veilReason.value != null;
+
+  /// Covers Mapiah and says [reason], or uncovers it when it is `null`. The
+  /// veil takes the focus Mapiah has, and gives it back.
+  void cover(String? reason) {
+    final bool wasVeiled = _isVeiled;
+
+    _veilReason.value = reason;
+
+    if (_isAttached && (_isVeiled != wasVeiled)) {
+      _release();
+
+      if (_isVeiled) {
+        _afterFrame(_focusVeil);
+      } else {
+        /// The browser first drops the focus with the element of the veil, and
+        /// Flutter gives it to any control: a text field that took it before
+        /// would get no key.
+        _isReturning = true;
+        _timer = Timer(mpUnderockFocusHoldTime, _uncover);
+      }
+    }
+  }
+
+  /// The controls can have the focus, or not any more, once they are built
+  /// again.
+  static void _afterFrame(void Function() callback) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => callback());
+
+  void _focusVeil() {
+    if (_isVeiled && _browser.hasFocus) {
+      _veil.requestFocus();
+    }
+  }
+
+  void _uncover() {
+    _release();
+
+    if (_isVeiled || !_browser.hasFocus) {
+      return;
+    }
+
+    final FocusNode? node = _find(MPUnderockFocusTarget.previous);
+    final MPWorkspaceWindowController window =
+        MPLocator().mpGeneralController.activeWindow;
+
+    /// A file that was read again has a new control in its tab.
+    if ((node != _last) &&
+        (window.activeFilename != null) &&
+        !(window.navigatorKey.currentState?.canPop() ?? false)) {
+      window.requestTabFocus();
+      _afterFrame(() {
+        final FocusNode? focused = _focused;
+
+        if (focused != null) {
+          _hold(focused);
+        }
+      });
+    } else if (node != null) {
+      _hold(node);
+    }
   }
 
   /// Leaves past an edge with Tab. Returns false when nobody takes the
@@ -164,6 +248,7 @@ class MPUnderockFocus {
     _timer?.cancel();
     _timer = null;
     _held = null;
+    _isReturning = false;
   }
 
   /// The control of Mapiah that has the focus.
@@ -172,12 +257,17 @@ class MPUnderockFocus {
 
     return ((node == null) ||
             (node is FocusScopeNode) ||
+            (node == _veil) ||
             !node.ancestors.contains(_gate))
         ? null
         : node;
   }
 
   void _follow() {
+    if (_isReturning) {
+      return;
+    }
+
     final FocusNode? held = _held;
 
     if ((held != null) && (FocusManager.instance.primaryFocus != held)) {
@@ -212,6 +302,10 @@ class MPUnderockFocus {
   }
 
   FocusNode? _find(MPUnderockFocusTarget target) {
+    if (_isVeiled) {
+      return _veil;
+    }
+
     final FocusScopeNode? scope = _shownScope;
 
     if (scope == null) {
@@ -292,7 +386,17 @@ class _MPUnderockShellWidgetState extends State<_MPUnderockShellWidget> {
     child: Focus.withExternalFocusNode(
       focusNode: widget.focus._gate,
       includeSemantics: false,
-      child: widget.child,
+      child: ValueListenableBuilder<String?>(
+        valueListenable: widget.focus._veilReason,
+        builder: (BuildContext _, String? reason, Widget? child) =>
+            MPUnderockVeil(
+              reason: reason,
+              focusNode: widget.focus._veil,
+              onLeave: widget.focus.leaveEdge,
+              child: child!,
+            ),
+        child: widget.child,
+      ),
     ),
   );
 }

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/auxiliary/mp_text_to_user.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
@@ -66,7 +67,14 @@ void main() {
     ) async {
       final TH2FileEditController th2Controller = await pumpPage(tester);
 
-      expect(find.textContaining('100%'), findsOneWidget);
+      expect(find.text('100%'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(zoomTextKey),
+          matching: find.byIcon(Icons.search),
+        ),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byKey(zoomTextKey));
       await tester.pumpAndSettle();

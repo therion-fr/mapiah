@@ -256,9 +256,17 @@ abstract class TH2FileEditControllerBase
   /// broken file and for a file whose text can't have a line map. While the
   /// file has unsaved changes, it still describes the text on disk: its
   /// MPIDs of elements removed since then name nothing.
+  @readonly
   TH2TextLineMap? _diskLineMap;
 
-  TH2TextLineMap? get diskLineMap => _diskLineMap;
+  /// Makes [lineMap] the [diskLineMap] when something else than a save of
+  /// this controller wrote the file.
+  @action
+  void setDiskLineMap(TH2TextLineMap? lineMap) {
+    if (keepsDiskLineMaps) {
+      _diskLineMap = lineMap;
+    }
+  }
 
   /// Advances every time Mapiah writes the file, after the bookkeeping of
   /// the save.

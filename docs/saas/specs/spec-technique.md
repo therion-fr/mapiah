@@ -118,9 +118,10 @@ prototype qui la tranche.
   le lien IDE sont absents de la construction web.
 - **T-MAP-05** Les réglages de l'utilisateur sont gardés par compte, sur le serveur.
 - **T-MAP-06** Mapiah web est dans un cadre de la page d'Underock. Les deux échangent des messages
-  JSON-RPC 2.0 sur un port : ouvrir un fichier, état d'enregistrement, taille du texte, focus du
-  clavier, session. Le contrat est `docs/specs/spec-protocole-mapiah.md` de `CDS74/underock`
-  (T-PMW-01 et suivantes). Le code est dans `lib/src/underock/`, à partir de `MPUnderockHost`.
+  JSON-RPC 2.0 sur un port : ouvrir un fichier, montrer une ligne, diagnostics, relecture, lecture
+  seule, état d'enregistrement, taille du texte, focus du clavier, session. Le contrat est
+  `docs/specs/spec-protocole-mapiah.md` de `CDS74/underock` (T-PMW-01 et suivantes). Le code est
+  dans `lib/src/underock/`, à partir de `MPUnderockHost`.
   Le protocole du lien IDE (`docs/ide_bridge_protocol.md`) est distinct et ne change pas.
 - **T-MAP-10** Dans le cadre, la coque nomme le brouillon à l'ouverture du lien, et l'adresse de
   Mapiah n'a pas de paramètre. Hors du cadre, l'adresse le nomme :
@@ -152,6 +153,25 @@ prototype qui la tranche.
 
 - **T-MAP-14** Un fichier qui ne peut pas s'écrire attend la modification suivante. À la fermeture
   de son onglet, Mapiah pose sa question habituelle.
+- **T-MAP-15** Mapiah montre une ligne que la coque nomme : il sélectionne la ligne en texte, et les
+  éléments de la ligne en dessin. Il montre les diagnostics de la dernière compilation dans le texte
+  et dans l'arbre du projet. Le message commence par « Erreur » ou « Avertissement ».
+- **T-MAP-16** Quand la coque change des fichiers sur le serveur, Mapiah relit seulement ceux qui ont
+  changé. Les onglets, le zoom et la ligne restent en place. L'annulation des fichiers relus se vide.
+
+  | Fichier | Relecture simple | Relecture avec abandon (`discard`) |
+  |---|---|---|
+  | sans modification en attente | prend le texte du serveur | prend le texte du serveur |
+  | avec une modification en attente | garde son texte et l'empreinte qu'il connaît | prend le texte du serveur |
+  | absent du serveur | son onglet se ferme, et une boîte le nomme | idem |
+
+  Un conflit n'est donc jamais caché. Un texte abandonné ne part plus vers le serveur, même si le
+  serveur ne répond pas à la relecture.
+- **T-MAP-17** En lecture seule, un voile couvre Mapiah et donne la raison de la coque. Aucun clic ni
+  aucune touche n'atteint l'éditeur. L'enregistrement automatique n'écrit rien. `document/flush` écrit
+  encore les textes en attente. À la fin, le contrôle qui avait le focus le reprend.
+- **T-MAP-18** Mapiah web ne demande aucune police absente de sa construction. « About Mapiah » ne
+  cherche pas de nouvelle version : le serveur choisit celle qu'il sert.
 - **T-MAP-07** La construction web du fork n'envoie aucune télémétrie vers l'amont.
 - **T-MAP-08** Chaque abstraction (T-MAP-01 à T-MAP-03) est d'abord proposée à l'amont. Le code
   propre à l'éditeur vit dans des fichiers neufs. Un fichier de l'amont ne reçoit que le point

@@ -3396,6 +3396,50 @@ abstract class THProjectControllerBase with Store {
     await _reparsePreservingEdits(_projectEpoch, rootConfigPath);
   }
 
+  /// Reads the project again after its files changed on disk. The unsaved
+  /// edits of [canonicalPaths] and their undo steps are dropped: their text is
+  /// the one on disk. The other files keep their edits, and every tab stays
+  /// open: a text tab of one of [canonicalPaths] must then revert.
+  Future<void> rereadFiles(Set<String> canonicalPaths) async {
+    final int epoch = _projectEpoch;
+    final String rootPath = rootConfigPath;
+
+    if (rootPath.isEmpty) {
+      return;
+    }
+
+    _cancelAllReparseTimers();
+    _dropEdits(canonicalPaths);
+
+    /// A parse that started before would put its old text in the tree.
+    await Future.wait(_inFlightReparse.values.toList());
+
+    if (_isCurrent(epoch, rootPath)) {
+      _dropEdits(canonicalPaths);
+      await _reparsePreservingEdits(epoch, rootPath);
+    }
+  }
+
+  @action
+  void _dropEdits(Set<String> canonicalPaths) {
+    for (final String path in canonicalPaths) {
+      dirtyFilePaths.remove(path);
+
+      if (!fileContentsCache.containsKey(path)) {
+        continue;
+      }
+
+      /// A new revision, so nothing accepts an older edit any more.
+      final int revision = (_allocationCounter[path] ?? 0) + 1;
+
+      _allocationCounter[path] = revision;
+      _currentRevision[path] = revision;
+      _parsedRevision[path] = revision;
+      _clearPending(path);
+      textUndoHistoryOf(path).clear();
+    }
+  }
+
   /// Reparses the whole project with every unsaved edit as an override, as
   /// after a change on disk that no text edit stands for.
   Future<void> _reparsePreservingEdits(int epoch, String rootPath) async {

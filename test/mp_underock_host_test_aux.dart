@@ -103,6 +103,7 @@ class MPUnderockHostTestAux {
     _locator.thProjectController.closeProject();
     general.reset();
     _locator.mpFileSystem = _originalFileSystem;
+    _locator.setIDEBridgeControllerForTesting(null);
   }
 
   Future<THTextEditorController> openText(String path) async {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'package:mapiah/src/elements/th_project/th_project_parse_error.dart';
 import 'package:mapiah/src/underock/mp_underock_client.dart';
 import 'package:mapiah/src/underock/mp_underock_compilation.dart';
 import 'package:mapiah/src/underock/mp_underock_draft_saver.dart';
@@ -213,13 +214,65 @@ class MPUnderockMessages {
     }
 
     final String? path = diagnostic.path;
-    final int? line = diagnostic.line;
 
     return <String>[
-      'Conseil',
-      if (path != null) (line == null) ? path : '$path, ligne $line',
+      _advice,
+      if (path != null) place(path, diagnostic.line),
       advice,
     ].join(' : ');
+  }
+
+  static const String close = 'Fermer';
+
+  static const String readOnlyTitle = 'Lecture seule';
+
+  /// Why the person can't change the files, when the shell does not say it.
+  static const String readOnlyReason =
+      'Les fichiers du brouillon ne peuvent pas être modifiés pour le moment.';
+
+  static String closedTabsTitle(int count) => (count == 1)
+      ? 'Fichier absent du brouillon'
+      : 'Fichiers absents du brouillon';
+
+  /// Why the tabs of the files at [paths] are closed.
+  static String closedTabs(List<String> paths) => (paths.length == 1)
+      ? "Le fichier ${paths.single} n'existe plus dans ce brouillon. Son onglet "
+            'est fermé.'
+      : <String>[
+          "Ces fichiers n'existent plus dans ce brouillon. Leurs onglets sont "
+              'fermés.',
+          for (final String path in paths) '- $path',
+        ].join('\n');
+
+  static const String _advice = 'Conseil';
+
+  static String place(String path, int? line) =>
+      (line == null) ? path : '$path, ligne $line';
+
+  /// What a problem of the last compilation says: how bad it is, its [place]
+  /// if it must be named, the message of Therion as it is, then the advice.
+  static String diagnostic({
+    required THProjectParseErrorSeverity severity,
+    required String message,
+    String? advice,
+    String? place,
+  }) => <String>[
+    withSeverity(severity, <String>[?place, message].join(' : ')),
+    if (advice?.trim().isNotEmpty ?? false) '$_advice : $advice',
+  ].join('\n');
+
+  /// [message] after the word for [severity], once: a color does not say it
+  /// to everybody.
+  static String withSeverity(
+    THProjectParseErrorSeverity severity,
+    String message,
+  ) {
+    final String start = switch (severity) {
+      THProjectParseErrorSeverity.error => 'Erreur : ',
+      THProjectParseErrorSeverity.warning => 'Avertissement : ',
+    };
+
+    return message.startsWith(start) ? message : '$start$message';
   }
 
   /// What happened to a compilation, what to do, then the detail for the

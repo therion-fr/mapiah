@@ -3,6 +3,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:mapiah/src/auxiliary/mp_encoding_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_file_system.dart';
+import 'package:mapiah/src/auxiliary/th2_text_line_map.dart';
 import 'package:mapiah/src/auxiliary/th2_text_validator.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th2_text_edit_controller.dart';
@@ -15,6 +16,9 @@ class _MPWrittenDrawing {
   /// The file as it was before the first write, `null` when there was none.
   final Uint8List? original;
 
+  /// The elements of the lines of [original].
+  final TH2TextLineMap? originalLineMap;
+
   /// The state of the drawing that is in the file.
   final Object state;
 
@@ -23,6 +27,7 @@ class _MPWrittenDrawing {
 
   const _MPWrittenDrawing({
     required this.original,
+    required this.originalLineMap,
     required this.state,
     required this.diskTextRevision,
   });
@@ -118,7 +123,7 @@ class MPUnderockDrawingWriter {
       return TH2FileSaveStatus.saveFailed;
     }
 
-    _write(controller, bytes);
+    _write(controller, bytes, lineMap: controller.savedLineMap());
 
     return TH2FileSaveStatus.saved;
   }
@@ -134,7 +139,7 @@ class MPUnderockDrawingWriter {
       return false;
     }
 
-    _write(controller, written.original);
+    _write(controller, written.original, lineMap: written.originalLineMap);
 
     return true;
   }
@@ -170,14 +175,21 @@ class MPUnderockDrawingWriter {
     _write(
       controller,
       MPEncodingAux.encode(content, result.detachedFile.encoding),
+
+      /// The elements of this text are not in the drawing yet.
+      lineMap: controller.diskLineMap,
     );
 
     return TH2FileSaveStatus.saved;
   }
 
   /// Writes [bytes], the drawing as it is now. `null` leaves the file as it
-  /// is: it had no original.
-  void _write(TH2FileEditController controller, Uint8List? bytes) {
+  /// is: it had no original. [lineMap] gives the elements of its lines.
+  void _write(
+    TH2FileEditController controller,
+    Uint8List? bytes, {
+    required TH2TextLineMap? lineMap,
+  }) {
     final String filename = controller.th2File.filename;
     final _MPWrittenDrawing? written = _writtenOf(controller);
     final Uint8List? original = (written != null)
@@ -185,13 +197,19 @@ class MPUnderockDrawingWriter {
         : _fileSystem.fileExistsSync(filename)
         ? _fileSystem.readAsBytesSync(filename)
         : null;
+    final TH2TextLineMap? originalLineMap = (written != null)
+        ? written.originalLineMap
+        : controller.diskLineMap;
 
     if (bytes != null) {
       _fileSystem.writeAsBytesSync(filename, bytes, flush: true);
     }
 
+    controller.setDiskLineMap(lineMap);
+
     _written[controller] = _MPWrittenDrawing(
       original: original,
+      originalLineMap: originalLineMap,
       state: stateOf(controller),
       diskTextRevision: controller.diskTextRevision,
     );

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 // Drives a web build of Mapiah in the frame of a test shell, `shell.html`, on an invented draft:
-// the link, the files, the saves and the focus of the keyboard. No server of Underock is needed.
+// the link, the files, the saves, the focus of the keyboard, the lines, the errors, the files that
+// change on the server and the read-only state. No server of Underock is needed.
 // Usage: node packaging/web/check-shell.mjs <folder of the build> [chromium|firefox…]
 // CAPTURES=<folder> also writes images of the window there.
 import assert from 'node:assert/strict';
@@ -27,6 +28,12 @@ if (folder === undefined) {
   process.exit(2);
 }
 
+async function capture(page, name) {
+  if (process.env.CAPTURES) {
+    await page.screenshot({ path: join(process.env.CAPTURES, `${name}.png`) });
+  }
+}
+
 // A browser window on the test shell, or on Mapiah alone, with a draft of its own.
 async function openWindow(browser, problems, path = '/') {
   const draft = { files: { ...DRAFT }, isSessionOpen: true, gate: undefined };
@@ -37,6 +44,10 @@ async function openWindow(browser, problems, path = '/') {
   page.on('request', (request) => {
     const url = new URL(request.url());
     if (url.protocol.startsWith('http') && url.origin !== origin) problems.push(`request to ${url}`);
+  });
+  page.on('response', (response) => {
+    const { pathname } = new URL(response.url());
+    if (response.status() === 404 && pathname.startsWith(BASE)) problems.push(`no ${pathname}`);
   });
   await page.exposeFunction('reportViolation', (text) => problems.push(`policy: ${text}`));
   await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (event) =>
@@ -232,6 +243,120 @@ const steps = {
     assert.equal(await closes(), true);
   },
 
+  'shows the line that the shell names': async (open, name) => {
+    const { page, mapiah, shell, received, waitFor, where } = await open();
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    const reveal = async (file, firstLine, focus) => {
+      await shell('notify', 'reveal', { targets: [{ file, firstLine }], open: true, focus });
+      await page.waitForTimeout(START_SETTLE_MS);
+      assert.equal((await received('document/shown')).at(-1).file, file);
+    };
+    await reveal('a.th', 3, true);
+    assert.match(await where(), /^mapiah textarea/);
+    assert.equal(await mapiah().evaluate(() => {
+      const { value, selectionStart } = document.activeElement;
+      return value.slice(0, selectionStart).split('\n').length;
+    }), 3);
+    await reveal('plan.th2', 3, false);
+    await capture(page, `${name}-reveal`);
+  },
+
+  'shows the errors of a compilation': async (open, name) => {
+    const { page, mapiah, shell, waitFor } = await open();
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('request', 'document/open', { file: 'a.th' });
+    const text = '<b>unknown station</b>';
+    await shell('notify', 'diagnostics/set', { items: [
+      { severity: 'error', file: 'a.th', line: 3, message: text, advice: null },
+      { severity: 'warning', file: 'plan.th2', line: 3, message: 'far away', advice: 'Move it.' },
+    ] });
+    await page.waitForTimeout(START_SETTLE_MS);
+    await capture(page, `${name}-errors`);
+    assert.equal(await mapiah().evaluate(() => document.querySelectorAll('b').length), 0);
+    await shell('notify', 'diagnostics/set', { items: [] });
+  },
+
+  'reads the files again without a false conflict': async (open) => {
+    const { draft, page, shell, received, waitFor, where } = await open();
+    const lastState = async () => (await received('document/saveState')).at(-1);
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('request', 'document/open', { file: 'a.th', focus: true });
+    assert.match(await where(), /^mapiah textarea/);
+
+    // Another tab writes: Mapiah reads its text, then writes on.
+    draft.files['a.th'] = `# other tab\n${draft.files['a.th']}`;
+    assert.deepEqual(await shell('request', 'document/reload', { files: ['a.th'] }), {});
+    await page.waitForTimeout(START_SETTLE_MS);
+    await page.keyboard.type('# mine');
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    assert.match(draft.files['a.th'], /# other tab/);
+    assert.match(draft.files['a.th'], /# mine/);
+
+    // The shell goes back to a version while a text waits.
+    draft.gate = new Promise(() => {});
+    await page.keyboard.type('# lost');
+    draft.gate = undefined;
+    draft.files['a.th'] = DRAFT['a.th'];
+    assert.deepEqual(await shell('request', 'document/reload', { discard: true }), {});
+    assert.deepEqual(await lastState(), { file: 'a.th', state: 'saved' });
+    await page.waitForTimeout(START_SETTLE_MS * 2);
+    assert.equal(draft.files['a.th'], DRAFT['a.th']);
+    await page.keyboard.type('# again');
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    assert.match(draft.files['a.th'], /# again/);
+    assert.doesNotMatch(draft.files['a.th'], /# (mine|lost)/);
+
+    // The shell deletes a file that is open.
+    delete draft.files['a.th'];
+    assert.deepEqual(await shell('request', 'document/reload', { discard: true }), {});
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.deepEqual((await received('document/shown')).at(-1), { file: null });
+    assert.equal(draft.files['a.th'], undefined);
+  },
+
+  'lets nobody write under the veil': async (open, name) => {
+    const { draft, page, mapiah, shell, waitFor, where, press } = await open();
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('notify', 'appearance/changed', { textScale: 2, theme: 'light' });
+    await shell('request', 'document/open', { file: 'a.th', focus: true });
+    assert.match(await where(), /^mapiah textarea/);
+    const reason = 'Une mise à jour du brouillon est en cours.';
+    await shell('notify', 'access/changed', { readOnly: true, reason });
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.match(await where(), /^mapiah/);
+    assert.equal(await mapiah().getByText(reason).count(), 1);
+    assert.equal(await mapiah().evaluate(() =>
+      document.querySelectorAll('flt-semantics[role=button], textarea').length), 0);
+    await capture(page, `${name}-veil-200`);
+    await page.keyboard.type('# no');
+    await page.mouse.click(600, 400);
+    await page.keyboard.type('# no');
+    assert.equal(await press('Tab'), 'after');
+    assert.match(await press('F6'), /^mapiah/);
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    assert.equal(draft.files['a.th'], DRAFT['a.th']);
+    await shell('notify', 'access/changed', { readOnly: false });
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.match(await where(), /^mapiah textarea/);
+    await page.keyboard.type('# yes');
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    assert.match(draft.files['a.th'], /# yes/);
+  },
+
+  'asks nobody about a newer version': async (open) => {
+    const { page, mapiah, waitFor } = await open();
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await mapiah().getByRole('button', { name: 'About Mapiah' }).click();
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.ok(await mapiah().getByText('mapiah-').or(mapiah().getByText('Web')).count() > 0);
+  },
+
   'follows the size of the text': async (open, name) => {
     const { page, mapiah, shell, waitFor } = await open();
     await waitFor('document/shown');
@@ -246,9 +371,7 @@ const steps = {
     await page.waitForTimeout(START_SETTLE_MS);
     assert.equal(await mapiah().evaluate(() =>
       getComputedStyle(document.documentElement).fontSize), '32px');
-    if (process.env.CAPTURES) {
-      await page.screenshot({ path: join(process.env.CAPTURES, `${name}-200.png`) });
-    }
+    await capture(page, `${name}-200`);
     assert.ok(await height() > before);
   },
 };

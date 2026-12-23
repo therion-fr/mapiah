@@ -41,7 +41,10 @@ function receive(text) {
       result: {
         protocolVersion: 1,
         server: { name: 'Test shell', version: '0' },
-        capabilities: ['open', 'save', 'textScale', 'focus', 'session', 'compilation'],
+        capabilities: [
+          'open', 'reveal', 'reload', 'save', 'diagnostics', 'access', 'textScale', 'focus',
+          'session', 'compilation',
+        ],
         project: { repository: 'club/exemple', draft: options.get('draft') ?? 'essai', topo: 'thconfig' },
         readOnly: false,
         appearance: { textScale: 1, theme: 'light' },

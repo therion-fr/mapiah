@@ -215,6 +215,12 @@ class MPUnderockWriteQueue {
 
   int _runningRequests = 0;
 
+  /// Whether no request starts, until [release].
+  bool _isHeld = false;
+
+  /// Completes when no request runs any more, for [hold].
+  Completer<void>? _quiet;
+
   bool _isSendScheduled = false;
 
   bool _isDisposed = false;
@@ -237,6 +243,77 @@ class MPUnderockWriteQueue {
     assert(!isTracked(path), '$path is already tracked');
 
     _files[path] = _MPQueuedFile(path: path, server: server);
+  }
+
+  /// The paths of the files the queue looks after.
+  Iterable<String> get trackedPaths => _files.keys;
+
+  /// What the server has at [path], as far as the queue knows, `null` when it
+  /// does not look after the file.
+  MPUnderockServerFile? serverFileOf(String path) => _files[path]?.server;
+
+  /// Whether the last change of the file at [path] is not on the server.
+  bool isUnsaved(String path) {
+    final _MPQueuedFile? file = _files[path];
+
+    return (file != null) && _isUnsaved(file);
+  }
+
+  /// Sends nothing any more until [release]. Completes when no request runs.
+  Future<void> hold() async {
+    _isHeld = true;
+
+    if (_runningRequests > 0) {
+      await (_quiet ??= Completer<void>()).future;
+    }
+  }
+
+  void release() {
+    _isHeld = false;
+    _scheduleSend();
+  }
+
+  /// Forgets the file at [path] with its text that is not on the server, as if
+  /// it had never changed. A file that was renamed to it is given back by
+  /// [onFileRestored]. The queue must be held.
+  void forget(String path) {
+    assert(_isHeld && (_runningRequests == 0), 'a request may still run');
+
+    final _MPQueuedFile? file = _files.remove(path);
+
+    if (file == null) {
+      return;
+    }
+
+    _cancelRetryTimer(file);
+    runInAction(() => statuses.remove(path));
+
+    for (final _MPQueuedFile source in _files.values.toList()) {
+      if (source.renamedTo == file) {
+        source.renamedTo = null;
+        _restoreRenamedFile(source);
+        source.wantedBeforeRename = null;
+      }
+    }
+  }
+
+  /// Tries again a text refused as the file had changed on the server, when
+  /// the server is back to the file Mapiah started from: the one of
+  /// [fingerprint], or no file when it is `null`.
+  void retryIfKnown(String path, String? fingerprint) {
+    final _MPQueuedFile? file = _files[path];
+
+    if ((file == null) ||
+        !file.isConflict ||
+        (file.server.exists != (fingerprint != null)) ||
+        (file.server.content?.fingerprint != fingerprint)) {
+      return;
+    }
+
+    file
+      ..isConflict = false
+      ..refusal = null;
+    _updateStatus(file);
   }
 
   /// Makes [bytes] the text of the tracked file at [path].
@@ -333,6 +410,7 @@ class MPUnderockWriteQueue {
   /// Whether a request of [file] can be sent now.
   bool _canSend(_MPQueuedFile file) {
     if (_isDisposed ||
+        _isHeld ||
         (stopReason != null) ||
         (_runningRequests >= mpUnderockMaxParallelRequests) ||
         file.isRequestRunning ||
@@ -410,6 +488,11 @@ class MPUnderockWriteQueue {
     _updateStatus(file);
     _settleRenamesTo(file);
     _sendAll();
+
+    if (_runningRequests == 0) {
+      _quiet?.complete();
+      _quiet = null;
+    }
   }
 
   /// Sends [request] and gives what the server then has at [path].

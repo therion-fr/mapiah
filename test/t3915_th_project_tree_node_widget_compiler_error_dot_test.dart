@@ -233,7 +233,7 @@ void main() {
     },
   );
 
-  testWidgets('a TH2FileNode compiler diagnostic does not gain a dot', (
+  testWidgets('a compiler diagnostic on a TH2FileNode shows the dot', (
     WidgetTester tester,
   ) async {
     final THProjectFileNode root = loadFixture('mixed-logical/cave.th')
@@ -259,7 +259,20 @@ void main() {
 
     expect(
       find.byKey(ValueKey('THProjectTreeNodeErrorDot|${th2Node.id}')),
-      findsNothing,
+      findsOneWidget,
+    );
+    expect(
+      errorDotTooltip(tester, th2Node),
+      '1 problem\nLine 1: diagnostic on a th2 file',
+    );
+
+    await tester.tap(
+      find.byKey(ValueKey('THProjectTreeNodeErrorDot|${th2Node.id}')),
+    );
+    await tester.pump();
+    expect(
+      mpLocator.mpGeneralController.mainWindow.activeFilename,
+      th2Node.absolutePath,
     );
   });
 

@@ -76,6 +76,7 @@ Le ticket chapeau est CDS74/underock#1. Il liste les mêmes tickets, avec leur �
 | 4 | #36 | Compiler depuis Mapiah web par la file d'Underock | #14, #34 |
 | 4 | #38 | Enregistrement automatique dans Mapiah web | #36, #37, #50 |
 | 4 | #51 | Réglages de Mapiah par compte, côté Mapiah web | #34, CDS74/underock#48 |
+| 4 | #52 | Lignes, diagnostics, relecture et lecture seule demandés par la coque | #37, #38 |
 | 4 | CDS74/underock#10 | Embarquer Mapiah web dans la coque | CDS74/underock#5, #14, #15, #34, #35 |
 | 5 | #17 | Opérations partagées sur un .th2 et annulation par personne | #16, #13 |
 | 5 | CDS74/underock#11 | Édition simultanée du texte | CDS74/underock#10, #16 |
@@ -124,6 +125,19 @@ conflit. Trois faits concernent la suite :
 - Une compilation et `document/flush` gardent aussi l'annulation.
 - Écrire un `.th2` de 717 Ko bloque la page moins de 100 ms dans Chromium. La pause est donc la même
   pour tous les fichiers.
+
+Relevé du 23 décembre 2026 sur #52. Mapiah web répond aux quatre groupes de messages `reveal`,
+`diagnostics`, `reload` et `access`. L'essai s'est fait contre un vrai serveur Underock, sa coque
+(`7c760d6`) et un exécuteur `ngkarst-therion`, dans Chromium et dans Firefox : « Aller à la ligne »,
+erreurs d'une compilation, retour à une version, mise à jour avec et sans conflit, suppression du
+brouillon, voile à 200 %. Trois faits concernent la suite :
+
+- La relecture n'emploie pas `THProjectController.reloadProject()` : il abandonne toutes les
+  modifications et ferme les onglets. `MPUnderockReload` relit fichier par fichier.
+- Pendant une mise à jour en conflit, le voile reste jusqu'à la fin des choix. La lecture seule d'un
+  seul fichier reste à faire, dans #56.
+- Un glisser en cours au début de la lecture seule se termine, 3 secondes au plus, et sa modification
+  compte.
 
 Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il reste à créer.
 

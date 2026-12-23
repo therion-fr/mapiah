@@ -166,7 +166,17 @@ class _MPZoomPercentageWidgetState extends State<MPZoomPercentageWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final String zoomLabel = '🔍 ';
+    /// An icon, not a character: no font of the web version has a magnifying
+    /// glass.
+    final Widget zoomIcon = Padding(
+      padding: const EdgeInsets.only(right: mpZoomPercentageIconGap),
+      child: Icon(
+        Icons.search,
+        size: widget.textStyle.fontSize,
+        color: widget.textStyle.color,
+        applyTextScaling: true,
+      ),
+    );
 
     if (_isEditing) {
       final TextStyle fieldStyle = DefaultTextStyle.of(context).style
@@ -175,7 +185,7 @@ class _MPZoomPercentageWidgetState extends State<MPZoomPercentageWidget> {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(zoomLabel, style: widget.textStyle),
+          zoomIcon,
           SizedBox(
             width: _fieldWidth(style: fieldStyle),
             child: Focus(
@@ -222,12 +232,20 @@ class _MPZoomPercentageWidgetState extends State<MPZoomPercentageWidget> {
           key: const ValueKey('mpZoomPercentageText'),
           behavior: HitTestBehavior.opaque,
           onTap: _startEditing,
-          child: Text(
-            '$zoomLabel${widget.canvasScaleAsPercentageText}',
-            style: widget.textStyle,
-            textAlign: TextAlign.right,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              zoomIcon,
+              Flexible(
+                child: Text(
+                  widget.canvasScaleAsPercentageText,
+                  style: widget.textStyle,
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
         ),
       ),

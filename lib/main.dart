@@ -302,6 +302,7 @@ class MapiahApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             useMaterial3: true,
+            fontFamilyFallback: mpWebFontFamilyFallback,
             colorScheme: ColorScheme.fromSeed(
               seedColor: Color.fromARGB(255, 0xe2, 0x5b, 0x30),
               dynamicSchemeVariant: DynamicSchemeVariant.content,

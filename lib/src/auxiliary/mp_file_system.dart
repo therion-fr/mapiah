@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:convert';
+import 'dart:io' show OSError, PathNotFoundException;
 import 'dart:typed_data';
+
+import 'package:path/path.dart' as p;
 
 /// What a path names in an [MPFileSystem].
 enum MPFileSystemEntityType {
@@ -84,6 +87,8 @@ class MPFileSystemEntry {
 /// `dart:io`'s `FileSystemException`, or one of its subclasses such as
 /// `PathNotFoundException`, as `dart:io` does.
 abstract class MPFileSystem {
+  static const int _noSuchFileCode = 2;
+
   const MPFileSystem();
 
   /// Whether every file that exists can be read synchronously. False when
@@ -111,6 +116,21 @@ abstract class MPFileSystem {
   /// What [path] is. A link is what it points to, or with [followLinks]
   /// false [MPFileSystemEntityType.other], broken or not.
   Future<MPFileSystemEntityType> type(String path, {bool followLinks = true});
+
+  /// The absolute path of what is at [path], each link replaced by what it
+  /// points to. Throws when nothing is there. A file system without links
+  /// needs no more than this.
+  String resolveSymbolicLinksSync(String path) {
+    if (typeSync(path) == MPFileSystemEntityType.notFound) {
+      throw PathNotFoundException(
+        path,
+        const OSError('No such file or directory', _noSuchFileCode),
+        'Cannot resolve symbolic links',
+      );
+    }
+
+    return p.normalize(p.absolute(path));
+  }
 
   /// The type, size and modification time of [path].
   MPFileStat statSync(String path);

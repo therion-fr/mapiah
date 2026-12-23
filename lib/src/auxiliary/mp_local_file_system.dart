@@ -77,6 +77,10 @@ class MPLocalFileSystem extends MPFileSystem {
       entityTypeOf(await FileSystemEntity.type(path, followLinks: followLinks));
 
   @override
+  String resolveSymbolicLinksSync(String path) =>
+      File(path).resolveSymbolicLinksSync();
+
+  @override
   MPFileStat statSync(String path) => _fileStatOf(FileStat.statSync(path));
 
   @override

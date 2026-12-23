@@ -60,7 +60,7 @@ sealed class MPUnderockMethod {
 
 /// A message without an answer.
 class MPUnderockNotification extends MPUnderockMethod {
-  final void Function(Map<String, Object?> params) handle;
+  final FutureOr<void> Function(Map<String, Object?> params) handle;
 
   const MPUnderockNotification(super.lane, this.handle);
 }
@@ -318,7 +318,7 @@ class MPUnderockLink {
 
     _schedule(method.lane, () async {
       try {
-        method.handle(_paramsOf(params));
+        await method.handle(_paramsOf(params));
       } on MPUnderockInvalidParams {
         /// Nobody waits for an answer.
       } on Object catch (error, stackTrace) {

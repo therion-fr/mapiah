@@ -170,6 +170,22 @@ void _defineContract({
       );
     });
 
+    test('without links, a path resolves to itself, made normal', () {
+      final String folder = p.join(root, 'folder');
+
+      fs.createDirectorySync(folder);
+      fs.writeAsStringSync(p.join(folder, 'a.th2'), 'a');
+      expect(
+        fs.resolveSymbolicLinksSync(p.join(folder, '.', 'a.th2')),
+        p.join(folder, 'a.th2'),
+      );
+      expect(fs.resolveSymbolicLinksSync(folder), folder);
+      expect(
+        () => fs.resolveSymbolicLinksSync(p.join(folder, 'missing')),
+        throwsA(isA<FileSystemException>()),
+      );
+    });
+
     test('a write replaces the whole contents', () {
       final String path = p.join(root, 'a.th');
 
@@ -603,6 +619,17 @@ void main() {
           MPFileSystemEntityType.other,
         );
       }
+    });
+
+    test('a link resolves to the path it points to', () {
+      expect(
+        fs.resolveSymbolicLinksSync(p.join(root, 'to_folder', 'b.th2')),
+        p.join(root, 'folder', 'b.th2'),
+      );
+      expect(
+        () => fs.resolveSymbolicLinksSync(p.join(root, 'broken')),
+        throwsA(isA<FileSystemException>()),
+      );
     });
 
     test('a listing that does not follow links does not enter them', () async {

@@ -2,6 +2,7 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:mapiah/src/elements/parts/th_angle_unit_part.dart';
 import 'package:mapiah/src/elements/parts/types/th_length_unit_type.dart';
 import 'package:mapiah/src/elements/types/th_area_type.dart';
@@ -705,6 +706,9 @@ const double mpStatusBarVerticalPadding = 4.0;
 
 /// Text the zoom percentage field is never narrower than.
 const String mpZoomPercentageFieldMinWidthText = '100';
+
+/// Between the magnifying glass and the zoom percentage.
+const double mpZoomPercentageIconGap = 4.0;
 
 /// Horizontal padding inside the zoom percentage field, on each side.
 const double mpZoomPercentageFieldHorizontalPadding = 4.0;
@@ -1484,6 +1488,12 @@ const double mpTextEditorCompletionKindFontScale = 0.85;
 // family is only resolved on Linux, so it is kept as a last-resort fallback.
 const String mpMonospaceFontFamily = 'NotoSansMono';
 const List<String> mpMonospaceFontFamilyFallback = ['monospace'];
+
+/// The fonts for the characters the default font lacks on the web, such as
+/// `→` and `▲`: Flutter would download one. The desktop systems have theirs.
+const List<String>? mpWebFontFamilyFallback = kIsWeb
+    ? <String>[mpMonospaceFontFamily]
+    : null;
 
 /// The `TextEditor_FontFamily` value meaning the bundled
 /// [mpMonospaceFontFamily], so the default can change without touching saved

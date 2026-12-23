@@ -523,7 +523,11 @@ class _TextBlock {
     required double fontSize,
     required Color color,
   }) {
-    final TextStyle style = TextStyle(fontSize: fontSize, color: color);
+    final TextStyle style = TextStyle(
+      fontSize: fontSize,
+      color: color,
+      fontFamilyFallback: mpWebFontFamilyFallback,
+    );
     final List<TextPainter> painters = lines.map((String line) {
       final TextPainter painter = TextPainter(
         text: TextSpan(text: line, style: style),

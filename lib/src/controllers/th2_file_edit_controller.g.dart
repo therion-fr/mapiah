@@ -666,6 +666,26 @@ mixin _$TH2FileEditController on TH2FileEditControllerBase, Store {
     });
   }
 
+  late final _$_diskLineMapAtom = Atom(
+    name: 'TH2FileEditControllerBase._diskLineMap',
+    context: context,
+  );
+
+  TH2TextLineMap? get diskLineMap {
+    _$_diskLineMapAtom.reportRead();
+    return super._diskLineMap;
+  }
+
+  @override
+  TH2TextLineMap? get _diskLineMap => diskLineMap;
+
+  @override
+  set _diskLineMap(TH2TextLineMap? value) {
+    _$_diskLineMapAtom.reportWrite(value, super._diskLineMap, () {
+      super._diskLineMap = value;
+    });
+  }
+
   late final _$_diskTextRevisionAtom = Atom(
     name: 'TH2FileEditControllerBase._diskTextRevision',
     context: context,
@@ -1894,6 +1914,17 @@ mixin _$TH2FileEditController on TH2FileEditControllerBase, Store {
     name: 'TH2FileEditControllerBase',
     context: context,
   );
+
+  @override
+  void setDiskLineMap(TH2TextLineMap? lineMap) {
+    final _$actionInfo = _$TH2FileEditControllerBaseActionController
+        .startAction(name: 'TH2FileEditControllerBase.setDiskLineMap');
+    try {
+      return super.setDiskLineMap(lineMap);
+    } finally {
+      _$TH2FileEditControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
 
   @override
   void _preParseInitialize() {

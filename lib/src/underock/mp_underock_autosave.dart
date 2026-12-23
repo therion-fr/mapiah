@@ -18,7 +18,8 @@ import 'package:mobx/mobx.dart';
 /// a tab closes.
 ///
 /// Only a change starts a save. A file that can't be written waits for the
-/// next one, and a file that is only open is never written.
+/// next one, and a file that is only open is never written. It saves nothing
+/// while [MPUnderockDraftSaver.isReadOnly].
 ///
 /// It is not the backup of the desktop, [MPAutosaveController].
 class MPUnderockAutosave {
@@ -75,6 +76,14 @@ class MPUnderockAutosave {
 
   /// Starts the wait after a change. [states] is what lacks changes now.
   void _follow(Map<String, Object> states) {
+    /// What lacks changes at its end is saved as after a change.
+    if (_saver.isReadOnly) {
+      _seen = const <String, Object>{};
+      _cancelTimers();
+
+      return;
+    }
+
     final Map<String, Object> seen = _seen;
 
     _seen = states;
@@ -131,7 +140,7 @@ class MPUnderockAutosave {
   }
 
   Future<void> _save() async {
-    if (_isDisposed) {
+    if (_isDisposed || _saver.isReadOnly) {
       return;
     }
 
@@ -148,7 +157,7 @@ class MPUnderockAutosave {
     do {
       _mustSaveAgain = false;
       await _saver.writeAll();
-    } while (_mustSaveAgain && !_isDisposed);
+    } while (_mustSaveAgain && !_isDisposed && !_saver.isReadOnly);
 
     _isSaving = false;
 
@@ -163,9 +172,16 @@ class MPUnderockAutosave {
   Future<MPUnsavedChangesDecision> _saveOrAsk(
     MPUnsavedFile file, {
     required bool offerSaveAll,
-  }) async => await _saver.writeFile(file)
-      ? MPUnsavedChangesDecision.discard
-      : _ask(file, offerSaveAll: offerSaveAll);
+  }) async {
+    /// Nobody can answer, and nothing must be lost.
+    if (_saver.isReadOnly) {
+      return MPUnsavedChangesDecision.cancel;
+    }
+
+    return await _saver.writeFile(file)
+        ? MPUnsavedChangesDecision.discard
+        : _ask(file, offerSaveAll: offerSaveAll);
+  }
 
   /// Stops for good. The guard asks again before it drops changes.
   void dispose() {

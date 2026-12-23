@@ -39,6 +39,9 @@ const Duration mpUnderockAutosavePause = Duration(seconds: 1);
 /// How long a change waits at most when the person goes on.
 const Duration mpUnderockAutosaveLimit = Duration(seconds: 10);
 
+/// How long the read-only state waits at most for the end of a gesture.
+const Duration mpUnderockGestureEndTimeout = Duration(seconds: 3);
+
 /// The wait before the state of a compilation is read for the first time,
 /// then before each other time.
 const Duration mpUnderockFirstCompilationReadDelay = Duration(seconds: 1);
@@ -78,6 +81,9 @@ const Set<String> mpUnderockImageExtensions = <String>{
 /// The longest message between Mapiah and the shell, in characters
 /// (T-PMW-06).
 const int mpUnderockMaxMessageLength = 16 * 1024 * 1024;
+
+/// The most items of a list in a message of the shell (T-PMW-17, T-PMW-20).
+const int mpUnderockMaxItemsPerMessage = 10000;
 
 /// The bounds of the text size the shell gives (T-PMW-21).
 const double mpUnderockMinTextScale = 0.5;

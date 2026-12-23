@@ -31,6 +31,25 @@ class _MPListedFile {
   bool get isLoaded => fingerprint != null;
 }
 
+/// What [MPUnderockFileSystem.refresh] changed in the files of Mapiah, by path
+/// in the repository.
+class MPUnderockFileChanges {
+  /// The files that are new, or whose content is another one.
+  final Set<String> changed;
+
+  /// The files that are not there any more.
+  final Set<String> removed;
+
+  /// Why the server did not give its files, `null` when it did.
+  final MPUnderockResult<void>? failure;
+
+  const MPUnderockFileChanges({
+    required this.changed,
+    required this.removed,
+    this.failure,
+  });
+}
+
 /// The files of a draft of Underock, as an [MPFileSystem].
 ///
 /// The texts of the project are in memory since [load]. A sketch `.xvi`, or
@@ -63,6 +82,13 @@ class MPUnderockFileSystem extends MPFileSystem {
 
   /// The reads of files that are not loaded, under way.
   final Map<String, Future<void>> _loads = <String, Future<void>>{};
+
+  /// Advances with each [refresh]: what a read that started before gives may
+  /// be old.
+  int _refreshCount = 0;
+
+  /// The keys of the files a [refresh] changed, until [endRefresh].
+  final Set<String> _refreshed = <String>{};
 
   /// The path of the root of the draft.
   final String root;
@@ -120,19 +146,206 @@ class MPUnderockFileSystem extends MPFileSystem {
       ):
         files.forEach(_addListedFile);
 
-        return _loadTexts(
-          files
-              .where(
-                (MPUnderockListedFile file) =>
-                    (file.fingerprint != null) && (file.bytes == null),
-              )
-              .toList(),
+        return _readTexts(
+          files.where(_mustRead),
+          onRead: (MPUnderockListedFile file, MPUnderockContent? content) =>
+              (content == null)
+              ? _forget(_keyOf(pathOf(file.path)))
+              : _storeLoaded(_keyOf(pathOf(file.path)), content),
         );
       case final MPUnderockRefusal<List<MPUnderockListedFile>> refusal:
         return refusal.cast<void>();
       case final MPUnderockCut<List<MPUnderockListedFile>> cut:
         return cut.cast<void>();
     }
+  }
+
+  /// Whether the list leaves out the text of [file].
+  static bool _mustRead(MPUnderockListedFile file) =>
+      (file.fingerprint != null) && (file.bytes == null);
+
+  /// Reads the list of the files of the server again and takes those of
+  /// [files], paths in the repository, that changed: every file when it is
+  /// `null`. The queue must be held.
+  ///
+  /// A file whose last text is not on the server stays as it is, with what
+  /// Mapiah knew of the server: one of the queue, or one of [modifiedPaths],
+  /// which Mapiah has not written. With [discards], it takes the text of the
+  /// server, or the last one Mapiah knew if the server does not answer.
+  ///
+  /// The files that changed can't be written before [endRefresh]: the editors
+  /// still have their old text.
+  Future<MPUnderockFileChanges> refresh({
+    required Set<String>? files,
+    required bool discards,
+    required Set<String> Function() modifiedPaths,
+  }) async {
+    final MPUnderockResult<List<MPUnderockListedFile>> listing = await _client
+        .listFiles();
+    final Map<String, MPUnderockContent?> contents =
+        <String, MPUnderockContent?>{};
+    MPUnderockResult<void>? failure;
+    List<MPUnderockListedFile> listed = const <MPUnderockListedFile>[];
+
+    switch (listing) {
+      case MPUnderockData<List<MPUnderockListedFile>>():
+        listed = listing.value;
+        failure = await _readTexts(
+          listed.where(
+            (MPUnderockListedFile file) =>
+                _mustRead(file) &&
+                (files?.contains(file.path) ?? true) &&
+                (file.fingerprint != _knownFingerprintOf(file.path)),
+          ),
+          onRead: (MPUnderockListedFile file, MPUnderockContent? content) =>
+              contents[file.path] = content,
+        );
+      case final MPUnderockRefusal<List<MPUnderockListedFile>> refusal:
+        failure = refusal.cast<void>();
+      case final MPUnderockCut<List<MPUnderockListedFile>> cut:
+        failure = cut.cast<void>();
+    }
+
+    /// Nothing waits from here on.
+    _refreshCount++;
+
+    final Set<String> modified = modifiedPaths();
+    final Map<String, MPUnderockListedFile> listedByPath =
+        <String, MPUnderockListedFile>{
+          for (final MPUnderockListedFile file in listed)
+            if (!contents.containsKey(file.path) ||
+                (contents[file.path] != null))
+              file.path: file,
+        };
+    final Set<String> known = <String>{
+      ..._listed.keys.map(serverPathOf),
+      ...queue.trackedPaths,
+    };
+    final Set<String> changed = <String>{};
+    final Set<String> removed = <String>{};
+
+    /// The files that are not there any more go first: a directory may have
+    /// the name of one of them now.
+    for (final String path
+        in (files ?? <String>{...known, ...listedByPath.keys}).toList()..sort(
+          (String a, String b) => (listedByPath.containsKey(a) ? 1 : 0)
+              .compareTo(listedByPath.containsKey(b) ? 1 : 0),
+        )) {
+      final bool isUnsaved = queue.isUnsaved(path) || modified.contains(path);
+      final bool existed = fileExistsSync(pathOf(path));
+
+      if (failure != null) {
+        if (discards && isUnsaved) {
+          _takeLastKnown(path);
+          (fileExistsSync(pathOf(path)) ? changed : removed).add(path);
+        }
+
+        continue;
+      }
+
+      final MPUnderockListedFile? file = listedByPath[path];
+
+      if (isUnsaved && !discards) {
+        queue.retryIfKnown(path, file?.fingerprint);
+      } else if (file == null) {
+        queue.forget(path);
+        _forget(_keyOf(pathOf(path)));
+
+        if (existed) {
+          removed.add(path);
+        }
+      } else if (_take(file, contents[path]) || isUnsaved) {
+        changed.add(path);
+      }
+    }
+
+    changed.removeAll(removed);
+    _refreshed.addAll(
+      <String>{
+        ...changed,
+        ...removed,
+      }.map((String path) => _keyOf(pathOf(path))),
+    );
+
+    return MPUnderockFileChanges(
+      changed: changed,
+      removed: removed,
+      failure: failure,
+    );
+  }
+
+  /// The editors show what the last [refresh] changed.
+  void endRefresh() => _refreshed.clear();
+
+  /// The fingerprint of the text of the server Mapiah has at [path].
+  String? _knownFingerprintOf(String path) => queue.isTracked(path)
+      ? queue.serverFileOf(path)!.content?.fingerprint
+      : _listed[_keyOf(pathOf(path))]?.fingerprint;
+
+  /// Takes the [file] of the server, with its [content] if it had to be read.
+  /// Returns whether it is another one than that of Mapiah.
+  bool _take(MPUnderockListedFile file, MPUnderockContent? content) {
+    final String key = _keyOf(pathOf(file.path));
+    final _MPListedFile? listed = _listed[key];
+    final String? fingerprint = file.fingerprint;
+    final bool isSame =
+        _memory.fileExistsSync(key) &&
+        !queue.isUnsaved(file.path) &&
+        ((fingerprint == null)
+            ? ((listed?.size == file.size) &&
+                  (listed?.modified == file.modified))
+            : (fingerprint == _knownFingerprintOf(file.path)));
+
+    if (isSame) {
+      return false;
+    }
+
+    queue.forget(file.path);
+    _readOnly.remove(key);
+
+    if (_memory.directoryExistsSync(key)) {
+      _memory.deleteDirectorySync(key, recursive: true);
+    }
+
+    _addListedFile(file);
+
+    if (content != null) {
+      _storeLoaded(key, content);
+    }
+
+    return true;
+  }
+
+  /// Gives up the text of the file at [path] for the last one of the server
+  /// Mapiah knew.
+  void _takeLastKnown(String path) {
+    final MPUnderockServerFile? server = queue.serverFileOf(path);
+
+    /// Changed in an editor only.
+    if (server == null) {
+      return;
+    }
+
+    final MPUnderockContent? content = server.content;
+    final String key = _keyOf(pathOf(path));
+
+    queue.forget(path);
+    _forget(key);
+
+    if (!server.exists) {
+      return;
+    }
+
+    _addListedFile(
+      MPUnderockListedFile(
+        path: path,
+        size: content?.bytes.length ?? 0,
+        modified: DateTime.now(),
+        isEditable: true,
+        fingerprint: content?.fingerprint,
+        bytes: content?.bytes,
+      ),
+    );
   }
 
   void _addListedFile(MPUnderockListedFile file) {
@@ -152,17 +365,23 @@ class MPUnderockFileSystem extends MPFileSystem {
     }
   }
 
-  /// Reads [files], a few at a time. Returns the first failure that is not
-  /// about one file only.
-  Future<MPUnderockResult<void>?> _loadTexts(
-    List<MPUnderockListedFile> files,
-  ) async {
-    final Iterator<MPUnderockListedFile> waiting = files.iterator;
+  /// Reads [files], a few at a time, and gives each content to [onRead],
+  /// `null` for a file deleted since the list. Returns the first failure that
+  /// is not about one file only.
+  Future<MPUnderockResult<void>?> _readTexts(
+    Iterable<MPUnderockListedFile> files, {
+    required void Function(
+      MPUnderockListedFile file,
+      MPUnderockContent? content,
+    )
+    onRead,
+  }) async {
+    final Iterator<MPUnderockListedFile> waiting = files.toList().iterator;
     MPUnderockResult<void>? failure;
 
     Future<void> readInTurn() async {
       while ((failure == null) && waiting.moveNext()) {
-        failure ??= await _loadText(waiting.current);
+        failure ??= await _readText(waiting.current, onRead: onRead);
       }
     }
 
@@ -173,23 +392,27 @@ class MPUnderockFileSystem extends MPFileSystem {
     return failure;
   }
 
-  /// Reads [file]. A file deleted since the list is forgotten. Another
-  /// refusal of this file only leaves it not loaded: opening it fails, not
-  /// the whole project.
-  Future<MPUnderockResult<void>?> _loadText(MPUnderockListedFile file) async {
-    final String key = _keyOf(pathOf(file.path));
-
+  /// Reads [file]. A refusal of this file only, other than its absence, leaves
+  /// it not loaded: opening it fails, not the whole project.
+  Future<MPUnderockResult<void>?> _readText(
+    MPUnderockListedFile file, {
+    required void Function(
+      MPUnderockListedFile file,
+      MPUnderockContent? content,
+    )
+    onRead,
+  }) async {
     switch (await _client.readBytes(file.path)) {
       case MPUnderockData<MPUnderockContent>(
         value: final MPUnderockContent content,
       ):
-        _storeLoaded(key, content);
+        onRead(file, content);
 
         return null;
       case MPUnderockRefusal<MPUnderockContent>(
         status: MPUnderockRefusal.notFound,
       ):
-        _forget(key);
+        onRead(file, null);
 
         return null;
       case final MPUnderockRefusal<MPUnderockContent> refusal:
@@ -259,9 +482,13 @@ class MPUnderockFileSystem extends MPFileSystem {
   }
 
   Future<void> _loadLater(String key, String path) async {
-    final MPUnderockResult<MPUnderockContent> result = await _client.readBytes(
-      serverPathOf(path),
-    );
+    MPUnderockResult<MPUnderockContent> result;
+    int refreshCount;
+
+    do {
+      refreshCount = _refreshCount;
+      result = await _client.readBytes(serverPathOf(path));
+    } while ((refreshCount != _refreshCount) && _isUnloaded(key));
 
     _loads.remove(key);
 
@@ -299,7 +526,9 @@ class MPUnderockFileSystem extends MPFileSystem {
 
   /// Throws when the server does not accept to change the file at [path].
   void _checkEditable(String path) {
-    if (_isImage(path) || _readOnly.contains(_keyOf(path))) {
+    final String key = _keyOf(path);
+
+    if (_isImage(path) || _readOnly.contains(key) || _refreshed.contains(key)) {
       throw FileSystemException(
         'The server does not accept to change this file',
         path,

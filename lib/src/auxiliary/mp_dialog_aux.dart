@@ -391,7 +391,12 @@ class MPDialogAux {
   /// can't be found out. Reuses the result of an earlier successful check of
   /// this session; otherwise checks now, without telling the user about
   /// failures, as the About dialog only adds the information when it has it.
+  /// On the web there is none: see [checkForUpdates].
   static Future<MPNewVersionInfo?> getNewVersionInfo() async {
+    if (MPPlatform.isWeb) {
+      return null;
+    }
+
     if (_isNewVersionInfoKnown) {
       return _newVersionInfo;
     }
