@@ -91,6 +91,9 @@ dans l'horloge simulée d'un test de widget ne se termine pas. Le ticket #34 doi
 images en mémoire avant leur affichage, ou changer cette lecture. Une image `.svg` ou `.xvi` se lit en
 asynchrone.
 
+Le ticket #34 a changé cette lecture : elle devient asynchrone quand `MPFileSystem.canAlwaysReadSync`
+est faux. Le disque et la mémoire gardent la lecture synchrone.
+
 ### Depuis le ticket #14
 
 Relevé du 22 décembre 2026, sur la branche du ticket #14. La page est construite par

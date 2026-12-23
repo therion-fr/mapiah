@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2023- Mapiah Ltda
+import 'dart:convert';
+
+import 'package:mapiah/src/underock/mp_underock_constants.dart';
+
+/// Where the draft of a survey repository is on Underock, and the root file
+/// of the project to open in it, as the address of the page says:
+/// `?depot=<owner>/<name>&brouillon=<id>&topo=<path of the thconfig>`.
+///
+/// The server is always the origin of the page: no parameter changes it.
+class MPUnderockAddress {
+  /// The parameters of the address of the page.
+  static const String depotParameter = 'depot';
+  static const String draftParameter = 'brouillon';
+  static const String rootFileParameter = 'topo';
+
+  static final RegExp _namePattern = RegExp(r'^[A-Za-z0-9._-]+$');
+  static final RegExp _controlCharacterPattern = RegExp(
+    r'[\u0000-\u001f\u007f-\u009f]',
+  );
+
+  /// The scheme, host and port of the server, with no path.
+  final Uri origin;
+
+  final String owner;
+
+  final String repository;
+
+  /// The identifier of the draft.
+  final String draft;
+
+  /// The path of the root file of the project, relative to the repository.
+  final String rootFile;
+
+  const MPUnderockAddress({
+    required this.origin,
+    required this.owner,
+    required this.repository,
+    required this.draft,
+    required this.rootFile,
+  });
+
+  /// Reads the address of [page]. Returns `null` when a parameter is missing
+  /// or is not valid.
+  static MPUnderockAddress? tryParse(Uri page) {
+    if (!page.isScheme('https') && !page.isScheme('http')) {
+      return null;
+    }
+
+    final Map<String, String> parameters;
+
+    try {
+      parameters = page.queryParameters;
+    } on FormatException {
+      return null;
+    } on ArgumentError {
+      /// A `%` that is not followed by two hexadecimal digits.
+      return null;
+    }
+
+    final List<String> depot = (parameters[depotParameter] ?? '').split('/');
+    final String draft = parameters[draftParameter] ?? '';
+    final String rootFile = parameters[rootFileParameter] ?? '';
+
+    if ((depot.length != 2) ||
+        !depot.every(_isName) ||
+        !_isName(draft) ||
+        !isValidPath(rootFile)) {
+      return null;
+    }
+
+    return MPUnderockAddress(
+      origin: Uri(scheme: page.scheme, host: page.host, port: page.port),
+      owner: depot.first,
+      repository: depot.last,
+      draft: draft,
+      rootFile: rootFile,
+    );
+  }
+
+  static bool _isName(String name) =>
+      (name != '.') && (name != '..') && _namePattern.hasMatch(name);
+
+  /// Whether the server accepts [path] as the path of a file of a draft:
+  /// relative to the repository, with `/` between the folders, no empty,
+  /// `.` or `..` segment, no `\` and no control character.
+  static bool isValidPath(String path) {
+    if (path.contains(r'\') || _controlCharacterPattern.hasMatch(path)) {
+      return false;
+    }
+
+    if (utf8.encode(path).length > mpUnderockMaxPathBytes) {
+      return false;
+    }
+
+    return path
+        .split('/')
+        .every(
+          (String segment) =>
+              segment.isNotEmpty && (segment != '.') && (segment != '..'),
+        );
+  }
+
+  Uri _route(String name, {String? path}) => origin.replace(
+    pathSegments: <String>[
+      'api',
+      'projets',
+      owner,
+      repository,
+      'brouillons',
+      draft,
+      name,
+    ],
+    queryParameters: (path == null) ? null : <String, String>{'chemin': path},
+  );
+
+  /// The list of the files of the draft.
+  Uri get filesRoute => _route('fichiers');
+
+  /// The bytes of the text file at [path], to read, write or delete.
+  Uri bytesRoute(String path) => _route('octets', path: path);
+
+  /// The image at [path].
+  Uri imageRoute(String path) => _route('image', path: path);
+}

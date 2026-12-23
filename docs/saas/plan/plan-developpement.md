@@ -91,6 +91,16 @@ service Therion remplaçable, variante sans isolate, absences du web. CDS74/unde
 réglages par compte sur le serveur. #36 écrit l'exécuteur et les réglages distants, dans des fichiers
 propres au fork.
 
+Relevé du 23 décembre 2026 sur #34. Le système de fichiers distant est écrit, dans `lib/src/underock/`
+et `lib/main_underock.dart`. L'essai s'est fait contre un vrai serveur Underock (`b3e87dd`), avec la
+forge locale. Mapiah web a ouvert le projet de démonstration, affiché ses deux images de fond et
+enregistré un `.th` et un `.th2`. Deux faits concernent les tickets suivants :
+
+- La politique de sécurité du contenu d'Underock bloque Mapiah web : elle refuse WebAssembly
+  (`script-src 'self'`) et l'élément `<base>` de la page (`base-uri 'none'`). L'essai l'a contournée
+  dans le navigateur. CDS74/underock#10 doit l'adapter pour les pages de Mapiah.
+- Une session expirée arrête la file d'écriture sans message : l'écran des états vient avec #37.
+
 Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il reste à créer.
 
 ## Étape 0 : détail

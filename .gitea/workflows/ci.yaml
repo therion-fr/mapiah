@@ -96,3 +96,6 @@ jobs:
         run: flutter pub get
       - name: Build for the web
         run: flutter build web
+      # The start of Mapiah embedded in Underock: it opens the draft that the address names.
+      - name: Build for Underock
+        run: flutter build web -t lib/main_underock.dart --output build/web_underock

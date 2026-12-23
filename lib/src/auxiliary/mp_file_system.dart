@@ -86,6 +86,12 @@ class MPFileSystemEntry {
 abstract class MPFileSystem {
   const MPFileSystem();
 
+  /// Whether every file that exists can be read synchronously. False when
+  /// some are only read when asked for, such as the images of a server:
+  /// reading one of those synchronously throws, so code that can wait reads
+  /// it asynchronously.
+  bool get canAlwaysReadSync => true;
+
   /// Whether [path] is a file.
   bool fileExistsSync(String path);
 

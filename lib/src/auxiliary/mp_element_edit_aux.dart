@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'dart:io' show FileSystemException;
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -249,7 +250,8 @@ class MPElementEditAux {
 
   /// The first frame of the image [imageFilename] of the drawing, read from
   /// [fileSystem], which defaults to `MPLocator().mpFileSystem`; the "not
-  /// found" picture when there is no such file.
+  /// found" picture when there is no such file, or when a file system that
+  /// can't always read synchronously fails to get it.
   static Future<ui.Image> getRasterImageFrameInfo(
     TH2FileEditController th2FileEditController,
     String imageFilename, {
@@ -262,25 +264,51 @@ class MPElementEditAux {
 
     final MPFileSystem usedFileSystem = fileSystem ?? MPLocator().mpFileSystem;
 
-    if (usedFileSystem.fileExistsSync(resolvedPath)) {
-      /// Read at once: a read of the disk started in a widget test's fake
-      /// clock never ends.
-      final Uint8List bytes = usedFileSystem.readAsBytesSync(resolvedPath);
-
-      return ui
-          .instantiateImageCodec(bytes)
-          .then((ui.Codec codec) => codec.getNextFrame())
-          .then((ui.FrameInfo frame) => frame.image);
-    } else {
-      return rootBundle
-          .load('assets/images/image_not_found.png')
-          .then(
-            (ByteData assetData) =>
-                ui.instantiateImageCodec(assetData.buffer.asUint8List()),
-          )
-          .then((ui.Codec codec) => codec.getNextFrame())
-          .then((ui.FrameInfo frame) => frame.image);
+    if (!usedFileSystem.fileExistsSync(resolvedPath)) {
+      return _imageNotFoundPicture();
     }
+
+    if (!usedFileSystem.canAlwaysReadSync) {
+      return _readRasterImage(usedFileSystem, resolvedPath);
+    }
+
+    /// Read at once: a read of the disk started in a widget test's fake
+    /// clock never ends.
+    return _firstFrameOf(usedFileSystem.readAsBytesSync(resolvedPath));
+  }
+
+  /// The first frame of the image at [path], read asynchronously from
+  /// [fileSystem]; the "not found" picture when the read fails.
+  static Future<ui.Image> _readRasterImage(
+    MPFileSystem fileSystem,
+    String path,
+  ) async {
+    final Uint8List bytes;
+
+    try {
+      bytes = await fileSystem.readAsBytes(path);
+    } on FileSystemException catch (error) {
+      MPLocator().mpLog.w('Failed to read the image $path', error: error);
+
+      return _imageNotFoundPicture();
+    }
+
+    return _firstFrameOf(bytes);
+  }
+
+  static Future<ui.Image> _imageNotFoundPicture() {
+    return rootBundle
+        .load('assets/images/image_not_found.png')
+        .then(
+          (ByteData assetData) => _firstFrameOf(assetData.buffer.asUint8List()),
+        );
+  }
+
+  static Future<ui.Image> _firstFrameOf(Uint8List bytes) {
+    return ui
+        .instantiateImageCodec(bytes)
+        .then((ui.Codec codec) => codec.getNextFrame())
+        .then((ui.FrameInfo frame) => frame.image);
   }
 
   /// Normalizes a string to be a valid THID (matching /^[a-zA-Z0-9_][a-zA-Z0-9_\-]*$/).
