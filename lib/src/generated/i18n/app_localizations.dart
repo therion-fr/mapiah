@@ -109,6 +109,15 @@ abstract class AppLocalizations {
   /// **'Changelog'**
   String get aboutMapiahDialogChangelog;
 
+  /// The versions of Flutter and Dart that compiled this build, in the About dialog. Used on: TH2FileTabsPage
+  ///
+  /// In en, this message translates to:
+  /// **'Compiled with Flutter {flutterVersion} and Dart {dartVersion}'**
+  String aboutMapiahDialogCompiledWith(
+    Object flutterVersion,
+    Object dartVersion,
+  );
+
   /// Heading of the development build information in the About dialog of builds that aren't exactly a release: any build mode, from a commit without a release tag or with uncommitted changes. Used on: TH2FileTabsPage
   ///
   /// In en, this message translates to:
@@ -2999,6 +3008,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enable special border for visibility off'**
   String get mpSettingsSettingTH2EditEnableSpecialBorderForVisibilityOff;
+
+  /// Label for the TH2 edit setting that expands, in the project tree, the scraps of the elements selected on the canvas. Used on: lib/src/pages/mp_settings_page.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Expand scraps of selected elements in the project tree'**
+  String get mpSettingsSettingTH2EditExpandScrapsOfSelectedElements;
 
   /// Label for the TH2 Therion line symbol unit setting. Used on: lib/src/pages/mp_settings_page.dart
   ///

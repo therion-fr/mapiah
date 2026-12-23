@@ -70,6 +70,13 @@ _Observação: no Mapiah as teclas Ctrl e Meta (Command no macOS) são intercamb
 
 Quando múltiplos arquivos estão abertos, cada arquivo aparece como uma aba no topo do editor. O nome do arquivo é exibido na aba juntamente com um botão **X** para fechar esse arquivo.
 
+O ícone antes do nome mostra o tipo do arquivo, como na árvore do projeto:
+* um lápis: um arquivo `.th2`, um desenho;
+* uma folha de texto: um arquivo `.th`;
+* uma engrenagem: um arquivo de configuração, como o `thconfig`.
+
+Pare o ponteiro sobre o nome para ver o caminho completo do arquivo, com a extensão.
+
 **Recursos das abas:**
 * **Alternar entre arquivos**: Clique em qualquer aba para alternar para esse arquivo
 * **Fechar um arquivo**: Clique no botão **X** na aba para fechar esse arquivo. Se o arquivo tiver alterações não salvas, o Mapiah pergunta antes: _Salvar_ as salva (um arquivo novo recebe o diálogo _Salvar como_) e fecha a aba, _Não salvar_ fecha a aba e as descarta, e _Cancelar_ mantém a aba aberta. Se o salvamento falhar, ou o diálogo _Salvar como_ for cancelado, a aba continua aberta
@@ -100,10 +107,11 @@ Cada linha de arquivo `.th2` na árvore do projeto tem uma seta. Expandi-la carr
 * **Rótulos**: cada linha mostra o tipo de elemento, seu tipo (e subtipo, se houver), depois, em itálico, o nome da base ou o texto de um ponto `label` ou `remark`, e por fim seu id Therion, se houver, exatamente como está no arquivo. Passe o mouse sobre um `label` ou `remark` de várias linhas para ver todas elas.
 * **Ícones de tipo**: o ícone de cada linha de ponto, linha ou área é uma pequena prévia de seu tipo e subtipo, desenhada como o desenho a mostra com a configuração _Método de visualização_ atual, sobre a cor de fundo do desenho. Linhas e áreas aparecem em uma pequena moldura sobre uma forma de exemplo fixa; a prévia de uma área mostra apenas seu próprio preenchimento e contorno, não os símbolos de suas linhas de borda. Os ícones dependem só do tipo e do subtipo: o zoom, a configuração de tamanho dos símbolos, a escala do croqui, outras opções e a forma do elemento não os alteram. Um ponto `label` mostra seu marcador de ponto, não seu texto.
 * **Croquis**: os croquis começam recolhidos, então expandir um arquivo mostra apenas seus croquis. Clique na seta de um croqui para recolhê-lo ou expandi-lo; recolher um croqui oculta suas linhas. Um croqui recolhido mostra um ícone de seleção quando um de seus elementos está selecionado.
+* **Expandir croquis com o teclado**: _Shift+K_ expande ou recolhe o croqui ativo. _Alt+Shift+K_ expande todos os croquis do arquivo ativo ou, quando todos estão expandidos, os recolhe. Esses atalhos não fazem nada enquanto a árvore está filtrada.
 * **Seleção**: clicar em um ponto, linha ou área o seleciona, como a ferramenta Selecionar seguida de um clique no elemento. Clicar na linha de qualquer ponto, linha, área ou croqui também abre a aba do arquivo, se ele ainda não tiver uma, para que o arquivo seja desenhado, e passa a aba para a frente. Clicar com o botão direito em uma linha não abre a aba. Clicar em um croqui o torna o croqui ativo. Em seguida, o canvas se move para mostrar a seleção, ou o croqui inteiro: ele desloca a visualização apenas o necessário e só afasta o zoom quando a seleção não cabe no zoom atual. Nunca aproxima o zoom.
 * **Selecionar várias linhas**: Ctrl+clique em um ponto, linha ou área alterna sua seleção no croqui ativo. Shift+clique estende a seleção desde a última linha de elemento clicada. Ctrl+clique em croquis seleciona vários croquis para reordenação sem mudar o croqui ativo; um clique comum só o torna ativo. A seleção não abrange croquis diferentes.
 * **Clique duplo**: um clique duplo em um elemento também aproxima a visualização da seleção.
-* **A seleção acompanha o desenho**: as linhas dos elementos selecionados no desenho ficam destacadas, assim como a linha do croqui ativo. Quando a seleção muda, ou outra aba fica ativa, a árvore expande, se necessário, as linhas do croqui e do arquivo dos elementos selecionados, sem nunca recolher nenhuma linha, e rola apenas o necessário para mostrar a primeira linha selecionada. Uma linha oculta pelo filtro de busca continua oculta. Se a árvore estiver escondida, ela rola quando voltar a ser mostrada.
+* **A seleção acompanha o desenho**: as linhas dos elementos selecionados no desenho ficam destacadas, assim como a linha do croqui ativo. Quando a seleção muda, ou outra aba fica ativa, a árvore expande, se necessário, as linhas do croqui e do arquivo dos elementos selecionados, sem nunca recolher nenhuma linha, e rola apenas o necessário para mostrar a primeira linha selecionada. Para manter recolhidos os croquis recolhidos, desative _Expandir na árvore do projeto os croquis dos elementos selecionados_ nas configurações. Uma linha oculta pelo filtro de busca continua oculta. Se a árvore estiver escondida, ela rola quando voltar a ser mostrada.
 * **Arrastar**: arraste linhas selecionadas para movê-las juntas na ordem do arquivo. Na linha de um ponto, linha ou área, a metade superior coloca antes e a inferior depois. Na linha de um croqui, pontos, linhas e áreas vão para o início ou fim desse croqui; croquis vão antes ou depois do croqui inteiro. As metades superior e inferior da linha do arquivo significam o início e o fim da lista de croquis. Um croqui recolhido se expande após uma breve pausa. A árvore rola ao arrastar perto de sua borda. Arrastar fica indisponível durante a pesquisa.
 * **Movimentos recusados**: uma seleção mista de croquis e elementos de desenho e uma mudança entre arquivos são recusadas. Mover uma área para outro croqui leva junto suas linhas de borda; um movimento que deixaria uma linha de borda em um croqui diferente de alguma área que a usa é recusado. A prévia do arraste mostra por que uma soltura é recusada, e destinos indisponíveis de Mover para o croqui mostram o motivo abaixo do nome.
 * **Menu de ordem**: clique com o botão direito na linha de um elemento para Avançar, Recuar, Trazer para a frente ou Enviar para trás. Pontos, linhas e áreas também oferecem Mover para o croqui. O clique direito seleciona um elemento de desenho ainda não selecionado; em uma linha selecionada, mantém a seleção. Essas ações movem elementos inteiros entre seus irmãos, incluindo o conteúdo interno de uma linha ou área.
@@ -230,7 +238,10 @@ No modo de rotação:
 Para imagens XVI com `xviRoot`, o marcador de pivô é mostrado, mas não pode ser movido.
 
 ### Visibilidade da grade
-Para imagens de fundo XVI, uma segunda caixa de seleção controla se a grade da topografia é exibida. Ocultar a grade mantém as visadas, as bases e as linhas de esboço visíveis, removendo apenas as linhas da grade do canvas. O estado da visibilidade da grade é salvo com a sessão.
+Para imagens de fundo XVI, uma segunda caixa de seleção controla se a grade da topografia é exibida. Ocultar a grade mantém as visadas, os contornos das passagens, as bases e as linhas de esboço visíveis, removendo apenas as linhas da grade do canvas. O estado da visibilidade da grade é salvo com a sessão.
+
+### Contornos das passagens
+As imagens XVI mostram o contorno da passagem em volta de cada visada que tem dimensões para a esquerda, para a direita, para cima e para baixo. Os contornos são cinza-claros e ficam sob as visadas.
 
 ### Reordenação de imagens
 Clique e arraste o identificador de arrasto (⣿) de qualquer linha de imagem para alterar sua posição na lista. A ordem das imagens nesta lista determina a ordem de renderização no canvas: imagens listadas antes são desenhadas abaixo das imagens listadas depois. A reordenação pode ser desfeita com _Ctrl+Z_.
@@ -321,14 +332,14 @@ Para os pontos do tipo Corte selecionados, ao pressionar Ctrl+Alt+X, o Mapiah pr
 
 ### Canto superior direito
 Os botões ficam em duas linhas. Primeira linha:
-* _Pesquisar_: abre a caixa de diálogo de pesquisa e seleção. (Ver [Pesquisar e selecionar](#pesquisar-e-selecionar))
+* ![Botão pesquisar](assets/help/images/buttonSearch.png "Pesquisar")  _Pesquisar_: abre a caixa de diálogo de pesquisa e seleção. (Ver [Pesquisar e selecionar](#pesquisar-e-selecionar))
 * ![Botão apagar](assets/help/images/buttonDelete.png "Apagar")  _Apagar_: apaga os elementos atualmente selecionados. Só fica habilitado se houver pelo menos um elemento selecionado. (Delete/Backspace)
 * ![Botão desfazer](assets/help/images/buttonUndo.png "Desfazer")  _Desfazer_: desfaz a última operação de edição executada. Só fica habilitado se houver pelo menos uma operação a desfazer. (Ctrl+Z)
 * ![Botão refazer](assets/help/images/buttonRedo.png "Refazer")  _Refazer_: refaz a última operação desfeita. Só fica habilitado se houver pelo menos uma operação a refazer. (Ctrl+Shift+Z)
 
 Segunda linha, com os auxílios de visualização e edição:
 * _Texto_: mostra o arquivo como texto (veja [Modo texto](#modo-texto)). (F2)
-* _Lupa_: liga e desliga a lupa. (Ver [Lupa](#lupa)) (Ctrl+Alt+Z)
+* ![Botão lupa](assets/help/images/buttonLoupe.png "Lupa")  _Lupa_: liga e desliga a lupa. (Ver [Lupa](#lupa)) (Ctrl+Alt+Z)
 * _Marcas de direção_: liga e desliga as marcas de direção nas linhas não selecionadas, como a configuração _Mostrar marcas de direção em linhas não selecionadas_. Aparece pressionado enquanto elas estão ligadas. (Ctrl+Alt+R)
 * ![Botão Ajustar a pontos](assets/help/images/buttonSnap.png "Ajustar a pontos")  _Ajustar a pontos_: alterna a janela _Alvos de ajuste_, onde são apresentadas as opções de ajuste.
 * _Opções padrão_: abre a janela de opções padrão, onde é possível configurar valores padrão de opções para novos pontos, linhas e áreas. (O sem elementos selecionados)
@@ -361,7 +372,7 @@ Enquanto o mouse está sobre a área de desenho, uma lupa é exibida no canto in
 
 Arraste a aba na sua borda superior para movê-la para qualquer lugar sobre a área de desenho. A posição da lupa é lembrada a partir daí. Um clique duplo na aba a devolve ao canto. Cliques e arrastos sobre a lupa agem no desenho embaixo dela.
 
-**Ctrl+Alt+Z**, ou o botão _Lupa_ no canto superior direito, a liga e desliga. As configurações _Mostrar lupa_ e _Ampliação da lupa_, na seção Edição TH2 das configurações, a controlam.
+**Ctrl+Alt+Z**, ou o botão ![Botão lupa](assets/help/images/buttonLoupe.png "Lupa") no canto superior direito, a liga e desliga. As configurações _Mostrar lupa_ e _Ampliação da lupa_, na seção Edição TH2 das configurações, a controlam.
 
 ## Opções do elemento
 Clicar com o botão direito em um elemento selecionado apresenta uma janela (overlay) com as opções disponíveis para os elementos selecionados. A janela de opções do elemento também pode ser aberta usando o atalho de teclado 'O' quando houver pelo menos um elemento selecionado.

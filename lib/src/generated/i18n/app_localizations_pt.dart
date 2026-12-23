@@ -18,6 +18,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get aboutMapiahDialogChangelog => 'Alterações';
 
   @override
+  String aboutMapiahDialogCompiledWith(
+    Object flutterVersion,
+    Object dartVersion,
+  ) {
+    return 'Compilado com Flutter $flutterVersion e Dart $dartVersion';
+  }
+
+  @override
   String get aboutMapiahDialogDevelopmentBuild => 'Versão de desenvolvimento';
 
   @override
@@ -1683,6 +1691,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get mpSettingsSettingTH2EditEnableSpecialBorderForVisibilityOff =>
       'Ativar borda especial para visibility off';
+
+  @override
+  String get mpSettingsSettingTH2EditExpandScrapsOfSelectedElements =>
+      'Expandir na árvore do projeto os croquis dos elementos selecionados';
 
   @override
   String get mpSettingsSettingTH2EditLineSymbolUnit =>

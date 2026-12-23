@@ -70,6 +70,13 @@ _Note: Mapiah treats the Ctrl and Meta (Command on macOS) keys as interchangeabl
 
 When multiple files are open, each file appears as a tab at the top of the editor. The file name is displayed on the tab along with an **X** button to close that file.
 
+The icon before the name shows the kind of file, as in the project tree:
+* a pencil: a `.th2` file, a drawing;
+* a sheet of text: a `.th` file;
+* a gear: a configuration file, such as `thconfig`.
+
+Rest the pointer on the name to see the file's full path, with its extension.
+
 **Tab features:**
 * **Switch between files**: Click on any tab to switch to that file
 * **Close a file**: Click the **X** button on the tab to close that file. If the file has unsaved changes, Mapiah asks first: _Save_ saves them (a new file gets the _Save As_ dialog) and closes the tab, _Don't save_ closes it and drops them, and _Cancel_ keeps the tab open. If the save fails, or the _Save As_ dialog is cancelled, the tab stays open
@@ -100,10 +107,11 @@ Each `.th2` file row in the project tree has an arrow. Expanding it loads the fi
 * **Labels**: each row shows the element kind, its type (and subtype, if any), then, in italics, a station's name or the text of a label or remark point, and then its Therion id, if it has one, exactly as written in the file. Hover over a multi-line label or remark to see all its lines.
 * **Type icons**: the icon of each point, line and area row is a small preview of its type and subtype, drawn as the canvas draws it with the current _Visualization method_ setting, on the canvas background color. Lines and areas are shown in a small frame on a fixed sample shape; an area's preview shows only its own fill and outline, not the symbols of its border lines. The icons depend only on the type and subtype: zoom, the symbol size setting, the scrap scale, other options and the element's shape do not change them. A label point shows its point marker, not its text.
 * **Scraps**: scraps start collapsed, so expanding a file shows only its scraps. Click the arrow of a scrap to collapse or expand it; collapsing a scrap hides its rows. A collapsed scrap shows a selection icon when one of its elements is selected.
+* **Expanding scraps with the keyboard**: _Shift+K_ expands or collapses the active scrap. _Alt+Shift+K_ expands all the scraps of the active file or, when all are expanded, collapses them. These shortcuts do nothing while the tree is filtered.
 * **Selecting**: clicking a point, line or area selects it, as the Select tool followed by a click on the element would. Clicking any point, line, area or scrap row also opens the file's tab if it has none, so the file is drawn, and brings the tab to the front. Right-clicking a row doesn't open the tab. Clicking a scrap makes it the active scrap. The canvas then moves to show the selection, or the whole scrap: it pans only as far as needed, and zooms out only when the selection doesn't fit at the current zoom. It never zooms in.
 * **Selecting several rows**: Ctrl+click a point, line or area to toggle it in the active scrap's selection. Shift+click extends the selection from the last clicked element row. Ctrl+click scraps selects several scraps for reordering without changing the active scrap; a plain click on a scrap only makes it active. Selection cannot span scraps.
 * **Double-click**: double-clicking an element also zooms to the selection.
-* **Selection follows the canvas**: the rows of elements selected on the canvas are highlighted, and the active scrap's row is highlighted too. When the selection changes, or another tab becomes active, the tree expands the selected elements' scrap and file rows if needed, never collapsing any row, and scrolls only as far as needed to show the first selected row. A row hidden by the search filter stays hidden. If the tree is hidden, it scrolls when shown again.
+* **Selection follows the canvas**: the rows of elements selected on the canvas are highlighted, and the active scrap's row is highlighted too. When the selection changes, or another tab becomes active, the tree expands the selected elements' scrap and file rows if needed, never collapsing any row, and scrolls only as far as needed to show the first selected row. To keep collapsed scraps collapsed, turn off _Expand scraps of selected elements in the project tree_ in the settings. A row hidden by the search filter stays hidden. If the tree is hidden, it scrolls when shown again.
 * **Dragging**: drag selected rows to move them together in file order. On a point, line or area row, the upper half places them before it and the lower half after it. On a scrap row, points, lines and areas go to the start or end of that scrap; scraps go before or after the whole scrap. The upper and lower halves of a file row mean the start and end of its scrap list. A collapsed scrap expands after a short hover. The tree scrolls when dragging near its edge. Dragging is unavailable while search is active.
 * **Refused moves**: a mixed selection of scraps and drawing elements and a move between files are refused. Moving an area to another scrap carries its border lines along; a move that would leave a border line in a different scrap from any area that uses it is refused. The drag preview shows why a drop is refused, and unavailable Move to scrap targets show why below their names.
 * **Order menu**: right-click an element row for Bring forward, Send backward, Bring to front or Send to back. Points, lines and areas also have Move to scrap. A right-click selects an unselected drawing element; a selected row keeps the selection. These actions move whole elements among their siblings, including the internal content of a line or area.
@@ -160,14 +168,14 @@ A `.th2` tab can show its file as Therion source and be edited as text.
 
 ### Top right corner
 The buttons are in two rows. First row:
-* _Search_: opens the search and select dialog. (See [Search and select](#search-and-select))
+* ![Search button](assets/help/images/buttonSearch.png "Search")  _Search_: opens the search and select dialog. (See [Search and select](#search-and-select))
 * ![Delete button](assets/help/images/buttonDelete.png "Delete")  _Delete_: deletes the currently selected elements. Only enabled if there is at least one element selected. (Delete/Backspace)
 * ![Undo button](assets/help/images/buttonUndo.png "Undo")  _Undo_: undoes the last executed edit operation. Only enabled if there is at least one edit operation to be undone. (Ctrl+Z)
 * ![Redo button](assets/help/images/buttonRedo.png "Redo")  _Redo_: redoes the last undone edit operation. Only enabled if there is at least one edit operation to be redone. (Ctrl+Shift+Z)
 
 Second row, with the view and editing aids:
 * _Text_: shows the file as text (see [Text mode](#text-mode)). (F2)
-* _Loupe_: turns the loupe (magnifier) on and off. (See [Loupe](#loupe)) (Ctrl+Alt+Z)
+* ![Loupe button](assets/help/images/buttonLoupe.png "Loupe")  _Loupe_: turns the loupe (magnifier) on and off. (See [Loupe](#loupe)) (Ctrl+Alt+Z)
 * _Direction ticks_: turns on and off the direction ticks on lines that aren't selected, the same as the _Show direction ticks on non-selected lines_ setting. Drawn pressed while they are on. (Ctrl+Alt+R)
 * ![Snap button](assets/help/images/buttonSnap.png "Snap")  _Snap_: toggles the snap window where the snap options are presented.
 * _Default options_: opens the default options overlay window where default option values can be set for new points, lines, and areas. (O with no elements selected)
@@ -200,7 +208,7 @@ While the mouse is over the drawing area, a loupe (magnifier) is displayed in th
 
 Drag the tab on its top edge to move it anywhere over the drawing area.  The loupe location is remembered from then on. Double clicking its tab puts it back in the corner. Clicks and drags over the magnifier act on the drawing underneath it.
 
-**Ctrl+Alt+Z**, or the _Loupe_ button  (TODO: add button image) in the top right corner, toggles it on and off. The settings _Show loupe_ and _Loupe magnification_, in the TH2 edit section of the settings, control it.
+**Ctrl+Alt+Z**, or the ![Loupe button](assets/help/images/buttonLoupe.png "Loupe") button in the top right corner, toggles it on and off. The settings _Show loupe_ and _Loupe magnification_, in the TH2 edit section of the settings, control it.
 
 ## Drawing lines
 When drawing lines, each new segment is initially created as a straight line segment. To convert it to a Bézier Curve line segment, do not release the mouse button and drag. The mouse position will be treated as the position of the single control point of a quadratic Bézier Curve.
@@ -414,7 +422,10 @@ In rotation mode:
 For XVI images with an `xviRoot`, the pivot marker is shown but cannot be moved.
 
 ### Grid visibility
-For XVI survey background images, a second checkbox controls whether the survey grid is displayed. Hiding the grid leaves the shots, stations, and sketch lines visible while removing the grid lines from the canvas. The grid visibility state is saved with the session.
+For XVI survey background images, a second checkbox controls whether the survey grid is displayed. Hiding the grid leaves the shots, passage outlines, stations, and sketch lines visible while removing the grid lines from the canvas. The grid visibility state is saved with the session.
+
+### Passage outlines
+XVI images show the outline of the passage around each shot that has left, right, up and down dimensions. The outlines are light gray, under the shots.
 
 ### Image reordering
 Click and drag the drag handle (⣿) of any image row to change its position in the list. The order of images in this list determines the rendering order on the canvas: images listed earlier are drawn below images listed later. Reordering is undoable with _Ctrl+Z_.
