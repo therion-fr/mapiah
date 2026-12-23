@@ -33,6 +33,12 @@ const Duration mpUnderockFlushTimeout = Duration(seconds: 30);
 /// answer to `document/flush` since it came (T-PMW-19).
 const Duration mpUnderockSaveTimeout = Duration(seconds: 25);
 
+/// How long Mapiah waits after the last change before it saves by itself.
+const Duration mpUnderockAutosavePause = Duration(seconds: 1);
+
+/// How long a change waits at most when the person goes on.
+const Duration mpUnderockAutosaveLimit = Duration(seconds: 10);
+
 /// The wait before the state of a compilation is read for the first time,
 /// then before each other time.
 const Duration mpUnderockFirstCompilationReadDelay = Duration(seconds: 1);

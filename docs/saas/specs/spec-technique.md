@@ -135,6 +135,23 @@ prototype qui la tranche.
   ou n'est pas valide.
 - **T-MAP-11** Le navigateur demande une confirmation avant de fermer la page si un texte n'est pas
   sur le serveur, dans le cadre et hors du cadre.
+- **T-MAP-12** Mapiah enregistre chaque modification dans le brouillon 1 seconde après la dernière
+  (F-EDI-07). Pendant une saisie continue, il enregistre 10 secondes après la première au plus tard.
+  Il enregistre aussi quand la page passe en arrière-plan et quand un onglet se ferme.
+- **T-MAP-13** Un fichier seulement ouvert n'est jamais écrit. Une écriture automatique ne change ni
+  l'annulation, ni la sélection, ni le curseur. Elle attend la fin d'un glisser et la fermeture de
+  la boîte de simplification des lignes.
+
+  | Fichier | Ce qui s'écrit |
+  |---|---|
+  | `.th`, `thconfig` | le texte saisi, même incomplet |
+  | `.th2` en dessin | le dessin, comme avec Ctrl+S |
+  | `.th2` en texte | le texte saisi, si Mapiah sait le lire ; sinon rien |
+  | `.th2` dont tout est annulé | les octets d'avant la première écriture, tout de suite |
+  | dessin neuf sans nom | rien |
+
+- **T-MAP-14** Un fichier qui ne peut pas s'écrire attend la modification suivante. À la fermeture
+  de son onglet, Mapiah pose sa question habituelle.
 - **T-MAP-07** La construction web du fork n'envoie aucune télémétrie vers l'amont.
 - **T-MAP-08** Chaque abstraction (T-MAP-01 à T-MAP-03) est d'abord proposée à l'amont. Le code
   propre à l'éditeur vit dans des fichiers neufs. Un fichier de l'amont ne reçoit que le point

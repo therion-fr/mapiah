@@ -1,0 +1,268 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2023- Mapiah Ltda
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
+import 'package:mapiah/src/controllers/th2_text_edit_controller.dart';
+import 'package:mapiah/src/controllers/th_text_file_save_result.dart';
+import 'package:mapiah/src/controllers/types/th2_edit_mode.dart';
+import 'package:mapiah/src/elements/th_element.dart';
+import 'package:mapiah/src/underock/mp_underock_drawing_writer.dart';
+
+import 'mp_underock_fake_server.dart';
+import 'mp_underock_host_test_aux.dart';
+import 'th2_text_mode_test_aux.dart';
+import 'th_test_aux.dart';
+
+/// A drawing Mapiah does not write as it reads it: it has a line of one
+/// point.
+const String _untidy =
+    'encoding  utf-8\n'
+    'scrap s1\n'
+    '  point 1 1   station -id p1\n'
+    '  line wall\n'
+    '    5 5\n'
+    '  endline\n'
+    'endscrap\n';
+
+const String _broken = 'encoding utf-8\nscrap s1\n  point\nendscrap\n';
+
+void main() {
+  if (!THTestAux.ensureTestEnvironment()) {
+    throw StateError('The test environment could not be initialized.');
+  }
+
+  late MPUnderockHostTestAux aux;
+  late MPUnderockFakeServer server;
+  late MPUnderockDrawingWriter writer;
+
+  setUp(() async {
+    aux = MPUnderockHostTestAux(isInFrame: false);
+    server = aux.server
+      ..addText('plan.th2', _untidy)
+      ..addText('casse.th2', _broken);
+    await aux.start();
+    addTearDown(aux.dispose);
+    writer = MPUnderockDrawingWriter(aux.fileSystem);
+    server.requests.clear();
+  });
+
+  String inMemory(String path) =>
+      aux.fileSystem.readAsStringSync(aux.fileSystem.pathOf(path));
+
+  Future<TH2FileEditController> enterText(String path) async {
+    final TH2FileEditController drawing = await aux.openDrawing(path);
+
+    if (drawing.editMode != TH2EditMode.text) {
+      await TH2TextModeTestAux.enter(drawing);
+    }
+
+    return drawing;
+  }
+
+  test('a file that is only open is never written', () async {
+    for (final String path in <String>['plan.th2', 'casse.th2']) {
+      final TH2FileEditController drawing = await aux.openDrawing(path);
+
+      expect(writer.isUnsaved(drawing), isFalse);
+      expect(await writer.write(drawing), TH2FileSaveStatus.alreadySaved);
+      await drawing.enterTextMode();
+      expect(await writer.write(drawing), TH2FileSaveStatus.alreadySaved);
+    }
+
+    await pumpEventQueue();
+    expect(server.requests, isEmpty);
+  });
+
+  test('a written drawing keeps its history and its selection', () async {
+    final TH2FileEditController drawing = await aux.openDrawing('plan.th2');
+
+    MPUnderockHostTestAux.movePoint(drawing, const Offset(7, 7));
+    MPUnderockHostTestAux.movePoint(drawing, const Offset(8, 8));
+
+    final THPoint point = drawing.th2File.getPoints().single;
+
+    drawing.selectionController.setSelectedElements(<THElement>[point]);
+    expect(writer.isUnsaved(drawing), isTrue);
+    expect(await writer.write(drawing), TH2FileSaveStatus.saved);
+    expect(writer.isUnsaved(drawing), isFalse);
+    expect(inMemory('plan.th2'), contains('point 8 8'));
+    expect(drawing.undoCount, 2);
+    expect(drawing.diskTextRevision, 0);
+    expect(drawing.selectionController.mpSelectedElementsLogical.keys, <int>[
+      point.mpID,
+    ]);
+
+    drawing.undo();
+    expect(writer.isUnsaved(drawing), isTrue);
+    await writer.write(drawing);
+    expect(inMemory('plan.th2'), contains('point 7 7'));
+
+    drawing.redo();
+    await writer.write(drawing);
+    expect(inMemory('plan.th2'), contains('point 8 8'));
+  });
+
+  test('a drawing whose changes are all undone gets its bytes back', () async {
+    final TH2FileEditController drawing = await aux.openDrawing('plan.th2');
+
+    MPUnderockHostTestAux.movePoint(drawing, const Offset(7, 7));
+
+    /// Nothing is written yet: there is nothing to give back.
+    drawing.undo();
+    expect(writer.writeOriginal(drawing), isFalse);
+
+    drawing.redo();
+    await writer.write(drawing);
+    expect(inMemory('plan.th2'), isNot(contains('5 5')));
+    expect(writer.writeOriginal(drawing), isFalse);
+
+    drawing.undo();
+    expect(drawing.hasUnsavedChanges, isFalse);
+    expect(writer.isUnsaved(drawing), isTrue);
+    expect(writer.writeOriginal(drawing), isTrue);
+    expect(writer.isUnsaved(drawing), isFalse);
+    expect(inMemory('plan.th2'), _untidy);
+    expect(drawing.hasRedo, isTrue);
+  });
+
+  test('a save of the person gives the file another original', () async {
+    final TH2FileEditController drawing = await aux.openDrawing('plan.th2');
+
+    MPUnderockHostTestAux.movePoint(drawing, const Offset(7, 7));
+    await writer.write(drawing);
+    expect(await drawing.saveTH2File(), TH2FileSaveStatus.saved);
+    expect(writer.isUnsaved(drawing), isFalse);
+
+    final String saved = inMemory('plan.th2');
+
+    MPUnderockHostTestAux.movePoint(drawing, const Offset(8, 8));
+    await writer.write(drawing);
+    drawing.undo();
+    await writer.write(drawing);
+    expect(inMemory('plan.th2'), saved);
+    expect(saved, contains('point 7 7'));
+  });
+
+  test('a valid text is written as typed, a refused one is not', () async {
+    final TH2FileEditController drawing = await enterText('plan.th2');
+    final TH2TextEditController session = drawing.textEditController!;
+    final String typed = session.content.replaceFirst(
+      'point 1 1',
+      'point   7   7',
+    );
+
+    TH2TextModeTestAux.edit(drawing, typed);
+    session.setCursorPosition(line: 2, column: 9);
+
+    final int sessionRevision = session.sessionRevision;
+
+    expect(await writer.write(drawing), TH2FileSaveStatus.saved);
+    expect(inMemory('plan.th2'), typed);
+    expect(session.content, typed);
+    expect(session.sessionRevision, sessionRevision);
+    expect((session.cursorLine, session.cursorColumn), (2, 9));
+    expect(session.canUndo, isTrue);
+
+    TH2TextModeTestAux.edit(drawing, typed.replaceFirst('station', ''));
+    expect(await writer.write(drawing), TH2FileSaveStatus.textHasProblems);
+    expect(inMemory('plan.th2'), typed);
+    expect(writer.isUnsaved(drawing), isTrue);
+    expect(drawing.showTextApplyRejection, isFalse);
+
+    await drawing.discardTextEdits();
+    expect(await writer.write(drawing), TH2FileSaveStatus.saved);
+    expect(inMemory('plan.th2'), _untidy);
+  });
+
+  test('a text back on the canvas is written as a drawing', () async {
+    final TH2FileEditController drawing = await enterText('plan.th2');
+
+    TH2TextModeTestAux.edit(
+      drawing,
+      drawing.textEditController!.content.replaceFirst(
+        'point 1 1',
+        'point   7   7',
+      ),
+    );
+    await writer.write(drawing);
+    await drawing.leaveTextMode();
+    expect(await writer.write(drawing), TH2FileSaveStatus.saved);
+    expect(drawing.hasUndo, isTrue);
+
+    drawing.undo();
+    await writer.write(drawing);
+    expect(inMemory('plan.th2'), _untidy);
+  });
+
+  test('a text is written in the encoding it names', () async {
+    final TH2FileEditController drawing = await enterText('plan.th2');
+    final String typed =
+        '${drawing.textEditController!.content.replaceFirst('utf-8', 'iso8859-1')}'
+        '# été\n';
+
+    TH2TextModeTestAux.edit(drawing, typed);
+    expect(await writer.write(drawing), TH2FileSaveStatus.saved);
+
+    final Uint8List bytes = aux.fileSystem.readAsBytesSync(
+      aux.fileSystem.pathOf('plan.th2'),
+    );
+
+    expect(bytes, latin1.encode(typed));
+  });
+
+  test('a text that changes during its reading is not written', () async {
+    final TH2FileEditController drawing = await enterText('plan.th2');
+    final String content = drawing.textEditController!.content;
+
+    TH2TextModeTestAux.edit(drawing, '$content# a\n');
+
+    final Future<TH2FileSaveStatus> write = writer.write(drawing);
+
+    TH2TextModeTestAux.edit(drawing, '$content# b\n');
+    expect(await write, TH2FileSaveStatus.cancelled);
+    expect(inMemory('plan.th2'), _untidy);
+  });
+
+  test('a corrected file is saved once it is a drawing', () async {
+    final TH2FileEditController drawing = await enterText('casse.th2');
+    final String corrected = _broken.replaceFirst(
+      'point',
+      'point 1 1 station -id p1',
+    );
+
+    expect(drawing.isBroken, isTrue);
+    TH2TextModeTestAux.edit(drawing, corrected);
+    expect(await writer.write(drawing), TH2FileSaveStatus.saved);
+    expect(inMemory('casse.th2'), corrected);
+    expect(drawing.isBroken, isTrue);
+
+    await drawing.leaveTextMode();
+    expect(drawing.hasUnsavedBaseline, isTrue);
+    expect(await writer.write(drawing), TH2FileSaveStatus.saved);
+    expect(drawing.hasUnsavedBaseline, isFalse);
+    expect(drawing.hasUnsavedChanges, isFalse);
+    expect(inMemory('casse.th2'), corrected);
+  });
+
+  test('a corrected file that has a history keeps it', () async {
+    final TH2FileEditController drawing = await enterText('casse.th2');
+
+    TH2TextModeTestAux.edit(
+      drawing,
+      _broken.replaceFirst('point', 'point 1 1 station -id p1'),
+    );
+    await drawing.leaveTextMode();
+    MPUnderockHostTestAux.movePoint(drawing, const Offset(7, 7));
+    await writer.write(drawing);
+    expect(inMemory('casse.th2'), contains('point 7 7'));
+    expect(drawing.hasUndo, isTrue);
+
+    drawing.undo();
+    await writer.write(drawing);
+    expect(inMemory('casse.th2'), contains('point 1 1'));
+    expect(drawing.hasRedo, isTrue);
+  });
+}

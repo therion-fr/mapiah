@@ -74,6 +74,7 @@ Le ticket chapeau est CDS74/underock#1. Il liste les mêmes tickets, avec leur �
 | 4 | #35 | Ouvrir `sous-dine` dans Mapiah web, et mesurer | #14, #34 |
 | 4 | CDS74/underock#48 | Réglages de Mapiah par compte, côté serveur | — |
 | 4 | #36 | Compiler depuis Mapiah web par la file d'Underock | #14, #34 |
+| 4 | #38 | Enregistrement automatique dans Mapiah web | #36, #37, #50 |
 | 4 | #51 | Réglages de Mapiah par compte, côté Mapiah web | #34, CDS74/underock#48 |
 | 4 | CDS74/underock#10 | Embarquer Mapiah web dans la coque | CDS74/underock#5, #14, #15, #34, #35 |
 | 5 | #17 | Opérations partagées sur un .th2 et annulation par personne | #16, #13 |
@@ -109,9 +110,20 @@ dans Chromium et dans Firefox. Trois faits concernent les tickets suivants :
 
 - `MPUnderockDraftSaver` enregistre le brouillon et nomme les fichiers absents du serveur. #37 et #38
   l'emploient aussi.
-- Avant #38, une compilation vide l'annulation des `.th2` modifiés, comme Ctrl+S.
+- Avant #38, une compilation vidait l'annulation des `.th2` modifiés, comme Ctrl+S.
 - Un exécuteur local suffit pour `test/t4167_mp_underock_real_server_test.dart`. Sans exécuteur, ses
   deux tests de compilation sont ignorés.
+
+Relevé du 23 décembre 2026 sur #38. L'enregistrement automatique est écrit, dans `lib/src/underock/`.
+L'essai s'est fait contre un vrai serveur Underock et sa coque (`e8e8bf9`), dans Chromium et dans
+Firefox : dessin, texte, annulation, rechargement, coupure, arrêt du serveur, session expirée et
+conflit. Trois faits concernent la suite :
+
+- `MPUnderockDrawingWriter` écrit un `.th2` sans vider son annulation. Mapiah le montre donc encore
+  comme modifié. Seule la coque dit ce qui est sur le serveur.
+- Une compilation et `document/flush` gardent aussi l'annulation.
+- Écrire un `.th2` de 717 Ko bloque la page moins de 100 ms dans Chromium. La pause est donc la même
+  pour tous les fichiers.
 
 Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il reste à créer.
 

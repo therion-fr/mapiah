@@ -19,6 +19,7 @@ import 'package:mobx/mobx.dart';
 
 import 'mp_underock_fake_server.dart';
 import 'mp_underock_fake_timers.dart';
+import 'mp_underock_host_test_aux.dart';
 import 'th2_text_mode_test_aux.dart';
 import 'th_project_controller_test_aux.dart';
 import 'th_test_aux.dart';
@@ -152,9 +153,34 @@ void main() {
     expect(server.textOf('b.th'), contains('survey b2'));
     expect(server.textOf('plan.th2'), contains('point 7 7'));
     expect(text.isDirty, isFalse);
-    expect(drawing.hasUnsavedChanges, isFalse);
-    expect(general.unsavedFiles(), isEmpty);
     expect(timers.active, isEmpty);
+
+    /// The drawing keeps its undo history: for Mapiah, it is still modified.
+    expect(drawing.textEditController!.content, _editedTH2);
+    expect(drawing.textEditController!.canUndo, isTrue);
+    expect(general.unsavedFiles().single.isTH2, isTrue);
+    expect((await saver.saveAll()).unsaved, isEmpty);
+  });
+
+  test('a drawing saved on the canvas can still be undone', () async {
+    final TH2FileEditController drawing = await openDrawing('plan.th2');
+
+    MPUnderockHostTestAux.movePoint(drawing, const Offset(7, 7));
+    expect((await saver.saveAll()).unsaved, isEmpty);
+    expect(server.textOf('plan.th2'), contains('point 7 7'));
+    expect(drawing.hasUndo, isTrue);
+
+    /// The server has the change, which is undone since.
+    drawing.undo();
+    expect(general.unsavedFiles(), isEmpty);
+    expect(
+      summaryOf(saver.unsavedFiles),
+      <(String, MPUnderockUnsavedReason, String?)>[
+        ('plan.th2', MPUnderockUnsavedReason.modified, null),
+      ],
+    );
+    expect((await saver.saveAll()).unsaved, isEmpty);
+    expect(server.textOf('plan.th2'), _th2);
   });
 
   test('leaves a new drawing as it is', () async {

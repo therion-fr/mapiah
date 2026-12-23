@@ -10,6 +10,7 @@ import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
 import 'package:mapiah/src/controllers/th_text_file_save_result.dart';
 import 'package:mapiah/src/underock/mp_underock_constants.dart';
+import 'package:mapiah/src/underock/mp_underock_drawing_writer.dart';
 import 'package:mapiah/src/underock/mp_underock_file_system.dart';
 import 'package:mapiah/src/underock/mp_underock_write_queue.dart';
 import 'package:mobx/mobx.dart';
@@ -94,11 +95,14 @@ class MPUnderockSaveReport {
 }
 
 /// Saves the draft of Underock: the changes of the open files, then the
-/// queue that sends them to the server. After [dispose], nothing is sent.
+/// queue that sends them to the server. A drawing keeps its undo history (see
+/// [MPUnderockDrawingWriter]). After [dispose], nothing is sent.
 class MPUnderockDraftSaver {
   final MPUnderockFileSystem _fileSystem;
 
   final MPUnderockTimerFactory _startTimer;
+
+  final MPUnderockDrawingWriter _drawingWriter;
 
   /// The texts that [saveAll] could not save as they are, by the name of
   /// their file.
@@ -108,17 +112,24 @@ class MPUnderockDraftSaver {
   /// Completes when the calls of [saveAll] made so far are done.
   Future<void> _lastSave = Future<void>.value();
 
+  /// Completes when the files are free: their writes run one after the other.
+  Future<void> _lastWrite = Future<void>.value();
+
+  /// Called by [dispose]: what saves the draft by itself stops.
+  void Function()? onDispose;
+
   MPUnderockDraftSaver({
     required MPUnderockFileSystem fileSystem,
     MPUnderockTimerFactory? startTimer,
   }) : _fileSystem = fileSystem,
-       _startTimer = startTimer ?? Timer.new;
+       _startTimer = startTimer ?? Timer.new,
+       _drawingWriter = MPUnderockDrawingWriter(fileSystem);
 
   MPGeneralController get _generalController => MPLocator().mpGeneralController;
 
   /// The files whose text is not on the server: those with changes that are
-  /// not saved, in the order of [MPGeneralController.unsavedFiles], then
-  /// those of the queue, by path. Observable in a MobX reaction.
+  /// not saved, in the order of [_modifiedFiles], then those of the queue, by
+  /// path. Observable in a MobX reaction.
   List<MPUnderockUnsavedFile> get unsavedFiles =>
       _unsavedFiles(const <String, MPUnderockUnsavedReason>{});
 
@@ -139,15 +150,57 @@ class MPUnderockDraftSaver {
           ?.content ??
       _generalController.getTextEditorControllerIfExists(filename)?.content;
 
+  TH2FileEditController? _drawingOf(MPUnsavedFile file) => file.isTH2
+      ? _generalController.getTH2FileEditControllerIfExists(file.filename)
+      : null;
+
+  /// The files that lack changes, in the order of
+  /// [MPGeneralController.unsavedFiles], then the drawings whose changes are
+  /// all undone since they were written.
+  List<MPUnsavedFile> _modifiedFiles() {
+    /// Read so an observer follows the drawings that open and close.
+    _generalController.th2ControllersRevision;
+
+    return <MPUnsavedFile>[
+      for (final MPUnsavedFile file in _generalController.unsavedFiles())
+        if (_isUnwritten(file)) file,
+      for (final TH2FileEditController drawing
+          in _generalController.th2FileEditControllers)
+        if (!drawing.hasUnsavedChanges && _drawingWriter.isUnsaved(drawing))
+          MPUnsavedFile(filename: drawing.filename, isTH2: true),
+    ];
+  }
+
+  bool _isUnwritten(MPUnsavedFile file) {
+    final TH2FileEditController? drawing = _drawingOf(file);
+
+    return (drawing == null) || _drawingWriter.isUnsaved(drawing);
+  }
+
+  /// The state of each file that lacks changes and has a name, by the name of
+  /// the file: it differs after each change. Observable in a MobX reaction.
+  Map<String, Object> get modifiedStates => <String, Object>{
+    for (final MPUnsavedFile file in _modifiedFiles())
+      if (!_isUnnamed(file)) file.filename: _stateOf(file),
+  };
+
+  Object _stateOf(MPUnsavedFile file) {
+    final TH2FileEditController? drawing = _drawingOf(file);
+
+    return (drawing == null)
+        ? (_generalController
+                  .getTextEditorControllerIfExists(file.filename)
+                  ?.content ??
+              MPLocator().thProjectController.textRevisionOf(file.filename))
+        : _drawingWriter.stateOf(drawing);
+  }
+
   /// [failures] says why the last save of a file, by name, failed.
   List<MPUnderockUnsavedFile> _unsavedFiles(
     Map<String, MPUnderockUnsavedReason> failures,
   ) {
-    /// Read so an observer follows the drawings that open and close.
-    _generalController.th2ControllersRevision;
-
     final List<MPUnderockUnsavedFile> modified = <MPUnderockUnsavedFile>[
-      for (final MPUnsavedFile file in _generalController.unsavedFiles())
+      for (final MPUnsavedFile file in _modifiedFiles())
         if (_isUnnamed(file))
           MPUnderockUnsavedFile(
             path: null,
@@ -239,45 +292,63 @@ class MPUnderockDraftSaver {
     );
   }
 
+  /// Writes each modified file, without waiting for the server: the queue
+  /// sends them. It goes on after a failure, never throws and opens no
+  /// dialog.
+  Future<void> writeAll() => _inTurn(() => _writeFiles());
+
+  /// Writes [file], as [writeAll] does. Returns whether it is written.
+  Future<bool> writeFile(MPUnsavedFile file) async {
+    MPUnderockUnsavedReason? failure = MPUnderockUnsavedReason.unnamed;
+
+    if (!_isUnnamed(file)) {
+      await _inTurn(() async => failure = await _tryToSave(file));
+    }
+
+    return failure == null;
+  }
+
+  /// Gives their first bytes back at once to the drawings whose changes are
+  /// all undone: such a drawing can close without a question, and then
+  /// nobody would write it any more.
+  void writeOriginals() {
+    for (final TH2FileEditController drawing
+        in _generalController.th2FileEditControllers) {
+      try {
+        _drawingWriter.writeOriginal(drawing);
+      } on Object catch (error, stackTrace) {
+        _logFailure(drawing.filename, error, stackTrace);
+      }
+    }
+  }
+
+  /// Whether a drawing shows a change the person has not accepted yet: the
+  /// dialog that simplifies lines is open.
+  bool get isTryingChange => _generalController.th2FileEditControllers.any(
+    (TH2FileEditController drawing) =>
+        drawing.isInteractiveLineSimplificationDialogOpen.value,
+  );
+
   /// Stops the queue for good.
-  void dispose() => _fileSystem.queue.dispose();
+  void dispose() {
+    onDispose?.call();
+    _fileSystem.queue.dispose();
+  }
+
+  /// Runs [write] once the writes asked before are done. [write] must not
+  /// throw.
+  Future<void> _inTurn(Future<void> Function() write) =>
+      _lastWrite = _lastWrite.then((_) => write());
 
   Future<void> _save(
     Map<String, MPUnderockUnsavedReason> failures, {
     required Completer<void> deadline,
     required Duration timeout,
   }) async {
-    for (final MPUnsavedFile file in _generalController.unsavedFiles()) {
-      if (deadline.isCompleted) {
-        return;
-      }
+    await _inTurn(() => _writeFiles(failures: failures, deadline: deadline));
 
-      if (_isUnnamed(file)) {
-        continue;
-      }
-
-      try {
-        final MPUnderockUnsavedReason? failure = await _saveFile(file);
-
-        runInAction(() {
-          if (failure == MPUnderockUnsavedReason.invalidText) {
-            _invalidTexts[file.filename] = _textOf(file.filename);
-          } else {
-            _invalidTexts.remove(file.filename);
-          }
-        });
-
-        if (failure != null) {
-          failures[file.filename] = failure;
-        }
-      } on Object catch (error, stackTrace) {
-        MPLocator().mpLog.e(
-          'Could not save ${file.filename} in the draft',
-          error: error,
-          stackTrace: stackTrace,
-        );
-        failures[file.filename] = MPUnderockUnsavedReason.saveFailed;
-      }
+    if (deadline.isCompleted) {
+      return;
     }
 
     /// The next call must not wait for the end of a queue that is stuck.
@@ -287,23 +358,81 @@ class MPUnderockDraftSaver {
     ]);
   }
 
+  /// Writes each modified file until [deadline] completes, and says in
+  /// [failures] why a file, by name, is not written.
+  Future<void> _writeFiles({
+    Map<String, MPUnderockUnsavedReason>? failures,
+    Completer<void>? deadline,
+  }) async {
+    for (final MPUnsavedFile file in _modifiedFiles()) {
+      if (deadline?.isCompleted ?? false) {
+        return;
+      }
+
+      if (_isUnnamed(file)) {
+        continue;
+      }
+
+      final MPUnderockUnsavedReason? failure = await _tryToSave(file);
+
+      if (failure != null) {
+        failures?[file.filename] = failure;
+      }
+    }
+  }
+
+  /// Saves [file] as [_saveFile] does, but never throws, and remembers a text
+  /// that can't be saved as it is.
+  Future<MPUnderockUnsavedReason?> _tryToSave(MPUnsavedFile file) async {
+    try {
+      final MPUnderockUnsavedReason? failure = await _saveFile(file);
+
+      runInAction(() {
+        if (failure == MPUnderockUnsavedReason.invalidText) {
+          _invalidTexts[file.filename] = _textOf(file.filename);
+        } else {
+          _invalidTexts.remove(file.filename);
+        }
+      });
+
+      return failure;
+    } on Object catch (error, stackTrace) {
+      _logFailure(file.filename, error, stackTrace);
+
+      return MPUnderockUnsavedReason.saveFailed;
+    }
+  }
+
+  static void _logFailure(
+    String filename,
+    Object error,
+    StackTrace stackTrace,
+  ) => MPLocator().mpLog.e(
+    'Could not save $filename in the draft',
+    error: error,
+    stackTrace: stackTrace,
+  );
+
   /// Saves [file]. Returns why it is not saved, or `null` when it is.
   Future<MPUnderockUnsavedReason?> _saveFile(MPUnsavedFile file) async {
     if (file.isTH2) {
-      final TH2FileEditController? controller = _generalController
-          .getTH2FileEditControllerIfExists(file.filename);
+      final TH2FileEditController? drawing = _drawingOf(file);
 
-      return switch (await controller?.saveTH2File()) {
+      /// Closed since: nothing is left to write.
+      if (drawing == null) {
+        return null;
+      }
+
+      return switch (await _drawingWriter.write(drawing)) {
         TH2FileSaveStatus.saved || TH2FileSaveStatus.alreadySaved => null,
         TH2FileSaveStatus.textHasProblems =>
           MPUnderockUnsavedReason.invalidText,
 
-        /// Another operation of the file is under way.
+        /// The text changed meanwhile.
         TH2FileSaveStatus.cancelled => MPUnderockUnsavedReason.modified,
         TH2FileSaveStatus.projectChanged ||
         TH2FileSaveStatus.noOpenEditor ||
-        TH2FileSaveStatus.saveFailed ||
-        null => MPUnderockUnsavedReason.saveFailed,
+        TH2FileSaveStatus.saveFailed => MPUnderockUnsavedReason.saveFailed,
       };
     }
 

@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
+import 'dart:ui' show Offset;
 
 import 'package:mapiah/src/auxiliary/mp_file_system.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/commands/mp_command.dart';
 import 'package:mapiah/src/controllers/mp_general_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
+import 'package:mapiah/src/elements/parts/th_position_part.dart';
+import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/underock/mp_underock_file_system.dart';
 import 'package:mapiah/src/underock/mp_underock_host.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
@@ -136,6 +140,21 @@ class MPUnderockHostTestAux {
     TH2TextModeTestAux.edit(controller, text);
 
     return controller;
+  }
+
+  /// Moves the point `p1` of a drawing on the canvas, as one undo step.
+  static void movePoint(TH2FileEditController controller, Offset position) {
+    final THPoint point = controller.th2File.getPoints().single;
+
+    controller.execute(
+      MPMovePointCommand(
+        pointMPID: point.mpID,
+        fromPosition: point.position,
+        toPosition: THPositionPart(coordinates: position),
+        fromOriginalLineInTH2File: point.originalLineInTH2File,
+        toOriginalLineInTH2File: '',
+      ),
+    );
   }
 
   /// What the shell knows of each file, by path, as `state` or `state code`.

@@ -2,6 +2,7 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:http/http.dart' as http;
 import 'package:mapiah/main.dart' as mapiah;
+import 'package:mapiah/src/underock/mp_underock_autosave.dart';
 import 'package:mapiah/src/underock/mp_underock_browser.dart';
 import 'package:mapiah/src/underock/mp_underock_host.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
@@ -36,6 +37,9 @@ Future<void> main() async {
 
       /// Without an option: `--thconfig` would run Therion too.
       mapiah.main(<String>[?rootFile], appBuilder: host.appBuilder);
+
+      /// After it, as it initializes Flutter.
+      MPUnderockAutosave(saver: ready.draftSaver);
     case final MPUnderockStartFailure failure:
       runApp(
         MPUnderockStartFailurePage(
