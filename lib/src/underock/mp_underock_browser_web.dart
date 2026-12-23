@@ -35,11 +35,15 @@ extension type _Location(JSObject _) implements JSObject {
 extension type _Document(JSObject _) implements JSObject {
   external _Element get documentElement;
 
+  external _Element? get activeElement;
+
   external bool hasFocus();
 }
 
 extension type _Element(JSObject _) implements JSObject {
   external _Style get style;
+
+  external String get tagName;
 }
 
 extension type _Style(JSObject _) implements JSObject {
@@ -188,6 +192,12 @@ class _MPWebBrowser implements MPUnderockBrowser {
 
   @override
   bool get hasFocus => _window.document.hasFocus();
+
+  @override
+  bool get isTextFocused => const <String>{
+    'INPUT',
+    'TEXTAREA',
+  }.contains(_window.document.activeElement?.tagName.toUpperCase());
 
   @override
   void takeFocus() => _window.focus();

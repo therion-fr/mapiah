@@ -38,13 +38,18 @@ class MPUnderockReload {
   /// in the draft any more.
   final void Function(List<String> paths) _onTabsClosed;
 
+  /// Completes when no gesture of the person is under way.
+  final Future<void> Function() _waitForGesture;
+
   MPUnderockReload({
     required MPUnderockFileSystem fileSystem,
     required MPUnderockDraftSaver saver,
     required void Function(List<String> paths) onTabsClosed,
+    required Future<void> Function() waitForGesture,
   }) : _fileSystem = fileSystem,
        _saver = saver,
-       _onTabsClosed = onTabsClosed;
+       _onTabsClosed = onTabsClosed,
+       _waitForGesture = waitForGesture;
 
   MPGeneralController get _general => MPLocator().mpGeneralController;
 
@@ -57,6 +62,9 @@ class MPUnderockReload {
   /// the server it replaces: a conflict stays one. With [discards], it is
   /// given up, even when the server does not answer.
   ///
+  /// The editors take the new texts in the same step as the files: a change is
+  /// either made before, and kept as above, or made in the new text.
+  ///
   /// It throws an [MPUnderockReloadException] when the server does not give
   /// the files.
   Future<void> run({Set<String>? files, required bool discards}) =>
@@ -68,6 +76,7 @@ class MPUnderockReload {
           changes = await _fileSystem.refresh(
             files: files,
             discards: discards,
+            waitForGesture: _waitForGesture,
             modifiedPaths: () =>
                 _saver.modifiedFilenames.map(_fileSystem.serverPathOf).toSet(),
           );
@@ -87,6 +96,7 @@ class MPUnderockReload {
         _fileSystem.queue.resume();
       });
 
+  /// Nothing may wait before every editor has its new text or is closed.
   Future<void> _show(MPUnderockFileChanges changes) async {
     final Set<String> changed = changes.changed.map(_fileSystem.pathOf).toSet();
     final Set<String> removed = changes.removed.map(_fileSystem.pathOf).toSet();
@@ -100,16 +110,25 @@ class MPUnderockReload {
       removed: removed,
     );
 
-    await _project.rereadFiles(<String>{...changed, ...removed});
-    await Future.wait(drawings);
+    final Future<void> parsing = _project.rereadFiles(<String>{
+      ...changed,
+      ...removed,
+    });
 
-    for (final String filename in _general.allOpenFiles) {
-      if (changed.contains(filename)) {
-        await _reloadText(filename);
-      }
+    for (final THTextEditorController text in _textsOf(changed)) {
+      text.takeTextOnDisk();
     }
 
     _closeTabs(removed);
+
+    /// Here the person can write again.
+    await parsing;
+    await Future.wait(drawings);
+
+    for (final THTextEditorController text in _textsOf(changed)) {
+      await _followProject(text);
+    }
+
     await MPLocator().thProjectUnincludedFilesController.refresh();
   }
 
@@ -157,30 +176,53 @@ class MPUnderockReload {
     reloaded?.textEditController?.scrollToLine(cursorLine);
   }
 
-  Future<void> _reloadText(String filename) async {
-    final THTextEditorController? text = _general
-        .getTextEditorControllerIfExists(filename);
+  /// The open texts of the files [filenames].
+  List<THTextEditorController> _textsOf(Set<String> filenames) =>
+      <THTextEditorController>[
+        for (final String filename in _general.allOpenFiles)
+          if (filenames.contains(filename))
+            ?_general.getTextEditorControllerIfExists(filename),
+      ];
 
-    if (text == null) {
+  /// Makes [text] an editor of the project, or not any more, as the project
+  /// reads its file or not now. It keeps what is typed since it was read.
+  Future<void> _followProject(THTextEditorController text) async {
+    final String filename = text.canonicalPath;
+    final bool isInProject = _project
+        .textContentSnapshot(filename)
+        .isProjectTracked;
+
+    if (text.isProjectBound == isInProject) {
+      return;
+    }
+
+    final String? typed = text.isDirty ? text.content : null;
+
+    if (isInProject) {
+      text.takeTextOnDisk();
+
+      if (typed != null) {
+        text.setContent(typed);
+      }
+
       return;
     }
 
     /// An editor of the project can't show a file that left it.
-    if (text.isProjectBound &&
-        !_project.textContentSnapshot(filename).isProjectTracked) {
-      _replaceText(filename);
+    _replaceText(filename);
 
+    if (typed == null) {
       return;
     }
 
-    await text.revert();
+    final THTextEditorController newText = _general.getTextEditorController(
+      filename,
+    );
 
-    /// The steps of the old text would bring it back.
-    if (text.isProjectBound) {
-      _project.textUndoHistoryOf(filename).clear();
-    } else {
-      await text.loadFile(filename);
-    }
+    /// It has nothing to wait for: the file is in memory.
+    await newText.loadFile(filename);
+    newText.setContent(typed);
+    _project.dropEdits(<String>{filename});
   }
 
   /// Gives a new editor to the tab of [filename], which stays at its place.

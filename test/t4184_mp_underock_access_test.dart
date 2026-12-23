@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -145,6 +146,29 @@ void main() {
       expect(aux.draft.draftSaver.isReadOnly, isFalse);
     });
 
+    test('the texts are asked for once a gesture is over', () async {
+      await start();
+
+      final THTextEditorController text = await aux.openText('a.th');
+
+      GestureBinding.instance.pointerRouter.route(
+        const PointerDownEvent(pointer: 1),
+      );
+      await setReadOnly(true);
+      aux.port.request(7, 'document/flush');
+      await settle();
+      expect(aux.port.answerTo(7), isNull);
+
+      /// The change the gesture makes at its end.
+      text.setContent(_newText);
+      GestureBinding.instance.pointerRouter.route(
+        const PointerUpEvent(pointer: 1),
+      );
+      await settle();
+      expect(aux.port.answerTo(7), <String, Object?>{'unsaved': <String>[]});
+      expect(aux.server.textOf('a.th'), _newText);
+    });
+
     test('the end of a gesture is waited for, within a limit', () async {
       final _FakePointers pointers = _FakePointers();
       final MPUnderockFakeTimers gestureTimers = MPUnderockFakeTimers();
@@ -266,6 +290,89 @@ void main() {
       expect(button.hasFocus, isTrue);
       expect(field.text, 'abc');
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(clicks, 1);
+    });
+
+    /// The field of the text, with the focus, below a veil that came.
+    Future<EditableTextState> coverField(WidgetTester tester) async {
+      await pump(tester);
+      await tester.showKeyboard(find.byType(TextField));
+      await tester.pump();
+      focus.cover(_reason);
+      await tester.pumpAndSettle();
+      expect(isVeilFocused(), isTrue);
+
+      return tester.state<EditableTextState>(find.byType(EditableText));
+    }
+
+    /// How many times the browser was asked to give the keys to a field.
+    int askCount(WidgetTester tester) => tester.testTextInput.log
+        .where((MethodCall call) => call.method == 'TextInput.setClient')
+        .length;
+
+    testWidgets('a text gets the focus again after a frame that comes late', (
+      WidgetTester tester,
+    ) async {
+      final EditableTextState text = await coverField(tester);
+
+      focus.cover(null);
+
+      /// The computer is slow: no frame meanwhile.
+      await tester.binding.delayed(mpUnderockFocusHoldTime * 5);
+      await tester.pump();
+
+      /// The browser drops the element of the veil, and Flutter gives the focus
+      /// to any control.
+      button.requestFocus();
+      await tester.pump();
+      await tester.pumpAndSettle(mpUnderockFocusHoldTime);
+      expect(text.widget.focusNode.hasFocus, isTrue);
+    });
+
+    testWidgets('a text asks for the keys again when the browser moved them', (
+      WidgetTester tester,
+    ) async {
+      final EditableTextState text = await coverField(tester);
+
+      focus.cover(null);
+      await tester.pump();
+      await tester.pump(mpUnderockFocusHoldTime);
+      await tester.pump();
+      expect(text.widget.focusNode.hasFocus, isTrue);
+
+      final int count = askCount(tester);
+
+      browser.isTextFocused = false;
+      await tester.pump(mpUnderockFocusHoldTime);
+      await tester.pump();
+      await tester.pump();
+      expect(text.widget.focusNode.hasFocus, isTrue);
+      expect(askCount(tester), count + 1);
+
+      browser.isTextFocused = true;
+      await tester.pumpAndSettle(mpUnderockFocusHoldTime);
+      expect(text.widget.focusNode.hasFocus, isTrue);
+      expect(askCount(tester), count + 1);
+
+      /// It keeps the focus no more.
+      button.requestFocus();
+      await tester.pump();
+      expect(button.hasFocus, isTrue);
+    });
+
+    testWidgets('a control the person clicks takes the focus at once', (
+      WidgetTester tester,
+    ) async {
+      final EditableTextState text = await coverField(tester);
+
+      focus.cover(null);
+      await tester.pump();
+      await tester.pump(mpUnderockFocusHoldTime);
+      expect(text.widget.focusNode.hasFocus, isTrue);
+      await tester.tap(find.text('delete'));
+      button.requestFocus();
+      await tester.pumpAndSettle(mpUnderockFocusHoldTime);
+      expect(button.hasFocus, isTrue);
       expect(clicks, 1);
     });
 

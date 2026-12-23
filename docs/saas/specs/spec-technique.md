@@ -167,9 +167,15 @@ prototype qui la tranche.
 
   Un conflit n'est donc jamais caché. Un texte abandonné ne part plus vers le serveur, même si le
   serveur ne répond pas à la relecture.
+
+  Les éditeurs prennent les nouveaux textes dans la même étape que les fichiers. Une modification
+  arrive donc avant ou après la relecture, jamais entre les deux. Avant, elle reste en attente et
+  garde l'empreinte connue. Après, elle porte sur le nouveau texte, et rien ne l'efface. La relecture
+  attend la fin d'un geste en cours, dans la limite de 3 secondes.
 - **T-MAP-17** En lecture seule, un voile couvre Mapiah et donne la raison de la coque. Aucun clic ni
   aucune touche n'atteint l'éditeur. L'enregistrement automatique n'écrit rien. `document/flush` écrit
-  encore les textes en attente. À la fin, le contrôle qui avait le focus le reprend.
+  encore les textes en attente. À la fin, le contrôle qui avait le focus le reprend. Mapiah vérifie
+  que le navigateur lui donne aussi les touches, même sur une machine lente. Sinon, il les redemande.
 - **T-MAP-18** Mapiah web ne demande aucune police absente de sa construction. « About Mapiah » ne
   cherche pas de nouvelle version : le serveur choisit celle qu'il sert.
 - **T-MAP-07** La construction web du fork n'envoie aucune télémétrie vers l'amont.

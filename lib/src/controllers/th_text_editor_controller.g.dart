@@ -431,6 +431,17 @@ mixin _$THTextEditorController on THTextEditorControllerBase, Store {
   }
 
   @override
+  void takeTextOnDisk() {
+    final _$actionInfo = _$THTextEditorControllerBaseActionController
+        .startAction(name: 'THTextEditorControllerBase.takeTextOnDisk');
+    try {
+      return super.takeTextOnDisk();
+    } finally {
+      _$THTextEditorControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   String toString() {
     return '''
 canonicalPath: ${canonicalPath},

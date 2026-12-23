@@ -15,6 +15,9 @@ const START_TIMEOUT_MS = 60_000;
 const SETTLE_MS = 300;
 // Longer than the time the test shell gives the focus back at the start.
 const START_SETTLE_MS = 1_500;
+// How long a slow computer may need to give the focus to the control that is waited for.
+const FOCUS_TIMEOUT_MS = 15_000;
+const SLOW_FRAME_MS = 130;
 const DRAFT = {
   thconfig: 'encoding utf-8\nsource a.th\n',
   'a.th': 'encoding utf-8\nsurvey a\n  input plan.th2\nendsurvey\n',
@@ -35,7 +38,8 @@ async function capture(page, name) {
 }
 
 // A browser window on the test shell, or on Mapiah alone, with a draft of its own.
-async function openWindow(browser, problems, path = '/') {
+// With `frameDelay`, each frame of the pages comes that many milliseconds late.
+async function openWindow(browser, problems, path = '/', { frameDelay = 0 } = {}) {
   const draft = { files: { ...DRAFT }, isSessionOpen: true, gate: undefined };
   const { server, origin } = await serve(folder, draft);
   const context = await browser.newContext({ viewport: { width: 1200, height: 850 } });
@@ -52,6 +56,11 @@ async function openWindow(browser, problems, path = '/') {
   await page.exposeFunction('reportViolation', (text) => problems.push(`policy: ${text}`));
   await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (event) =>
     window.reportViolation(`${event.violatedDirective} blocked ${event.blockedURI}`)));
+  if (frameDelay > 0) {
+    await page.addInitScript((delay) => {
+      window.requestAnimationFrame = (draw) => setTimeout(() => draw(performance.now()), delay);
+    }, frameDelay);
+  }
   await page.goto(origin + path);
   const mapiah = () => page.frames().find((frame) => frame.url().includes(BASE));
   const shell = (method, ...values) =>
@@ -75,6 +84,16 @@ async function openWindow(browser, problems, path = '/') {
       return `mapiah ${element.getAttribute('role') ?? element.tagName.toLowerCase()} ${name}`.trim();
     });
   };
+  // Waits until the focus is at a place that matches `pattern`, then checks that it stays there.
+  const arrives = async (pattern, label) => {
+    const deadline = Date.now() + FOCUS_TIMEOUT_MS;
+    let place = await where();
+    while (!pattern.test(place) && Date.now() < deadline) place = await where();
+    assert.match(place, pattern, `${label}: the focus is at ${place.slice(0, 60)}`);
+    await page.waitForTimeout(START_SETTLE_MS);
+    place = await where();
+    assert.match(place, pattern, `${label}: the focus went to ${place.slice(0, 60)}`);
+  };
   const press = async (key) => {
     await page.keyboard.press(key);
     return where();
@@ -96,8 +115,41 @@ async function openWindow(browser, problems, path = '/') {
     server.close();
   };
   return {
-    draft, origin, context, page, mapiah, shell, received, waitFor, where, press, closes, end,
+    draft, origin, context, page, mapiah, shell, received, waitFor, where, arrives, press, closes,
+    end,
   };
+}
+
+async function writesNothingUnderVeil(opened, name) {
+  const { draft, page, mapiah, shell, waitFor, where, arrives, press } = opened;
+  await waitFor('document/shown');
+  await page.waitForTimeout(START_SETTLE_MS);
+  await shell('notify', 'appearance/changed', { textScale: 2, theme: 'light' });
+  await shell('request', 'document/open', { file: 'a.th', focus: true });
+  await arrives(/^mapiah textarea/, 'text opened by the shell');
+  const reason = 'Une mise à jour du brouillon est en cours.';
+  await shell('notify', 'access/changed', { readOnly: true, reason });
+  await page.waitForTimeout(START_SETTLE_MS);
+  assert.match(await where(), /^mapiah/, 'focus under the veil');
+  assert.equal(await mapiah().getByText(reason).count(), 1, 'reason of the veil');
+  assert.equal(await mapiah().evaluate(() =>
+    document.querySelectorAll('flt-semantics[role=button], textarea').length), 0, 'controls under the veil');
+  await capture(page, `${name}-veil-200`);
+  await page.keyboard.type('# no');
+  await page.mouse.click(600, 400);
+  await page.keyboard.type('# no');
+  assert.equal(await press('Tab'), 'after', 'Tab under the veil');
+  assert.match(await press('F6'), /^mapiah/, 'F6 under the veil');
+  await page.waitForTimeout(START_SETTLE_MS);
+  assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] },
+    'texts that wait under the veil');
+  assert.equal(draft.files['a.th'], DRAFT['a.th'], 'text under the veil');
+  await shell('notify', 'access/changed', { readOnly: false });
+  await arrives(/^mapiah textarea/, 'text after the veil');
+  await page.keyboard.type('# yes');
+  assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] },
+    'texts that wait after the veil');
+  assert.match(draft.files['a.th'], /# yes/, 'text typed after the veil');
 }
 
 const steps = {
@@ -317,36 +369,12 @@ const steps = {
     assert.equal(draft.files['a.th'], undefined);
   },
 
-  'lets nobody write under the veil': async (open, name) => {
-    const { draft, page, mapiah, shell, waitFor, where, press } = await open();
-    await waitFor('document/shown');
-    await page.waitForTimeout(START_SETTLE_MS);
-    await shell('notify', 'appearance/changed', { textScale: 2, theme: 'light' });
-    await shell('request', 'document/open', { file: 'a.th', focus: true });
-    assert.match(await where(), /^mapiah textarea/);
-    const reason = 'Une mise à jour du brouillon est en cours.';
-    await shell('notify', 'access/changed', { readOnly: true, reason });
-    await page.waitForTimeout(START_SETTLE_MS);
-    assert.match(await where(), /^mapiah/);
-    assert.equal(await mapiah().getByText(reason).count(), 1);
-    assert.equal(await mapiah().evaluate(() =>
-      document.querySelectorAll('flt-semantics[role=button], textarea').length), 0);
-    await capture(page, `${name}-veil-200`);
-    await page.keyboard.type('# no');
-    await page.mouse.click(600, 400);
-    await page.keyboard.type('# no');
-    assert.equal(await press('Tab'), 'after');
-    assert.match(await press('F6'), /^mapiah/);
-    await page.waitForTimeout(START_SETTLE_MS);
-    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
-    assert.equal(draft.files['a.th'], DRAFT['a.th']);
-    await shell('notify', 'access/changed', { readOnly: false });
-    await page.waitForTimeout(START_SETTLE_MS);
-    assert.match(await where(), /^mapiah textarea/);
-    await page.keyboard.type('# yes');
-    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
-    assert.match(draft.files['a.th'], /# yes/);
-  },
+  'lets nobody write under the veil': async (open, name) =>
+    writesNothingUnderVeil(await open(), name),
+
+  // The browser then moves the focus long after Mapiah gave it.
+  'gives the text its focus again on a slow computer': async (open, name) =>
+    writesNothingUnderVeil(await open('/', { frameDelay: SLOW_FRAME_MS }), `${name}-slow`),
 
   'asks nobody about a newer version': async (open) => {
     const { page, mapiah, waitFor } = await open();
@@ -376,6 +404,12 @@ const steps = {
   },
 };
 
+// What went wrong, and at which line of this file: a message may be as long as a page.
+function describe(error) {
+  const lines = error.stack.split('\n').filter((line) => line.includes('check-shell.mjs:'));
+  return [String(error.message).slice(0, 600), ...lines].join('\n');
+}
+
 async function check(name) {
   const browser = await playwright[name].launch();
   let isGood = true;
@@ -383,17 +417,17 @@ async function check(name) {
     const problems = [];
     const windows = [];
     try {
-      await step(async (path) => {
-        const opened = await openWindow(browser, problems, path);
+      await step(async (path, options) => {
+        const opened = await openWindow(browser, problems, path, options);
         windows.push(opened);
         return opened;
       }, name);
     } catch (error) {
-      problems.push(error.stack);
+      problems.push(describe(error));
     }
     for (const opened of windows) await opened.end();
     console.log(`${name}: ${title}: ${problems.length === 0 ? 'ok' : 'FAILED'}`);
-    for (const problem of problems) console.log(`  ${problem.slice(0, 900)}`);
+    for (const problem of problems) console.log(`  ${problem.slice(0, 1_500)}`);
     isGood &&= problems.length === 0;
   }
   await browser.close();

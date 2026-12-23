@@ -250,6 +250,7 @@ class MPUnderockHost {
       fileSystem: draft.fileSystem,
       saver: draft.draftSaver,
       onTabsClosed: MPUnderockClosedTabsDialog.show,
+      waitForGesture: () async => await _gestureEnd?.wait(),
     );
 
     /// The drawings keep the lines of their elements from now on.

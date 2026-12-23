@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/controllers/mp_autosave_controller.dart';
@@ -208,6 +209,208 @@ void main() {
     expect(server.textOf('a.th'), newText);
     expect(aux.saveStates['a.th'], 'stopped fichier_change');
     expect(mine.content, oldText);
+  });
+
+  /// Starts a reading of every file, and types [typed] at the end of the text
+  /// of [text] as soon as Mapiah has the file at [path] as the server has it
+  /// now, as a key the person strikes then.
+  Future<void> typeDuringReload(
+    THTextEditorController text,
+    String path, {
+    required String typed,
+  }) async {
+    final String filename = aux.fileSystem.pathOf(path);
+    final String wanted = server.textOf(path);
+    final Future<Object?> answer = reload();
+
+    while (aux.fileSystem.readAsStringSync(filename) != wanted) {
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    text.setContent('${text.content}$typed');
+    expect(await answer, done);
+  }
+
+  test('what is typed while the project is parsed again is kept', () async {
+    await start();
+
+    final THTextEditorController text = await aux.openText('a.th');
+
+    server.addText('a.th', newText);
+    await typeDuringReload(text, 'a.th', typed: '# typed\n');
+    expect(text.content, '$newText# typed\n');
+    expect(text.isDirty, isTrue);
+    expect(text.savedContent, newText);
+    await pause();
+    expect(server.textOf('a.th'), '$newText# typed\n');
+    expect(aux.saveStates['a.th'], 'saved');
+
+    /// The text of before the reading does not come back.
+    text.undo();
+    expect(text.content, newText);
+    expect(text.canUndo, isFalse);
+  });
+
+  test('what is typed in a file out of the project is kept', () async {
+    await start();
+
+    final THTextEditorController text = await aux.openText('loose.th');
+
+    expect(text.isProjectBound, isFalse);
+    server
+      ..addText('a.th', newText)
+      ..addText('loose.th', '# new\n');
+    await typeDuringReload(text, 'loose.th', typed: '# typed\n');
+    expect(text.content, '# new\n# typed\n');
+    await pause();
+    expect(server.textOf('loose.th'), '# new\n# typed\n');
+    text.undo();
+    expect(text.content, '# new\n');
+    expect(text.canUndo, isFalse);
+  });
+
+  test('what is typed in a file that joins the project is kept', () async {
+    await start();
+
+    final THTextEditorController text = await aux.openText('loose.th');
+
+    server
+      ..addText('thconfig', 'source a.th\nsource b.th\nsource loose.th\n')
+      ..addText('loose.th', '# new\n');
+    await typeDuringReload(text, 'loose.th', typed: '# typed\n');
+    expect(text.isProjectBound, isTrue);
+    expect(text.content, '# new\n# typed\n');
+    await pause();
+    expect(server.textOf('loose.th'), '# new\n# typed\n');
+    expect(aux.saveStates['loose.th'], 'saved');
+  });
+
+  test('what is typed in a file that leaves the project is kept', () async {
+    await start();
+
+    final THTextEditorController text = await aux.openText('b.th');
+
+    server
+      ..addText('thconfig', 'source a.th\n')
+      ..addText('b.th', '# new\n');
+    await typeDuringReload(text, 'b.th', typed: '# typed\n');
+
+    final THTextEditorController out = aux.general.getTextEditorController(
+      aux.fileSystem.pathOf('b.th'),
+    );
+
+    expect(out.isProjectBound, isFalse);
+    expect(out.content, '# new\n# typed\n');
+    await pause();
+    expect(server.textOf('b.th'), '# new\n# typed\n');
+    expect(aux.saveStates['b.th'], 'saved');
+    expect(aux.draft.draftSaver.unsavedFiles, isEmpty);
+  });
+
+  test('a file that is not there any more takes no text', () async {
+    await start();
+    await aux.openText('a.th');
+    server
+      ..addText('a.th', newText)
+      ..files.remove('b.th');
+
+    final THTextEditorController text = await aux.openText('b.th');
+    final Future<Object?> answer = reload();
+
+    while (aux.fileSystem.fileExistsSync(aux.fileSystem.pathOf('b.th'))) {
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    expect(tabs(), <String>['a.th']);
+    expect(
+      aux.general.getTextEditorControllerIfExists(text.canonicalPath),
+      isNull,
+    );
+    expect(await answer, done);
+  });
+
+  test('what is typed before the server answers stays a conflict', () async {
+    await start();
+
+    final THTextEditorController text = await aux.openText('a.th');
+    final THTextEditorController loose = await aux.openText('loose.th');
+    final TH2FileEditController drawing = await aux.openDrawing('plan.th2');
+    final Completer<void> gate = Completer<void>();
+
+    server
+      ..addText('a.th', newText)
+      ..addText('loose.th', '# new\n')
+      ..addText('plan.th2', mpUnderockTestEditedDrawing)
+      ..gate = gate;
+
+    final Future<Object?> answer = reload();
+
+    await settle();
+    text.setContent(oldText);
+    loose.setContent('# mine\n');
+    MPUnderockHostTestAux.movePoint(drawing, const Offset(5, 5));
+    server.gate = null;
+    gate.complete();
+    expect(await answer, done);
+    expect(drawingAt('plan.th2'), same(drawing));
+    await pause();
+    expect(text.content, oldText);
+    expect(loose.content, '# mine\n');
+    expect(pointOf(drawing), const Offset(5, 5));
+    expect(server.textOf('a.th'), newText);
+    expect(server.textOf('loose.th'), '# new\n');
+    expect(server.textOf('plan.th2'), mpUnderockTestEditedDrawing);
+    expect(aux.saveStates, <String, String>{
+      for (final String path in <String>['a.th', 'loose.th', 'plan.th2'])
+        path: 'stopped fichier_change',
+    });
+  });
+
+  test('the change of a gesture under way stays a conflict', () async {
+    await start();
+
+    final TH2FileEditController drawing = await aux.openDrawing('plan.th2');
+
+    server.addText('plan.th2', mpUnderockTestEditedDrawing);
+    GestureBinding.instance.pointerRouter.route(
+      const PointerDownEvent(pointer: 1),
+    );
+
+    final Future<Object?> answer = reload();
+
+    await settle();
+    expect(server.requests, <String>['GET fichiers']);
+    MPUnderockHostTestAux.movePoint(drawing, const Offset(5, 5));
+    GestureBinding.instance.pointerRouter.route(
+      const PointerUpEvent(pointer: 1),
+    );
+    expect(await answer, done);
+    expect(drawingAt('plan.th2'), same(drawing));
+    await pause();
+    expect(pointOf(drawing), const Offset(5, 5));
+    expect(server.textOf('plan.th2'), mpUnderockTestEditedDrawing);
+    expect(aux.saveStates['plan.th2'], 'stopped fichier_change');
+  });
+
+  test('a drawing takes changes before the project is parsed again', () async {
+    await start();
+    await aux.openDrawing('plan.th2');
+    server
+      ..addText('a.th', newText)
+      ..addText('plan.th2', mpUnderockTestEditedDrawing);
+
+    final Future<Object?> answer = reload();
+
+    while (drawingAt('plan.th2').th2File.getPoints().isEmpty ||
+        pointOf(drawingAt('plan.th2')) != const Offset(7, 7)) {
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    MPUnderockHostTestAux.movePoint(drawingAt('plan.th2'), const Offset(9, 9));
+    expect(await answer, done);
+    await pause();
+    expect(pointOf(drawingAt('plan.th2')), const Offset(9, 9));
+    expect(server.textOf('plan.th2'), contains('point 9 9'));
   });
 
   test(
@@ -483,6 +686,30 @@ void main() {
 
     expect(await reload(discard: 1), containsPair('code', -32602));
     expect(server.requests, isEmpty);
+  });
+
+  testWidgets('the button of the dialog is large on a desktop too', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(visualDensity: VisualDensity.compact),
+        home: const MPUnderockClosedTabsDialog(paths: <String>['plan.th2']),
+      ),
+    );
+
+    /// What the button draws, without the room around it.
+    expect(
+      tester
+          .getSize(
+            find.descendant(
+              of: find.widgetWithText(FilledButton, 'Fermer'),
+              matching: find.byType(Material),
+            ),
+          )
+          .height,
+      greaterThanOrEqualTo(44),
+    );
   });
 
   testWidgets('the dialog names the files, in a text twice as big', (

@@ -90,5 +90,12 @@ const double mpUnderockMinTextScale = 0.5;
 const double mpUnderockMaxTextScale = 4;
 
 /// How long a control asked by the shell takes the focus again when the
-/// browser gives it to another one (T-PMW-33).
+/// browser gives it to another one (T-PMW-33). Then it is checked each time
+/// this delay is over, and a frame is drawn.
 const Duration mpUnderockFocusHoldTime = Duration(milliseconds: 100);
+
+/// How many checks in a row must find the focus at its place.
+const int mpUnderockFocusGoodChecks = 2;
+
+/// How many checks are made at most.
+const int mpUnderockFocusMaxChecks = 20;

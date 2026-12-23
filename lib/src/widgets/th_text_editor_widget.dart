@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart' show RenderEditable;
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mapiah/src/mp_file_read_write/th_project_path_resolver.dart';
@@ -35,6 +36,7 @@ import 'package:mapiah/src/widgets/th_text_editor_line_number_gutter_widget.dart
 import 'package:mapiah/src/widgets/th_text_editor_overview_ruler_widget.dart';
 import 'package:mapiah/src/controllers/th_project_controller.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mobx/mobx.dart' show ReactionDisposer, reaction;
 import 'package:path/path.dart' as p;
 
 final RegExp _thTextEditorLeadingWhitespaceRegExp = RegExp(r'^[ \t]*');
@@ -257,6 +259,8 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
     mpMonospaceFontFamily,
   );
 
+  late ReactionDisposer _stopFollowingContent;
+
   THTextEditorBuffer get _buffer => widget.controller;
 
   THTextEditorFindController get _find => widget.controller.find;
@@ -278,6 +282,7 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
     _lastAcceptedValue = _textEditingController.value;
     _textEditingController.addListener(_onTextEditingChanged);
     _buffer.textFieldFocusNode.addListener(_onTextFieldFocusChanged);
+    _followContent();
     _textScrollController = ScrollController(
       initialScrollOffset: _buffer.lastScrollOffset,
     );
@@ -298,7 +303,18 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
   }
 
   @override
+  void didUpdateWidget(THTextEditorWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.controller != widget.controller) {
+      _stopFollowingContent();
+      _followContent();
+    }
+  }
+
+  @override
   void dispose() {
+    _stopFollowingContent();
     _overviewRulerDiffTimer?.cancel();
     _findTypingPause.dispose();
     _textEditingController.removeListener(_onTextEditingChanged);
@@ -410,6 +426,52 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
     _lastAcceptedValue = value;
     _buffer.setCursorPosition(line: position.line, column: position.column);
     _jumpToLine(position.line);
+  }
+
+  void _followContent() {
+    final THTextEditorBuffer buffer = _buffer;
+
+    _stopFollowingContent = reaction(
+      (_) => buffer.content,
+      (_) => _syncBeforeNextFrame(),
+    );
+  }
+
+  /// Takes a text that changed from outside before the next frame: a key
+  /// struck meanwhile would write the old text over it.
+  void _syncBeforeNextFrame() {
+    final SchedulerPhase phase = SchedulerBinding.instance.schedulerPhase;
+
+    /// The field can't be marked for a build now: [build] syncs it.
+    if (mounted && (phase != SchedulerPhase.persistentCallbacks)) {
+      _syncFieldWithContent(_buffer.content);
+    }
+  }
+
+  /// Puts [content], the text of the buffer, into the field if it has another
+  /// one, with the selection it can keep.
+  void _syncFieldWithContent(String content) {
+    if (_textEditingController.text == content) {
+      return;
+    }
+
+    final TextSelection previousSelection = _textEditingController.selection;
+
+    /// The text changed from outside, as on revert: the list's word is gone.
+    _completion = null;
+    _completionAnchor = null;
+
+    _setFieldValueSilently(
+      TextEditingValue(
+        text: content,
+        selection: !previousSelection.isValid
+            ? const TextSelection.collapsed(offset: 0)
+            : previousSelection.end <= content.length
+            ? previousSelection
+            : TextSelection.collapsed(offset: content.length),
+      ),
+    );
+    _lastAcceptedValue = _textEditingController.value;
   }
 
   /// Puts [value] into the field without reporting it as an edit.
@@ -1132,27 +1194,7 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
           _onBaselineChanged();
         }
 
-        if (_textEditingController.text != content) {
-          final TextSelection previousSelection =
-              _textEditingController.selection;
-
-          /// The text changed from outside, as on revert: the list's word
-          /// is gone.
-          _completion = null;
-          _completionAnchor = null;
-
-          _setFieldValueSilently(
-            TextEditingValue(
-              text: content,
-              selection: !previousSelection.isValid
-                  ? const TextSelection.collapsed(offset: 0)
-                  : previousSelection.end <= content.length
-                  ? previousSelection
-                  : TextSelection.collapsed(offset: content.length),
-            ),
-          );
-          _lastAcceptedValue = _textEditingController.value;
-        }
+        _syncFieldWithContent(content);
 
         if (!_findTypingPause.isPending &&
             (_findEditingController.text != _find.findQuery)) {

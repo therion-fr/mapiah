@@ -115,9 +115,12 @@ class MPUnderockDiagnostics {
       return;
     }
 
+    /// The number of lines of each file, read once.
+    final Map<String, int?> lineCounts = <String, int?>{};
+
     _project.applyTherionRunDiagnostics(<THProjectParseError>[
       for (final MPUnderockShellDiagnostic diagnostic in diagnostics)
-        _errorOf(diagnostic, rootFile: rootFile),
+        _errorOf(diagnostic, rootFile: rootFile, lineCounts: lineCounts),
     ]);
   }
 
@@ -126,6 +129,7 @@ class MPUnderockDiagnostics {
   THProjectParseError _errorOf(
     MPUnderockShellDiagnostic diagnostic, {
     required String rootFile,
+    required Map<String, int?> lineCounts,
   }) {
     final String? file = diagnostic.file;
     final int? line = diagnostic.line;
@@ -146,21 +150,28 @@ class MPUnderockDiagnostics {
       filePath: node?.absolutePath ?? rootFile,
       lineNumber: ((node == null) || (line == null))
           ? 0
-          : _clampLine(node.absolutePath, line),
+          : _clampLine(
+              line,
+              lineCounts.putIfAbsent(
+                node.absolutePath,
+                () => _lineCountOf(node.absolutePath),
+              ),
+            ),
     );
   }
 
-  int _clampLine(String filename, int line) {
+  static int _clampLine(int line, int? lineCount) =>
+      (lineCount == null) ? line : MPUnderockLineAux.clampLine(line, lineCount);
+
+  /// The number of lines of the file, `null` when it can't be read.
+  int? _lineCountOf(String filename) {
     try {
       /// Whatever the encoding is, the line endings are the same.
-      return MPUnderockLineAux.clampLine(
-        line,
-        MPUnderockLineAux.linesOf(
-          latin1.decode(_fileSystem.readAsBytesSync(filename)),
-        ).length,
-      );
+      return MPUnderockLineAux.linesOf(
+        latin1.decode(_fileSystem.readAsBytesSync(filename)),
+      ).length;
     } on FileSystemException {
-      return line;
+      return null;
     }
   }
 

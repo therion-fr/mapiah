@@ -9,6 +9,7 @@ import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
 import 'package:mapiah/src/controllers/types/th2_edit_mode.dart';
 import 'package:mapiah/src/elements/command_options/th_command_option.dart';
 import 'package:mapiah/src/elements/th_element.dart';
+import 'package:mapiah/src/underock/mp_underock_constants.dart';
 import 'package:mapiah/src/underock/mp_underock_lines.dart';
 
 import 'mp_underock_fake_browser.dart';
@@ -198,6 +199,46 @@ void main() {
     );
   });
 
+  test('the lines of a text follow the elements back on the canvas', () async {
+    await start();
+
+    final TH2FileEditController drawing = await aux.editDrawing(
+      'lignes.th2',
+      _lines.replaceFirst('  point 1', '  point 0 0 station -id p0\n  point 1'),
+    );
+
+    await aux.draft.draftSaver.writeAll();
+    await drawing.leaveTextMode();
+    expect(drawing.editMode, TH2EditMode.canvas);
+
+    /// Nothing is written since.
+    await reveal(<Object?>[target('lignes.th2', 4)]);
+    expect(selectedIds(drawing), <String>{'p1'});
+    await reveal(<Object?>[target('lignes.th2', 3)]);
+    expect(selectedIds(drawing), <String>{'p0'});
+  });
+
+  test('no element is shown for a text Mapiah writes another way', () async {
+    await start();
+
+    /// Mapiah adds the first line back on the canvas.
+    final TH2FileEditController drawing = await aux.editDrawing(
+      'lignes.th2',
+      _lines.replaceFirst('encoding utf-8\n', ''),
+    );
+
+    await aux.draft.draftSaver.writeAll();
+    await drawing.leaveTextMode();
+    expect(drawing.editMode, TH2EditMode.canvas);
+    drawing.selectionController.clearSelectedElements();
+    await reveal(<Object?>[target('lignes.th2', 3)]);
+    expect(selectedIds(drawing), isEmpty);
+
+    await aux.draft.draftSaver.writeAll();
+    await reveal(<Object?>[target('lignes.th2', 3)]);
+    expect(selectedIds(drawing), <String>{'p1'});
+  });
+
   test('a drawing Mapiah cannot read shows its text', () async {
     await start();
     await reveal(<Object?>[target('casse.th2', 3)], open: true);
@@ -253,6 +294,18 @@ void main() {
       ),
       'endsurvey',
     );
+  });
+
+  test('too many targets do nothing', () async {
+    await start();
+
+    for (final (int count, int tabs) in const <(int, int)>[
+      (mpUnderockMaxItemsPerMessage + 1, 0),
+      (mpUnderockMaxItemsPerMessage, 1),
+    ]) {
+      await reveal(List<Object?>.filled(count, target('a.th', 1)), open: true);
+      expect(aux.general.mainWindow.openFileOrder, hasLength(tabs));
+    }
   });
 
   test('a target that is not valid does nothing', () async {

@@ -98,8 +98,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<void> waitHold(WidgetTester tester) =>
-        tester.pump(mpUnderockFocusHoldTime * 2);
+    /// Waits until the focus is checked for the last time.
+    Future<void> waitHold(WidgetTester tester) async {
+      for (int i = 0; i <= mpUnderockFocusGoodChecks; i++) {
+        await tester.pump(mpUnderockFocusHoldTime);
+      }
+    }
 
     Future<void> press(
       WidgetTester tester,

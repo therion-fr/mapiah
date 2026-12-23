@@ -425,6 +425,18 @@ mixin _$THProjectController on THProjectControllerBase, Store {
   }
 
   @override
+  void dropEdits(Set<String> canonicalPaths) {
+    final _$actionInfo = _$THProjectControllerBaseActionController.startAction(
+      name: 'THProjectControllerBase.dropEdits',
+    );
+    try {
+      return super.dropEdits(canonicalPaths);
+    } finally {
+      _$THProjectControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void selectNode(String nodeId) {
     final _$actionInfo = _$THProjectControllerBaseActionController.startAction(
       name: 'THProjectControllerBase.selectNode',

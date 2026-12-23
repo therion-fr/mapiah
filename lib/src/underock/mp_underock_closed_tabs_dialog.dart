@@ -60,6 +60,9 @@ class MPUnderockClosedTabsDialog extends StatelessWidget {
           autofocus: true,
           style: FilledButton.styleFrom(
             minimumSize: _buttonSize,
+
+            /// A desktop makes it smaller otherwise.
+            visualDensity: VisualDensity.standard,
             textStyle: textStyle,
           ),
           onPressed: () => Navigator.of(context).pop(),

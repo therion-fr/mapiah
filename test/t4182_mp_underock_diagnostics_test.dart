@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapiah/src/auxiliary/mp_ide_bridge_overlay.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
@@ -9,10 +11,28 @@ import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
 import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/elements/th_project/th_project_parse_error.dart';
+import 'package:mapiah/src/underock/mp_underock_constants.dart';
+import 'package:mapiah/src/underock/mp_underock_diagnostics.dart';
+import 'package:mapiah/src/underock/mp_underock_file_system.dart';
 
 import 'mp_underock_fake_browser.dart';
+import 'mp_underock_fake_server.dart';
 import 'mp_underock_host_test_aux.dart';
 import 'th_test_aux.dart';
+
+class _CountingFileSystem extends MPUnderockFileSystem {
+  final List<String> reads = <String>[];
+
+  _CountingFileSystem(MPUnderockFakeServer server)
+    : super(client: server.client);
+
+  @override
+  Uint8List readAsBytesSync(String path) {
+    reads.add(path);
+
+    return super.readAsBytesSync(path);
+  }
+}
 
 void main() {
   if (!THTestAux.ensureTestEnvironment()) {
@@ -108,6 +128,41 @@ void main() {
     await start();
     await set(<Object?>[item(file: 'a.th', line: 99, message: 'x')]);
     expect(shown(), <String>['a.th:3 Erreur : x']);
+  });
+
+  test('the problems past the limit of a message are left out', () async {
+    await start();
+    await set(<Object?>[
+      for (int i = 0; i <= mpUnderockMaxItemsPerMessage; i++)
+        item(file: 'a.th', line: 99, message: '$i'),
+    ]);
+    expect(shown(), hasLength(mpUnderockMaxItemsPerMessage));
+    expect(shown().last, 'a.th:3 Erreur : ${mpUnderockMaxItemsPerMessage - 1}');
+  });
+
+  test('a file is read once, whatever the number of its problems', () async {
+    await start();
+
+    final _CountingFileSystem files = _CountingFileSystem(aux.server);
+
+    await files.load();
+
+    final MPUnderockDiagnostics diagnostics = MPUnderockDiagnostics(
+      fileSystem: files,
+      rootFile: aux.draft.rootFile,
+    );
+
+    addTearDown(diagnostics.dispose);
+    diagnostics.set(
+      MPUnderockShellDiagnostic.listFrom(<Object?>[
+        for (int i = 1; i <= 5; i++) ...<Object?>[
+          item(file: 'a.th', line: i),
+          item(file: 'b.th', line: i),
+        ],
+      ]),
+    );
+    expect(shown(), hasLength(10));
+    expect(files.reads.map(files.serverPathOf), <String>['a.th', 'b.th']);
   });
 
   test('each list replaces the one before', () async {

@@ -173,11 +173,13 @@ class MPUnderockFileSystem extends MPFileSystem {
   /// which Mapiah has not written. With [discards], it takes the text of the
   /// server, or the last one Mapiah knew if the server does not answer.
   ///
-  /// The files that changed can't be written before [endRefresh]: the editors
-  /// still have their old text.
+  /// It takes the files in one step, after [waitForGesture]: [modifiedPaths]
+  /// is what is modified then. The files that changed can't be written before
+  /// [endRefresh].
   Future<MPUnderockFileChanges> refresh({
     required Set<String>? files,
     required bool discards,
+    required Future<void> Function() waitForGesture,
     required Set<String> Function() modifiedPaths,
   }) async {
     final MPUnderockResult<List<MPUnderockListedFile>> listing = await _client
@@ -205,6 +207,8 @@ class MPUnderockFileSystem extends MPFileSystem {
       case final MPUnderockCut<List<MPUnderockListedFile>> cut:
         failure = cut.cast<void>();
     }
+
+    await waitForGesture();
 
     /// Nothing waits from here on.
     _refreshCount++;

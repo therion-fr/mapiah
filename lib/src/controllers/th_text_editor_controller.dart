@@ -1073,6 +1073,32 @@ abstract class THTextEditorControllerBase
     }
   }
 
+  /// Gives up the text for the one on disk, after something else than Mapiah
+  /// changed the file: for a file the project reads, the project must have that
+  /// text already. The cursor stays, and the undo history is emptied: its steps
+  /// would bring the old text back.
+  ///
+  /// It never waits, so nothing can be typed in the old text meanwhile.
+  @action
+  void takeTextOnDisk() {
+    final THTextProjectContentSnapshot? projectCopy = _projectCopyOfUntracked();
+
+    if (isProjectBound && ((projectCopy == null) || !matchesCurrentProject())) {
+      return;
+    }
+
+    _reparseTimer?.cancel();
+
+    if (projectCopy == null) {
+      _revertUntrackedFromDisk();
+    } else {
+      content = projectCopy.content;
+      _bindToProject(projectCopy);
+    }
+
+    _undoHistory.clear();
+  }
+
   void _revertUntrackedFromDisk() {
     if (canonicalPath.isEmpty) {
       return;

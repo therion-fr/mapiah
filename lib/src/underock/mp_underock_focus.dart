@@ -51,9 +51,12 @@ class MPUnderockFocus {
   /// The last control that had the focus, the veil apart.
   FocusNode? _last;
 
-  /// The control that keeps the focus a short time after it entered: the
-  /// browser may give it to another one just after.
+  /// The control that keeps the focus after it entered, until [_check] finds
+  /// it settled: the browser may give it to another one just after.
   FocusNode? _held;
+
+  /// Whether [_held] gives the focus back for a frame, to get it again.
+  bool _isAskingAgain = false;
 
   Timer? _timer;
 
@@ -130,12 +133,64 @@ class MPUnderockFocus {
     }
   }
 
-  /// Gives the focus to [node], which keeps it a short time.
+  /// Gives the focus to [node], which keeps it until it is settled.
   void _hold(FocusNode node) {
     _release();
     _held = node;
-    _timer = Timer(mpUnderockFocusHoldTime, _release);
     node.requestFocus();
+    _checkLater(node, goodChecks: 0, checksLeft: mpUnderockFocusMaxChecks);
+  }
+
+  /// Checks [node] once the delay is over and a frame is drawn: on a slow
+  /// computer, the browser moves the focus with a frame that comes late.
+  void _checkLater(
+    FocusNode node, {
+    required int goodChecks,
+    required int checksLeft,
+  }) => _timer = Timer(mpUnderockFocusHoldTime, () {
+    _afterFrame(() {
+      if (_held == node) {
+        _check(node, goodChecks: goodChecks, checksLeft: checksLeft - 1);
+      }
+    });
+  });
+
+  void _check(
+    FocusNode node, {
+    required int goodChecks,
+    required int checksLeft,
+  }) {
+    final bool isGood = !_isText(node) || _browser.isTextFocused;
+    final int count = isGood ? goodChecks + 1 : 0;
+
+    if ((count == mpUnderockFocusGoodChecks) || (checksLeft == 0)) {
+      _release();
+
+      return;
+    }
+
+    if (!isGood) {
+      _askAgain(node);
+    }
+
+    _checkLater(node, goodChecks: count, checksLeft: checksLeft);
+  }
+
+  static bool _isText(FocusNode node) =>
+      node.context?.findAncestorStateOfType<EditableTextState>() != null;
+
+  /// Flutter has the focus on [node], a text field, but the browser took it
+  /// from the element that gets the keys. Flutter gives it to that element
+  /// again only when the field gets the focus.
+  void _askAgain(FocusNode node) {
+    _isAskingAgain = true;
+    FocusManager.instance.rootScope.requestScopeFocus();
+    _afterFrame(() {
+      if (_held == node) {
+        _isAskingAgain = false;
+        node.requestFocus();
+      }
+    });
   }
 
   bool get _isVeiled => _veilReason.value != null;
@@ -157,15 +212,20 @@ class MPUnderockFocus {
         /// Flutter gives it to any control: a text field that took it before
         /// would get no key.
         _isReturning = true;
-        _timer = Timer(mpUnderockFocusHoldTime, _uncover);
+        _afterFrame(() {
+          if (_isReturning && (_timer == null)) {
+            _timer = Timer(mpUnderockFocusHoldTime, _uncover);
+          }
+        });
       }
     }
   }
 
   /// The controls can have the focus, or not any more, once they are built
   /// again.
-  static void _afterFrame(void Function() callback) =>
-      WidgetsBinding.instance.addPostFrameCallback((_) => callback());
+  static void _afterFrame(void Function() callback) => WidgetsBinding.instance
+    ..addPostFrameCallback((_) => callback())
+    ..scheduleFrame();
 
   void _focusVeil() {
     if (_isVeiled && _browser.hasFocus) {
@@ -248,7 +308,15 @@ class MPUnderockFocus {
     _timer?.cancel();
     _timer = null;
     _held = null;
+    _isAskingAgain = false;
     _isReturning = false;
+  }
+
+  /// The person chooses a control with a pointer: none keeps the focus.
+  void _releaseHeld() {
+    if (_held != null) {
+      _release();
+    }
   }
 
   /// The control of Mapiah that has the focus.
@@ -264,14 +332,19 @@ class MPUnderockFocus {
   }
 
   void _follow() {
-    if (_isReturning) {
+    if (_isReturning || _isAskingAgain) {
       return;
     }
 
     final FocusNode? held = _held;
 
     if ((held != null) && (FocusManager.instance.primaryFocus != held)) {
-      if (held.canRequestFocus && (held.context != null)) {
+      final FocusScopeNode? scope = _shownScope;
+
+      /// A dialog that opens takes the focus.
+      if (held.canRequestFocus &&
+          (held.context != null) &&
+          ((held == _veil) || held.ancestors.contains(scope))) {
         held.requestFocus();
 
         return;
@@ -395,7 +468,10 @@ class _MPUnderockShellWidgetState extends State<_MPUnderockShellWidget> {
               onLeave: widget.focus.leaveEdge,
               child: child!,
             ),
-        child: widget.child,
+        child: Listener(
+          onPointerDown: (_) => widget.focus._releaseHeld(),
+          child: widget.child,
+        ),
       ),
     ),
   );

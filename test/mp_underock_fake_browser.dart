@@ -111,6 +111,9 @@ class MPUnderockFakeBrowser implements MPUnderockBrowser {
   @override
   bool hasFocus = false;
 
+  @override
+  bool isTextFocused = true;
+
   late bool Function({required bool isBackward}) pressLeavingKey;
 
   bool Function() _isConfirmationNeeded = () => false;

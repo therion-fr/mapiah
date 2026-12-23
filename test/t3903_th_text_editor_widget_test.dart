@@ -80,6 +80,43 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a key struck before the next frame changes the new text', (
+      WidgetTester tester,
+    ) async {
+      tempDir = THProjectControllerTestAux.copyFixtureToTemp(
+        'multiple-sources',
+      );
+
+      final String path = p.join(tempDir!.path, 'cave_one.th');
+      final THTextEditorController controller = THTextEditorController(
+        projectController: mpLocator.thProjectController,
+      );
+
+      activeController = controller;
+
+      await controller.loadFile(path);
+      await tester.pumpWidget(buildTestApp(controller));
+      await tester.pump();
+
+      final TextEditingController field = tester
+          .widget<TextField>(
+            find.byKey(const ValueKey('THTextEditorWidget|TextField')),
+          )
+          .controller!;
+
+      File(path).writeAsStringSync('# new\n');
+      controller.takeTextOnDisk();
+
+      /// No frame since.
+      field.value = TextEditingValue(
+        text: '${field.text}#',
+        selection: TextSelection.collapsed(offset: field.text.length + 1),
+      );
+      expect(controller.content, '# new\n#');
+      await tester.pump();
+      expect(field.text, '# new\n#');
+    });
+
     testWidgets('shows an error marker for a diagnostic on this file', (
       WidgetTester tester,
     ) async {

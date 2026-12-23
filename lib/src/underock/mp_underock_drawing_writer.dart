@@ -8,6 +8,8 @@ import 'package:mapiah/src/auxiliary/th2_text_validator.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th2_text_edit_controller.dart';
 import 'package:mapiah/src/controllers/th_text_file_save_result.dart';
+import 'package:mapiah/src/controllers/types/th2_edit_mode.dart';
+import 'package:mapiah/src/exceptions/th2_unsupported_line_ending_exception.dart';
 import 'package:mobx/mobx.dart';
 
 /// What [MPUnderockDrawingWriter] wrote for a drawing.
@@ -47,6 +49,9 @@ class MPUnderockDrawingWriter {
 
   /// What is written, by [TH2FileEditController].
   final Expando<_MPWrittenDrawing> _written = Expando<_MPWrittenDrawing>();
+
+  /// Stops waiting for the end of the text mode, by [TH2FileEditController].
+  final Expando<ReactionDisposer> _lineMapWaits = Expando<ReactionDisposer>();
 
   /// Advances with each write, as [_written] is not observable.
   final Observable<int> _writeRevision = Observable<int>(0);
@@ -177,10 +182,40 @@ class MPUnderockDrawingWriter {
       MPEncodingAux.encode(content, result.detachedFile.encoding),
 
       /// The elements of this text are not in the drawing yet.
-      lineMap: controller.diskLineMap,
+      lineMap: null,
     );
+    _mapLinesOnCanvas(controller, content);
 
     return TH2FileSaveStatus.saved;
+  }
+
+  /// Gives [text], which was just written, the elements of its lines once the
+  /// person leaves the text mode: the drawing has them then. If the drawing
+  /// writes itself in another way, no line has an element until it is written
+  /// again.
+  void _mapLinesOnCanvas(TH2FileEditController controller, String text) {
+    final int diskTextRevision = controller.diskTextRevision;
+
+    _lineMapWaits[controller] = when(
+      (_) => controller.editMode != TH2EditMode.text,
+      () {
+        if (controller.isDisposed ||
+            (controller.diskTextRevision != diskTextRevision)) {
+          return;
+        }
+
+        try {
+          final (String canvasText, TH2TextLineMap lineMap) = controller
+              .serializeForTextMode();
+
+          if (canvasText == text) {
+            controller.setDiskLineMap(lineMap);
+          }
+        } on TH2UnsupportedLineEndingException {
+          /// The lines of such a file have no elements.
+        }
+      },
+    );
   }
 
   /// Writes [bytes], the drawing as it is now. `null` leaves the file as it
@@ -190,6 +225,9 @@ class MPUnderockDrawingWriter {
     Uint8List? bytes, {
     required TH2TextLineMap? lineMap,
   }) {
+    _lineMapWaits[controller]?.call();
+    _lineMapWaits[controller] = null;
+
     final String filename = controller.th2File.filename;
     final _MPWrittenDrawing? written = _writtenOf(controller);
     final Uint8List? original = (written != null)

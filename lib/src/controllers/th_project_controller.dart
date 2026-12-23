@@ -3399,7 +3399,12 @@ abstract class THProjectControllerBase with Store {
   /// Reads the project again after its files changed on disk. The unsaved
   /// edits of [canonicalPaths] and their undo steps are dropped: their text is
   /// the one on disk. The other files keep their edits, and every tab stays
-  /// open: a text tab of one of [canonicalPaths] must then revert.
+  /// open.
+  ///
+  /// The project has the texts on disk before the first wait of this call: the
+  /// text tab of one of [canonicalPaths] must take its own then, with
+  /// `THTextEditorController.takeTextOnDisk`. What is typed from then on
+  /// changes that text, and is kept.
   Future<void> rereadFiles(Set<String> canonicalPaths) async {
     final int epoch = _projectEpoch;
     final String rootPath = rootConfigPath;
@@ -3409,19 +3414,49 @@ abstract class THProjectControllerBase with Store {
     }
 
     _cancelAllReparseTimers();
-    _dropEdits(canonicalPaths);
+    dropEdits(canonicalPaths);
+    canonicalPaths.forEach(_takeTextOnDisk);
 
     /// A parse that started before would put its old text in the tree.
     await Future.wait(_inFlightReparse.values.toList());
 
     if (_isCurrent(epoch, rootPath)) {
-      _dropEdits(canonicalPaths);
+      /// It may have put it in the caches too. A file that is changed since
+      /// has its last text there.
+      canonicalPaths
+          .where((String path) => !_pendingContent.containsKey(path))
+          .forEach(_takeTextOnDisk);
       await _reparsePreservingEdits(epoch, rootPath);
     }
   }
 
+  /// Makes the text on disk of the file [path] its saved text, if the project
+  /// has a text for it. The file must have no unsaved edit.
+  void _takeTextOnDisk(String path) {
+    if (!fileContentsCache.containsKey(path) ||
+        !fileSystem.fileExistsSync(path)) {
+      return;
+    }
+
+    try {
+      final String text = _operations.readFileContent(path).content;
+
+      fileContentsCache[path] = text;
+      _savedContent[path] = text;
+      _parsedRevision[path] = _currentRevision[path] ?? 0;
+    } catch (error, stackTrace) {
+      mpLocator.mpLog.e(
+        '[THProjectController] failed to read $path again',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// Drops the unsaved edits of [canonicalPaths] and their undo steps. Their
+  /// text in the project stays as it is until the project is read again.
   @action
-  void _dropEdits(Set<String> canonicalPaths) {
+  void dropEdits(Set<String> canonicalPaths) {
     for (final String path in canonicalPaths) {
       dirtyFilePaths.remove(path);
 

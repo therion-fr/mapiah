@@ -61,6 +61,10 @@ abstract interface class MPUnderockBrowser {
   /// Whether the page has the focus of the keyboard.
   bool get hasFocus;
 
+  /// Whether a text field of the page has it: without one, what the person
+  /// types goes to no text.
+  bool get isTextFocused;
+
   /// Gives the page the focus of the keyboard.
   void takeFocus();
 
