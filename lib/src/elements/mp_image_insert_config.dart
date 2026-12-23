@@ -1138,6 +1138,7 @@ class MPSVGImageInsertConfig extends MPImageInsertConfig
           th2FileEditController: th2FileEditController,
           imageFilename: filename,
           intrinsicSizeInfo: intrinsicSizeInfo,
+          fileSystem: th2FileEditController.fileSystem,
         ).then((svg.PictureInfo pictureInfo) {
           _decodedSVGPictureInfo = pictureInfo;
           clearBoundingBox();
@@ -1370,6 +1371,7 @@ class MPRasterImageInsertConfig extends MPImageInsertConfig
         MPElementEditAux.getRasterImageFrameInfo(
           th2FileEditController,
           filename,
+          fileSystem: th2FileEditController.fileSystem,
         ).then((ui.Image img) {
           _decodedRasterImage = img;
           clearBoundingBox();

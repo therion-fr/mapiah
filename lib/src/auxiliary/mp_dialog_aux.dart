@@ -2,7 +2,6 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
@@ -1380,7 +1379,7 @@ class MPDialogAux {
       );
 
       /// Decision 23: a file that doesn't exist isn't opened.
-      if (!File(canonicalPath).existsSync()) {
+      if (!mpLocator.mpFileSystem.fileExistsSync(canonicalPath)) {
         missingPaths.add(canonicalPath);
 
         continue;
@@ -2470,7 +2469,7 @@ class MPDialogAux {
         ? environment['USERPROFILE']
         : environment['HOME'];
 
-    return ((home != null) && home.isNotEmpty) ? home : Directory.current.path;
+    return ((home != null) && home.isNotEmpty) ? home : p.current;
   }
 
   static Future<void> runTherion(

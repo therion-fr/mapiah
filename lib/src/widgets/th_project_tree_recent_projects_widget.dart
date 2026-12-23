@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mapiah/main.dart';
@@ -68,7 +67,7 @@ class _RecentProjectEntry {
         _RecentProjectEntry(
           index: i,
           path: paths[i],
-          exists: File(paths[i]).existsSync(),
+          exists: mpLocator.mpFileSystem.fileExistsSync(paths[i]),
           isOpen: paths[i] == openProjectPath,
         ),
     ];

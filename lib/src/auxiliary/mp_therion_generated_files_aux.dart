@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
-import 'dart:io';
+import 'dart:io' show FileSystemException;
 
+import 'package:mapiah/src/auxiliary/mp_file_system.dart';
+import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/auxiliary/mp_platform.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/elements/th_config/th_config_element.dart';
@@ -224,23 +226,24 @@ class MPTherionGeneratedFilesAux {
 
   /// The [candidates] that are regular files modified after [since]: the
   /// ones the run that started at [since] wrote. Missing files and folders
-  /// (the shapefile exports write one) are left out.
+  /// (the shapefile exports write one) are left out. [fileSystem] defaults
+  /// to `MPLocator().mpFileSystem`.
   static Future<List<String>> generatedFiles({
     required List<String> candidates,
     required DateTime since,
+    MPFileSystem? fileSystem,
   }) async {
+    final MPFileSystem usedFileSystem = fileSystem ?? MPLocator().mpFileSystem;
     final List<String> files = <String>[];
 
     for (final String candidate in candidates) {
-      final FileSystemEntityType type = await FileSystemEntity.type(candidate);
+      final MPFileStat stat = await usedFileSystem.stat(candidate);
 
-      if (type != FileSystemEntityType.file) {
+      if (stat.type != MPFileSystemEntityType.file) {
         continue;
       }
 
-      final DateTime lastModified = await File(candidate).lastModified();
-
-      if (lastModified.isAfter(since)) {
+      if (stat.modified.isAfter(since)) {
         files.add(candidate);
       }
     }
@@ -250,29 +253,42 @@ class MPTherionGeneratedFilesAux {
 
   /// The files the run of the configuration file at [thConfigFilePath] that
   /// started at [since] wrote, log files left out. Configuration files are
-  /// read from disk, decoded as a project load decodes them.
+  /// read from [fileSystem], which defaults to `MPLocator().mpFileSystem`,
+  /// decoded as a project load decodes them.
   static Future<List<String>> detect({
     required String thConfigFilePath,
     required DateTime since,
+    MPFileSystem? fileSystem,
   }) {
     return generatedFiles(
       candidates: candidatePaths(
         thConfigFilePath: thConfigFilePath,
-        readContent: readConfigContentFromDisk,
+        readContent: (String absolutePath) =>
+            readConfigContentFromDisk(absolutePath, fileSystem: fileSystem),
       ),
       since: since,
+      fileSystem: fileSystem,
     );
   }
 
-  /// Reads the configuration file at [absolutePath] from disk, or gives
-  /// `null` when it doesn't exist or can't be read.
-  static String? readConfigContentFromDisk(String absolutePath) {
+  /// Reads the configuration file at [absolutePath] from [fileSystem], which
+  /// defaults to `MPLocator().mpFileSystem`, or gives `null` when it doesn't
+  /// exist or can't be read.
+  static String? readConfigContentFromDisk(
+    String absolutePath, {
+    MPFileSystem? fileSystem,
+  }) {
+    final MPFileSystem usedFileSystem = fileSystem ?? MPLocator().mpFileSystem;
+
     try {
-      if (!File(absolutePath).existsSync()) {
+      if (!usedFileSystem.fileExistsSync(absolutePath)) {
         return null;
       }
 
-      return THProjectParser.readFileContent(absolutePath).content;
+      return THProjectParser.readFileContent(
+        absolutePath,
+        fileSystem: usedFileSystem,
+      ).content;
     } on FileSystemException {
       return null;
     }

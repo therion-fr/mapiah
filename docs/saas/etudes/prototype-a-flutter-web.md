@@ -56,6 +56,41 @@ limites entières de `mp_int_limits_native.dart` sur le bureau, et celles de
 `build-web` de la CI du fork vérifie la compilation à chaque PR. L'exécution ne change pas : la
 page reste blanche tant que le ticket #12 n'est pas fait.
 
+### Depuis le ticket #13
+
+Relevé du 22 décembre 2026, sur la branche du ticket #13. Les analyseurs, les contrôleurs et les
+fonctions de projet lisent et écrivent par `MPFileSystem`. Le champ `MPLocator.mpFileSystem` porte le
+système employé : le disque sur le bureau, un système vide en mémoire dans un navigateur.
+
+| Fichiers de `lib/` | Avant #13 | Après #13 |
+|---|---|---|
+| importent `dart:io` | 38 | 29 |
+| dont : seulement les classes d'exception, qui marchent dans un navigateur | 1 | 8 |
+| dont : le reste de `dart:io` | 37 | 21 |
+| importent `dart:isolate` | 2 | 2 |
+
+Les 21 fichiers qui gardent `dart:io` se rangent ainsi :
+
+| Usage | Fichiers |
+|---|---|
+| Implémentations propres au bureau | `mp_local_file_system.dart`, `mp_platform_native.dart`, `mp_url_launcher_io.dart` |
+| Therion et `Process` | `mp_therion_runner.dart`, `mp_macos_therion_runner.dart`, `mp_windows_therion_runner.dart`, `mp_therion_run_dialog_widget.dart`, `mp_general_controller.dart`, `mp_new_instance_aux.dart` |
+| Sauvegarde de secours | `mp_autosave_controller.dart`, `mp_autosave_recovery.dart`, `mp_autosave_store.dart` |
+| Réglages et dossiers de l'application | `mp_settings_migration_aux.dart`, `mp_directory_aux.dart` |
+| Lien IDE | `mp_ide_bridge_connection.dart`, `mp_ide_bridge_controller.dart`, `mp_ide_bridge_endpoint.dart` |
+| Télémétrie | `mp_telemetry_controller.dart` |
+| Démarrage, polices et version de développement | `main.dart`, `mp_font_aux.dart`, `mp_development_build_info.dart` |
+
+Le ticket #14 traite Therion, les isolates et ce que le web n'offre pas. Dans
+`mp_general_controller.dart` et `mp_directory_aux.dart`, la lecture des projets passe déjà par
+`MPFileSystem`.
+
+Une image de fond matricielle (`.png`, `.jpg`) se lit encore en synchrone, dans
+`mp_element_edit_aux.dart`. Une lecture asynchrone bloque le test `t4150`. Une lecture du disque lancée
+dans l'horloge simulée d'un test de widget ne se termine pas. Le ticket #34 doit donc charger ces
+images en mémoire avant leur affichage, ou changer cette lecture. Une image `.svg` ou `.xvi` se lit en
+asynchrone.
+
 ## Ce que ces mesures disent
 
 - Le compilateur n'est pas l'obstacle. L'obstacle est l'exécution : chaque accès au système
@@ -79,8 +114,8 @@ par fichier. Les usages les plus denses sont dans `mp_autosave_store.dart`,
 ## Ce qui reste à faire pour clore le prototype A
 
 - Franchir le démarrage : remplacer les 40 usages de `Platform.` par une interface d'essai.
-- Fournir un système de fichiers d'essai en mémoire, chargé avec `sous-dine`.
-- Ouvrir un `thconfig`, afficher l'arbre, ouvrir un `.th2` en lecture.
+- Fournir le système de fichiers distant (#34), à la place du système vide en mémoire.
+- Ouvrir un `thconfig` de `sous-dine`, afficher l'arbre, ouvrir un `.th2` en lecture (#35).
 - Mesurer : temps de premier chargement, mémoire, fluidité sur le plus gros `.th2` de
   `sous-dine`.
 - Vérifier le rendu : polices, symboles Therion, images de fond `.jpg` et `.pnm`.

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
-import 'dart:io';
 
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_autosave_recovery_aux.dart';
@@ -15,6 +14,7 @@ import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/widgets/mp_telemetry_consent_dialog.dart';
 import 'package:mapiah/src/widgets/mp_workspace_window_widget.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 /// The main window's page: the startup work (crash recovery, the files and
 /// project from the command line, the telemetry consent and the update
@@ -102,7 +102,7 @@ class _TH2FileTabsPageState extends State<TH2FileTabsPage> {
         mpLocator.mpLog.i(
           '$mpTherionStartupDebugPrefix opening TH2 files from startup '
           'arguments: ${widget.th2FilePaths.join(' | ')} '
-          'currentDirectory=${Directory.current.path}',
+          'currentDirectory=${p.current}',
         );
       }
 
@@ -134,7 +134,7 @@ class _TH2FileTabsPageState extends State<TH2FileTabsPage> {
         mpLocator.mpLog.i(
           '$mpTherionStartupDebugPrefix startup launch mode=--thconfig '
           'path=${widget.thConfigFilePath} '
-          'currentDirectory=${Directory.current.path}',
+          'currentDirectory=${p.current}',
         );
       }
 
@@ -183,7 +183,7 @@ class _TH2FileTabsPageState extends State<TH2FileTabsPage> {
         mpLocator.mpLog.i(
           '$mpTherionStartupDebugPrefix startup launch mode=positional-th2 '
           'path=$th2Path '
-          'currentDirectory=${Directory.current.path}',
+          'currentDirectory=${p.current}',
         );
       }
       await _openTH2FileFromPath(th2Path);
@@ -207,7 +207,7 @@ class _TH2FileTabsPageState extends State<TH2FileTabsPage> {
         '$mpTherionStartupDebugPrefix '
         'startup launch mode=positional-thconfig '
         'path=$projectPath '
-        'currentDirectory=${Directory.current.path}',
+        'currentDirectory=${p.current}',
       );
     }
 

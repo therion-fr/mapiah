@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
-import 'dart:io';
+import 'dart:io' show FileSystemException;
 
+import 'package:mapiah/src/auxiliary/mp_file_system.dart';
+import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:path/path.dart' as p;
 
@@ -31,6 +33,9 @@ class MPNewProjectException implements Exception {
 
 /// Creates the starter files of a new Therion project in a chosen folder,
 /// named after it, when it has no entries with the starter files' names. See `docs/plans/2026-12-07-new-project.md`.
+///
+/// Each method that looks at or writes files takes a file system, which
+/// defaults to `MPLocator().mpFileSystem`.
 class MPNewProjectAux {
   /// The name as it is used: without surrounding spaces.
   static String normalizeName(String name) => name.trim();
@@ -99,43 +104,59 @@ class MPNewProjectAux {
 
   /// What is at [folder]. Entries in it don't matter unless they have a
   /// starter file's name ([clashingNames]).
-  static MPNewProjectFolderState folderState(String folder) {
-    if (FileSystemEntity.typeSync(folder) != FileSystemEntityType.directory) {
+  static MPNewProjectFolderState folderState(
+    String folder, {
+    MPFileSystem? fileSystem,
+  }) {
+    final MPFileSystem usedFileSystem = fileSystem ?? MPLocator().mpFileSystem;
+
+    if (!usedFileSystem.directoryExistsSync(folder)) {
       return MPNewProjectFolderState.missing;
     }
 
-    return clashingNames(folder).isEmpty
+    return clashingNames(folder, fileSystem: usedFileSystem).isEmpty
         ? MPNewProjectFolderState.usable
         : MPNewProjectFolderState.clashes;
   }
 
   /// The starter files' names (configuration, data) that already
   /// exist in [folder], as files, folders or links.
-  static List<String> clashingNames(String folder) {
+  static List<String> clashingNames(String folder, {MPFileSystem? fileSystem}) {
+    final MPFileSystem usedFileSystem = fileSystem ?? MPLocator().mpFileSystem;
+
     return plannedPaths(folder)
         .where(
           (String path) =>
-              FileSystemEntity.typeSync(path, followLinks: false) !=
-              FileSystemEntityType.notFound,
+              usedFileSystem.typeSync(path, followLinks: false) !=
+              MPFileSystemEntityType.notFound,
         )
         .map((String path) => p.basename(path))
         .toList();
   }
 
   /// Whether [parent] already has an entry called [name], trimmed.
-  static bool nameTaken(String parent, String name) {
-    return FileSystemEntity.typeSync(
+  static bool nameTaken(
+    String parent,
+    String name, {
+    MPFileSystem? fileSystem,
+  }) {
+    return (fileSystem ?? MPLocator().mpFileSystem).typeSync(
           p.join(parent, normalizeName(name)),
           followLinks: false,
         ) !=
-        FileSystemEntityType.notFound;
+        MPFileSystemEntityType.notFound;
   }
 
   /// Creates the folder [name], trimmed, inside [parent] and returns its
   /// path. The name must be a valid project name, since the folder's name
   /// is the project's. Throws an [MPNewProjectException] when the name is
   /// invalid or already taken, or the folder can't be created.
-  static String createFolder(String parent, String name) {
+  static String createFolder(
+    String parent,
+    String name, {
+    MPFileSystem? fileSystem,
+  }) {
+    final MPFileSystem usedFileSystem = fileSystem ?? MPLocator().mpFileSystem;
     final String normalized = normalizeName(name);
     final String folder = p.join(parent, normalized);
 
@@ -143,13 +164,13 @@ class MPNewProjectAux {
       throw MPNewProjectException(folder, 'invalid folder name');
     }
 
-    if (nameTaken(parent, normalized)) {
+    if (nameTaken(parent, normalized, fileSystem: usedFileSystem)) {
       throw MPNewProjectException(folder, 'the name is already taken');
     }
 
     try {
       /// Not recursive: [parent] must exist.
-      Directory(folder).createSync();
+      usedFileSystem.createDirectorySync(folder);
     } on FileSystemException catch (error) {
       throw MPNewProjectException(folder, _describe(error));
     }
@@ -169,8 +190,10 @@ class MPNewProjectAux {
   /// is created.
   static Future<String> createProject(
     String folder, {
+    MPFileSystem? fileSystem,
     void Function(String path)? beforeWriteForTesting,
   }) async {
+    final MPFileSystem usedFileSystem = fileSystem ?? MPLocator().mpFileSystem;
     final String name = projectName(folder);
     final List<String> paths = plannedPaths(folder);
 
@@ -182,11 +205,11 @@ class MPNewProjectAux {
       thconfigContent(name),
       thContent(name),
     ];
-    final List<File> written = <File>[];
+    final List<String> written = <String>[];
     String currentPath = folder;
 
     try {
-      switch (folderState(folder)) {
+      switch (folderState(folder, fileSystem: usedFileSystem)) {
         case MPNewProjectFolderState.missing:
           throw MPNewProjectException(folder, 'the folder doesn\'t exist');
         case MPNewProjectFolderState.usable:
@@ -194,7 +217,8 @@ class MPNewProjectAux {
         case MPNewProjectFolderState.clashes:
           throw MPNewProjectException(
             folder,
-            'the folder already has ${clashingNames(folder).join(', ')}',
+            'the folder already has '
+            '${clashingNames(folder, fileSystem: usedFileSystem).join(', ')}',
           );
       }
 
@@ -202,19 +226,21 @@ class MPNewProjectAux {
         currentPath = paths[index];
         beforeWriteForTesting?.call(currentPath);
 
-        final File file = File(currentPath);
-
         /// Exclusive: a file that appeared meanwhile makes this fail
         /// instead of being overwritten.
-        file.createSync(exclusive: true);
-        written.add(file);
-        file.writeAsStringSync(contents[index], flush: true);
+        usedFileSystem.createFileSync(currentPath);
+        written.add(currentPath);
+        usedFileSystem.writeAsStringSync(
+          currentPath,
+          contents[index],
+          flush: true,
+        );
       }
     } on MPNewProjectException {
-      _removeWritten(written);
+      _removeWritten(written, usedFileSystem);
       rethrow;
     } on FileSystemException catch (error) {
-      _removeWritten(written);
+      _removeWritten(written, usedFileSystem);
 
       throw MPNewProjectException(currentPath, _describe(error));
     }
@@ -230,13 +256,13 @@ class MPNewProjectAux {
         : error.message;
   }
 
-  /// Removes [files]. Errors are ignored: the original failure is the one
-  /// reported.
-  static void _removeWritten(List<File> files) {
-    for (final File file in files) {
+  /// Removes the files at [paths]. Errors are ignored: the original failure
+  /// is the one reported.
+  static void _removeWritten(List<String> paths, MPFileSystem fileSystem) {
+    for (final String path in paths) {
       try {
-        if (file.existsSync()) {
-          file.deleteSync();
+        if (fileSystem.fileExistsSync(path)) {
+          fileSystem.deleteFileSync(path);
         }
       } on FileSystemException {
         // Keep removing the others.

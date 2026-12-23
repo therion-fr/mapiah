@@ -69,13 +69,20 @@ Le ticket chapeau est CDS74/underock#1. Il liste les mêmes tickets, avec leur �
 | 4 | #13 | Interface de système de fichiers | #12 |
 | 4 | #14 | Exécuteur Therion remplaçable, variante sans isolate, réglages par compte | #13 |
 | 4 | #15 | Protocole entre la coque d'Underock et Mapiah web | #12 |
-| 4 | CDS74/underock#10 | Embarquer Mapiah web dans la coque | CDS74/underock#5, #13, #14, #15 |
+| 4 | CDS74/underock#47 | API de fichiers d'un brouillon : liste, octets exacts, création, suppression, déplacement | CDS74/underock#13 |
+| 4 | #34 | Système de fichiers distant d'Underock | #13, CDS74/underock#47 |
+| 4 | #35 | Ouvrir `sous-dine` dans Mapiah web, et mesurer | #14, #34 |
+| 4 | CDS74/underock#10 | Embarquer Mapiah web dans la coque | CDS74/underock#5, #14, #15, #34, #35 |
 | 5 | #17 | Opérations partagées sur un .th2 et annulation par personne | #16, #13 |
 | 5 | CDS74/underock#11 | Édition simultanée du texte | CDS74/underock#10, #16 |
 | 5 | CDS74/underock#12 | Édition simultanée du dessin et annulation par personne | CDS74/underock#11, #17 |
 | 6 | CDS74/underock#13 | Créer une topo depuis un objet ngkarst | CDS74/underock#5, CDS74/ngkarst#757 |
 | 6 | CDS74/underock#16 | Accessibilité vérifiée, parcours guidé, guide en français | CDS74/underock#10 |
 | 6 | CDS74/underock#17 | Étude : compilation Therion en WebAssembly | CDS74/underock#7 |
+
+Le 22 décembre 2026, le ticket #13 a été coupé en quatre. Il garde l'interface et ses appelants dans
+Mapiah. CDS74/underock#47 fournit l'API de fichiers du serveur. #34 écrit le système de fichiers
+distant qui l'emploie. #35 ouvre un projet réel dans un navigateur et mesure.
 
 Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il reste à créer.
 

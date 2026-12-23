@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
-import 'dart:io';
+import 'dart:io' show FileSystemException;
 import 'dart:isolate';
 
+import 'package:mapiah/src/auxiliary/mp_file_system.dart';
+import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/auxiliary/mp_new_project_file_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_platform.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
@@ -34,22 +36,36 @@ class THProjectUnincludedScanResult {
 /// The `.th` and `.th2` files in the project folder that the project doesn't
 /// read. See `docs/plans/2026-12-13-unincluded-project-files.md`.
 class THProjectUnincludedFilesAux {
-  /// Scans [rootFolder] off the UI thread; see [scanSync].
+  /// Scans [rootFolder] off the UI thread; see [scanSync]. The default file
+  /// system is read before the isolate starts: the isolate has its own copy
+  /// of [MPLocator], with the default one.
   static Future<THProjectUnincludedScanResult> scan(
     String rootFolder, {
     int maxEntries = mpProjectUnincludedScanMaxEntries,
+    MPFileSystem? fileSystem,
   }) {
-    return Isolate.run(() => scanSync(rootFolder, maxEntries: maxEntries));
+    final MPFileSystem usedFileSystem = fileSystem ?? MPLocator().mpFileSystem;
+
+    return Isolate.run(
+      () => scanSync(
+        rootFolder,
+        maxEntries: maxEntries,
+        fileSystem: usedFileSystem,
+      ),
+    );
   }
 
   /// Every `.th` and `.th2` file (extension in any case) under [rootFolder],
   /// at any depth. Folders whose name starts with `.` and links to folders
   /// are not entered; unreadable folders are skipped. Stops after
-  /// [maxEntries] folder entries (decisions 1 and 3).
+  /// [maxEntries] folder entries (decisions 1 and 3). [fileSystem] defaults
+  /// to `MPLocator().mpFileSystem`.
   static THProjectUnincludedScanResult scanSync(
     String rootFolder, {
     int maxEntries = mpProjectUnincludedScanMaxEntries,
+    MPFileSystem? fileSystem,
   }) {
+    final MPFileSystem usedFileSystem = fileSystem ?? MPLocator().mpFileSystem;
     final List<String> found = <String>[];
     final List<String> pending = <String>[
       THProjectPathResolver.canonicalize(p.absolute(rootFolder)),
@@ -58,15 +74,15 @@ class THProjectUnincludedFilesAux {
 
     while (pending.isNotEmpty) {
       final String folder = pending.removeLast();
-      final List<FileSystemEntity> entries;
+      final List<MPFileSystemEntry> entries;
 
       try {
-        entries = Directory(folder).listSync(followLinks: false);
+        entries = usedFileSystem.listDirectorySync(folder, followLinks: false);
       } on FileSystemException {
         continue;
       }
 
-      for (final FileSystemEntity entry in entries) {
+      for (final MPFileSystemEntry entry in entries) {
         visited++;
 
         if (visited > maxEntries) {
@@ -77,15 +93,16 @@ class THProjectUnincludedFilesAux {
 
         final String path = THProjectPathResolver.canonicalize(entry.path);
 
-        if (entry is Directory) {
+        if (entry.type == MPFileSystemEntityType.directory) {
           if (!p.basename(path).startsWith('.')) {
             pending.add(path);
           }
         } else if (isTherionFile(path) &&
-            ((entry is File) ||
-                ((entry is Link) &&
-                    (FileSystemEntity.typeSync(path) ==
-                        FileSystemEntityType.file)))) {
+            ((entry.type == MPFileSystemEntityType.file) ||
+                /// A link, not followed by the listing.
+                ((entry.type == MPFileSystemEntityType.other) &&
+                    (usedFileSystem.typeSync(path) ==
+                        MPFileSystemEntityType.file)))) {
           found.add(path);
         }
       }

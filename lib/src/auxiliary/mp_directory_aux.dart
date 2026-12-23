@@ -3,6 +3,8 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:mapiah/src/auxiliary/mp_file_system.dart';
+import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/auxiliary/mp_log.dart';
 import 'package:mapiah/src/auxiliary/mp_platform.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
@@ -157,9 +159,12 @@ class MPDirectoryAux {
   /// unreachable network share doesn't freeze the UI. If it takes longer
   /// than [timeout], the result is null: the check itself may keep running
   /// in the background, but nothing waits for it.
+  ///
+  /// [fileSystem] defaults to `MPLocator().mpFileSystem`.
   static Future<String?> pickerInitialDirectory(
     String? candidate, {
     Duration timeout = mpPickerInitialDirectoryCheckTimeout,
+    MPFileSystem? fileSystem,
   }) async {
     if ((candidate == null) || candidate.trim().isEmpty) {
       return null;
@@ -168,8 +173,8 @@ class MPDirectoryAux {
     final String normalized = p.normalize(p.absolute(candidate.trim()));
 
     try {
-      final bool exists = await Directory(normalized)
-          .exists()
+      final bool exists = await (fileSystem ?? MPLocator().mpFileSystem)
+          .directoryExists(normalized)
           .timeout(timeout, onTimeout: () => false);
 
       return exists ? normalized : null;

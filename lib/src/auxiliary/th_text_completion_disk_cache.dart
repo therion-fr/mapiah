@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
-import 'dart:io';
+import 'dart:io' show FileSystemException;
 
+import 'package:mapiah/src/auxiliary/mp_file_system.dart';
+import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/auxiliary/th_text_completion_types.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/th_project_new_file_aux.dart';
@@ -42,27 +44,37 @@ class THTextCompletionDiskCache<T> {
 
   /// The entries of folders, by their absolute paths, at most
   /// [maximumEntries] of each; none for a folder that can't be read.
+  /// [fileSystem] defaults to `MPLocator().mpFileSystem`, at each read.
   static THTextCompletionDiskCache<List<THTextCompletionPathEntry>> folders({
     void Function(String folder)? onLoaded,
     DateTime Function()? now,
     int maximumEntries = mpTextCompletionFolderMaximumEntries,
+    MPFileSystem? fileSystem,
   }) {
     return THTextCompletionDiskCache<List<THTextCompletionPathEntry>>(
-      load: (String folder) => _listFolder(folder, maximumEntries),
+      load: (String folder) => _listFolder(
+        folder,
+        maximumEntries,
+        fileSystem ?? MPLocator().mpFileSystem,
+      ),
       onLoaded: onLoaded,
       now: now,
     );
   }
 
   /// The scrap IDs of `.th2` files, by their absolute paths; none for a
-  /// file that can't be read.
+  /// file that can't be read. [fileSystem] defaults to
+  /// `MPLocator().mpFileSystem`, at each read.
   static THTextCompletionDiskCache<List<String>> th2ScrapIds({
     void Function(String path)? onLoaded,
     DateTime Function()? now,
+    MPFileSystem? fileSystem,
   }) {
     return THTextCompletionDiskCache<List<String>>(
-      load: (String path) async =>
-          (await THProjectNewFileAux.scrapIDsInAsync(path)).toList(),
+      load: (String path) async => (await THProjectNewFileAux.scrapIDsInAsync(
+        path,
+        fileSystem: fileSystem,
+      )).toList(),
       onLoaded: onLoaded,
       now: now,
     );
@@ -108,27 +120,21 @@ class THTextCompletionDiskCache<T> {
   static Future<List<THTextCompletionPathEntry>> _listFolder(
     String folder,
     int maximumEntries,
+    MPFileSystem fileSystem,
   ) async {
-    final List<THTextCompletionPathEntry> entries =
-        <THTextCompletionPathEntry>[];
-
     try {
-      await for (final FileSystemEntity entity in Directory(folder).list()) {
-        entries.add(
+      return <THTextCompletionPathEntry>[
+        for (final MPFileSystemEntry entry in (await fileSystem.listDirectory(
+          folder,
+        )).take(maximumEntries))
           THTextCompletionPathEntry(
-            name: p.basename(entity.path),
-            isFolder: entity is Directory,
+            name: p.basename(entry.path),
+            isFolder: entry.type == MPFileSystemEntityType.directory,
           ),
-        );
-
-        if (entries.length >= maximumEntries) {
-          break;
-        }
-      }
+      ];
     } on FileSystemException {
       // A folder that can't be read has nothing to offer.
+      return <THTextCompletionPathEntry>[];
     }
-
-    return entries;
   }
 }

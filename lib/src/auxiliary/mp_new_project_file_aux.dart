@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
-import 'dart:io';
+import 'dart:io' show FileSystemException;
 
 import 'package:mapiah/src/auxiliary/mp_directory_aux.dart';
+import 'package:mapiah/src/auxiliary/mp_file_system.dart';
+import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/auxiliary/mp_new_project_aux.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/elements/th_config/th_config_element.dart';
@@ -278,12 +280,15 @@ class MPNewProjectFileAux {
 
   /// Why a new file can't be created at [path]: something already exists
   /// there, or the including file already reads that path
-  /// ([includedCanonicalPaths]). Null when it can.
+  /// ([includedCanonicalPaths]). Null when it can. [fileSystem] defaults to
+  /// `MPLocator().mpFileSystem`.
   static MPNewProjectFileProblem? fileProblem(
     String path,
-    Set<String> includedCanonicalPaths,
-  ) {
-    if (FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound) {
+    Set<String> includedCanonicalPaths, {
+    MPFileSystem? fileSystem,
+  }) {
+    if ((fileSystem ?? MPLocator().mpFileSystem).typeSync(path) !=
+        MPFileSystemEntityType.notFound) {
       return MPNewProjectFileProblem.fileExists;
     }
 
@@ -297,7 +302,8 @@ class MPNewProjectFileAux {
   /// Writes [content] to a new file at [path]. Never overwrites: a file
   /// already there makes it fail. With [createFolders], missing folders on
   /// the way are created. On failure, what this call created is removed and
-  /// an [MPNewProjectException] is thrown.
+  /// an [MPNewProjectException] is thrown. [fileSystem] defaults to
+  /// `MPLocator().mpFileSystem`.
   ///
   /// [beforeWriteForTesting] is called with [path] just before the file is
   /// created.
@@ -305,24 +311,26 @@ class MPNewProjectFileAux {
     String path,
     String content, {
     bool createFolders = false,
+    MPFileSystem? fileSystem,
     void Function(String path)? beforeWriteForTesting,
   }) async {
-    final List<Directory> createdFolders = <Directory>[];
-    final File file = File(path);
+    final MPFileSystem usedFileSystem = fileSystem ?? MPLocator().mpFileSystem;
+    final List<String> createdFolders = <String>[];
     bool createdFile = false;
 
     try {
       if (createFolders) {
-        Directory folder = Directory(p.dirname(path));
-        final List<Directory> missing = <Directory>[];
+        String folder = p.dirname(path);
+        final List<String> missing = <String>[];
 
-        while (!folder.existsSync() && (folder.path != folder.parent.path)) {
+        while (!usedFileSystem.directoryExistsSync(folder) &&
+            (folder != p.dirname(folder))) {
           missing.add(folder);
-          folder = folder.parent;
+          folder = p.dirname(folder);
         }
 
-        for (final Directory directory in missing.reversed) {
-          directory.createSync();
+        for (final String directory in missing.reversed) {
+          usedFileSystem.createDirectorySync(directory);
           createdFolders.add(directory);
         }
       }
@@ -331,16 +339,16 @@ class MPNewProjectFileAux {
 
       /// Exclusive: a file that appeared meanwhile makes this fail instead
       /// of being overwritten.
-      file.createSync(exclusive: true);
+      usedFileSystem.createFileSync(path);
       createdFile = true;
-      file.writeAsStringSync(content, flush: true);
+      usedFileSystem.writeAsStringSync(path, content, flush: true);
     } on FileSystemException catch (error) {
       if (createdFile) {
-        _tryDelete(file);
+        _tryDelete(() => usedFileSystem.deleteFileSync(path));
       }
 
-      for (final Directory directory in createdFolders.reversed) {
-        _tryDelete(directory);
+      for (final String directory in createdFolders.reversed) {
+        _tryDelete(() => usedFileSystem.deleteDirectorySync(directory));
       }
 
       final String? osMessage = error.osError?.message;
@@ -354,9 +362,9 @@ class MPNewProjectFileAux {
     }
   }
 
-  static void _tryDelete(FileSystemEntity entity) {
+  static void _tryDelete(void Function() delete) {
     try {
-      entity.deleteSync();
+      delete();
     } on FileSystemException {
       // The original failure is the one reported.
     }

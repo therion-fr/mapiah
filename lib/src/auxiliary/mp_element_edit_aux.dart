@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
-import 'dart:io' show File;
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:mapiah/src/auxiliary/mp_directory_aux.dart';
+import 'package:mapiah/src/auxiliary/mp_file_system.dart';
+import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/auxiliary/mp_numeric_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_simplify_straight_to_bezier.dart';
 import 'package:mapiah/src/auxiliary/mp_straight_line_simplification_aux.dart';
@@ -246,19 +247,25 @@ class MPElementEditAux {
     return newControlPoint;
   }
 
+  /// The first frame of the image [imageFilename] of the drawing, read from
+  /// [fileSystem], which defaults to `MPLocator().mpFileSystem`; the "not
+  /// found" picture when there is no such file.
   static Future<ui.Image> getRasterImageFrameInfo(
     TH2FileEditController th2FileEditController,
-    String imageFilename,
-  ) {
+    String imageFilename, {
+    MPFileSystem? fileSystem,
+  }) {
     final String resolvedPath = MPDirectoryAux.getResolvedPath(
       th2FileEditController.th2File.filename,
       imageFilename,
     );
 
-    final File file = File(resolvedPath);
+    final MPFileSystem usedFileSystem = fileSystem ?? MPLocator().mpFileSystem;
 
-    if (file.existsSync()) {
-      final Uint8List bytes = file.readAsBytesSync();
+    if (usedFileSystem.fileExistsSync(resolvedPath)) {
+      /// Read at once: a read of the disk started in a widget test's fake
+      /// clock never ends.
+      final Uint8List bytes = usedFileSystem.readAsBytesSync(resolvedPath);
 
       return ui
           .instantiateImageCodec(bytes)

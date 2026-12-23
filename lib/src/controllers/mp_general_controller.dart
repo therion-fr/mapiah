@@ -394,7 +394,7 @@ abstract class MPGeneralControllerBase with Store {
     getTH2FileEditController(filename: normalizedFilename);
     addFileTab(normalizedFilename);
 
-    if (File(normalizedFilename).existsSync()) {
+    if (MPLocator().mpFileSystem.fileExistsSync(normalizedFilename)) {
       MPLocator().mpRecentProjectsController.recordOpened(normalizedFilename);
     }
   }
