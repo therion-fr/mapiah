@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2023- Mapiah Ltda
+# Gives a published web build of Mapiah a version tag. The registry keeps only the last builds of
+# `saas`, but every version tag: Underock names its build by such a tag.
+name: web-tag
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit of saas whose image is published (40 characters)"
+        required: true
+      tag:
+        description: "New tag, such as v1.7.0-web.1"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: archive.cds74.org
+  IMAGE: archive.cds74.org/cds74/mapiah-web
+
+# One run at a time: two runs could give the same tag.
+concurrency:
+  group: web-tag
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Tag the image
+        env:
+          COMMIT: ${{ inputs.commit }}
+          TAG: ${{ inputs.tag }}
+          REGISTRY_USER: ${{ secrets.REGISTRY_USER }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "error: not a full commit" >&2; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-web\.[0-9]+$ ]] || { echo "error: not a tag such as v1.7.0-web.1" >&2; exit 1; }
+          printf '%s' "$REGISTRY_TOKEN" | docker login "$REGISTRY" -u "$REGISTRY_USER" --password-stdin
+          # A tag never moves: Underock may already name it. Only "not found" says that it is free.
+          if answer="$(docker buildx imagetools inspect "$IMAGE:$TAG" 2>&1)"; then
+            echo "error: $TAG already exists" >&2
+            exit 1
+          elif [[ "$answer" != *"not found"* ]]; then
+            echo "error: cannot tell whether $TAG exists: $answer" >&2
+            exit 1
+          fi
+          docker buildx imagetools create --tag "$IMAGE:$TAG" "$IMAGE:$COMMIT"
+          docker buildx imagetools inspect "$IMAGE:$TAG"
+      - name: Log out of the registry
+        if: always()
+        run: docker logout "$REGISTRY"
