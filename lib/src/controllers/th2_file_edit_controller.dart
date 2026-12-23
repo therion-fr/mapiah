@@ -422,7 +422,7 @@ abstract class TH2FileEditControllerBase
 
   @computed
   Paint get selectionWindowBorderPaintComplete =>
-      _selectionWindowBorderPaint
+      Paint.from(_selectionWindowBorderPaint)
         ..strokeWidth = mpSelectionWindowBorderPaintStrokeWidth / _canvasScale;
 
   @readonly
@@ -447,7 +447,7 @@ abstract class TH2FileEditControllerBase
 
   @computed
   Paint get selectionHandlePaint =>
-      mpSelectionHandleFillPaint
+      Paint.from(mpSelectionHandleFillPaint)
         ..strokeWidth = _selectionHandleLineThicknessOnCanvas;
 
   @computed

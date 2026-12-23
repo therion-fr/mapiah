@@ -13,6 +13,15 @@
     "description": "The label for the changelog section in the About dialog. Used on: TH2FileTabsPage",
     "type": "text"
   },
+  "aboutMapiahDialogCompiledWith": "Compiled with Flutter {flutterVersion} and Dart {dartVersion}",
+  "@aboutMapiahDialogCompiledWith": {
+    "description": "The versions of Flutter and Dart that compiled this build, in the About dialog. Used on: TH2FileTabsPage",
+    "type": "text",
+    "placeholders": {
+      "flutterVersion": {},
+      "dartVersion": {}
+    }
+  },
   "aboutMapiahDialogDevelopmentBuild": "Development build",
   "@aboutMapiahDialogDevelopmentBuild": {
     "description": "Heading of the development build information in the About dialog of builds that aren't exactly a release: any build mode, from a commit without a release tag or with uncommitted changes. Used on: TH2FileTabsPage",
@@ -2523,6 +2532,10 @@
   "@mpSettingsSettingTH2EditEnableSpecialBorderForVisibilityOff": {
     "description": "Label for enabling the special border used when an element has visibility off. Used on: lib/src/pages/mp_settings_page.dart",
     "type": "text"
+  },
+  "mpSettingsSettingTH2EditExpandScrapsOfSelectedElements": "Expand scraps of selected elements in the project tree",
+  "@mpSettingsSettingTH2EditExpandScrapsOfSelectedElements": {
+    "description": "Label for the TH2 edit setting that expands, in the project tree, the scraps of the elements selected on the canvas. Used on: lib/src/pages/mp_settings_page.dart"
   },
   "mpSettingsSettingTH2EditLineSymbolUnit": "Line symbol unit",
   "@mpSettingsSettingTH2EditLineSymbolUnit": {

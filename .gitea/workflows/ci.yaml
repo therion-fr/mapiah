@@ -17,7 +17,7 @@ on:
 
 env:
   # The version of .github/workflows/build-linux.yml.
-  FLUTTER_VERSION: "3.50.3"
+  FLUTTER_VERSION: "3.50.4"
   REGISTRY: archive.cds74.org
   IMAGE: archive.cds74.org/cds74/mapiah-web
 
