@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:mapiah/src/underock/mp_underock_link.dart';
 
@@ -71,6 +72,11 @@ abstract interface class MPUnderockBrowser {
   /// back: after _Paste_ in the menu of a text, the text and the keys were
   /// lost.
   void keepTextFocus();
+
+  /// On a Mac, makes a click with the Control key a right click, as everywhere
+  /// else on this system, where [opensMenuAt] says so: Flutter takes it for a
+  /// plain click, and the menu would not open.
+  void openMenuOnControlClick(bool Function(Offset position) opensMenuAt);
 
   /// Gives the page the focus of the keyboard.
   void takeFocus();

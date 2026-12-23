@@ -9,7 +9,9 @@ import 'package:material_ui/material_ui.dart';
 /// Mapiah accepts Ctrl and Cmd alike for its shortcuts; menus show the
 /// platform's own: Cmd on macOS, Ctrl elsewhere. Labels read as Flutter's
 /// [MenuItemButton.shortcut] shows them: `Ctrl+Shift+X` on Linux and
-/// Windows, `⇧ ⌘ X` on macOS. They follow [defaultTargetPlatform].
+/// Windows, `⇧ ⌘ X` on macOS. In a browser on macOS they are words, as
+/// `Command+Shift+X`: the fonts of the app don't have the symbols. They follow
+/// [defaultTargetPlatform].
 class MPShortcutAux {
   static const String _keySeparator = '+';
   static const String _symbolicKeySeparator = ' ';
@@ -42,8 +44,8 @@ class MPShortcutAux {
     SingleActivator activator,
     MaterialLocalizations localizations,
   ) {
-    final bool isCupertino = _isCupertino;
-    final List<String> parts = isCupertino
+    final bool isSymbolic = _isCupertino && !kIsWeb;
+    final List<String> parts = isSymbolic
         ? <String>[
             if (activator.control) _symbolicControl,
             if (activator.alt) _symbolicAlt,
@@ -54,7 +56,9 @@ class MPShortcutAux {
             if (activator.alt) localizations.keyboardKeyAlt,
             if (activator.control) localizations.keyboardKeyControl,
             if (activator.meta)
-              (defaultTargetPlatform == TargetPlatform.windows)
+              _isCupertino
+                  ? localizations.keyboardKeyMetaMacOs
+                  : (defaultTargetPlatform == TargetPlatform.windows)
                   ? localizations.keyboardKeyMetaWindows
                   : localizations.keyboardKeyMeta,
             if (activator.shift) localizations.keyboardKeyShift,
@@ -62,7 +66,7 @@ class MPShortcutAux {
 
     parts.add(_triggerLabel(activator.trigger));
 
-    return parts.join(isCupertino ? _symbolicKeySeparator : _keySeparator);
+    return parts.join(isSymbolic ? _symbolicKeySeparator : _keySeparator);
   }
 
   /// A key that types a character shows it in upper case; any other key

@@ -5,9 +5,11 @@ import 'dart:async';
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
+import 'package:mapiah/src/widgets/mp_mac_control_click_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Right-click context menu shared by the project tree rows.
+/// Right-click context menu shared by the project tree rows. On macOS, a
+/// click with the Control key opens it too.
 ///
 /// The menu contents are computed on each right-click by
 /// [menuChildrenBuilder]; an empty result opens no menu. The menu opens after
@@ -109,15 +111,19 @@ class _THProjectTreeRowContextMenuWidgetState
       controller: _menuController,
       menuChildren: _menuChildren,
       onClose: widget.onAfterClose,
-      child: GestureDetector(
-        onSecondaryTapUp: _onSecondaryTapUp,
-        child: widget.child,
+      child: MPMacControlClickWidget(
+        onControlClick: _openMenuAt,
+        child: GestureDetector(
+          onSecondaryTapUp: (TapUpDetails details) =>
+              _openMenuAt(details.localPosition),
+          child: widget.child,
+        ),
       ),
     );
   }
 
   /// Stores the current items and opens the menu after they are built.
-  void _onSecondaryTapUp(TapUpDetails details) {
+  void _openMenuAt(Offset position) {
     widget.onBeforeOpen?.call();
     final List<Widget> menuChildren = widget.menuChildrenBuilder();
 
@@ -131,7 +137,6 @@ class _THProjectTreeRowContextMenuWidgetState
 
     final int generation = ++_requestGeneration;
     final String rowId = widget.rowId;
-    final Offset position = details.localPosition;
 
     setState(() {
       _menuChildren = menuChildren;

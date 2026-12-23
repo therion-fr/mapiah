@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,6 +76,20 @@ class _FakeFilePicker extends FilePickerPlatform {
 
     return file;
   }
+}
+
+/// A PNG of [width] by [width] points.
+Future<Uint8List> _pngOf(int width) async {
+  final ui.PictureRecorder recorder = ui.PictureRecorder();
+
+  Canvas(recorder).drawColor(const Color(0xFFE6E0D4), BlendMode.src);
+
+  final ui.Image image = await recorder.endRecording().toImage(width, width);
+  final ByteData data = (await image.toByteData(
+    format: ui.ImageByteFormat.png,
+  ))!;
+
+  return data.buffer.asUint8List();
 }
 
 void main() {
@@ -242,6 +257,57 @@ void main() {
       await saveAll(tester);
       expect(server.textOf('plans/salle.th2'), mpUnderockTestDrawing);
       expect(server.files, contains('plans/img/Releve-1.png'));
+    });
+
+    testWidgets('shows the whole of an image bigger than the screen', (
+      WidgetTester tester,
+    ) async {
+      await start(tester);
+      drawing
+        ..updateScreenSize(const Size(800, 600))
+        ..setCanvasScale(1);
+
+      final Uint8List bigImage = (await tester.runAsync(() => _pngOf(3000)))!;
+
+      await add(tester, _PickedFile('/home/x/big.png', bigImage));
+
+      final Rect bounds = drawing.th2File.getImages().single.getBoundingBox(
+        drawing,
+      )!;
+
+      expect(bounds.width, 3000);
+      expect(
+        drawing.visibleCanvasArea.expandToInclude(bounds),
+        drawing.visibleCanvasArea,
+      );
+      expect(drawing.canvasScale, lessThan(1));
+
+      /// One that fits leaves the zoom as it is.
+      final double scale = drawing.canvasScale;
+
+      await add(tester, _PickedFile('/home/x/small.png', _png));
+      expect(drawing.th2File.getImages(), hasLength(2));
+      expect(drawing.canvasScale, scale);
+    });
+
+    testWidgets('can be removed while it is moved', (
+      WidgetTester tester,
+    ) async {
+      await start(tester);
+      await add(tester, _PickedFile('/home/x/a.png', _png));
+
+      final int mpID = drawing.th2File.getImages().single.mpID;
+
+      drawing.moveScaleRotateElementController.prepareImageMoveState(mpID);
+      drawing.performSetMousePosition(const Offset(10, 10));
+      drawing.elementEditController.removeImage(mpID);
+      drawing.performSetMousePosition(const Offset(20, 20));
+
+      expect(drawing.th2File.getImages(), isEmpty);
+      expect(
+        drawing.stateController.isImageOperationActiveForImage(mpID),
+        isFalse,
+      );
     });
 
     testWidgets('sends a sketch as a text', (WidgetTester tester) async {

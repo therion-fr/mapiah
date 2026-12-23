@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:mapiah/src/underock/mp_underock_browser.dart';
 import 'package:mapiah/src/underock/mp_underock_link.dart';
@@ -134,6 +135,9 @@ class MPUnderockFakeBrowser implements MPUnderockBrowser {
 
   @override
   void keepTextFocus() {}
+
+  @override
+  void openMenuOnControlClick(bool Function(Offset position) opensMenuAt) {}
 
   @override
   void Function() listenMessages(

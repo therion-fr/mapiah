@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:js_interop';
+import 'dart:ui';
 import 'dart:ui_web' as ui_web;
 
+import 'package:flutter/foundation.dart';
 import 'package:mapiah/src/underock/mp_underock_browser.dart';
 import 'package:mapiah/src/underock/mp_underock_link.dart';
 
@@ -45,6 +47,8 @@ extension type _Element(JSObject _) implements JSObject {
 
   external String get tagName;
 
+  external bool dispatchEvent(_Event event);
+
   external _Element? closest(String selectors);
 }
 
@@ -58,6 +62,46 @@ extension type _Event(JSObject _) implements JSObject {
   external void preventDefault();
 
   external void stopImmediatePropagation();
+}
+
+@JS('PointerEvent')
+extension type _PointerEvent._(JSObject _) implements _Event {
+  external factory _PointerEvent(String type, _PointerEventInit init);
+
+  external int get pointerId;
+
+  external String get pointerType;
+
+  external int get button;
+
+  external int get buttons;
+
+  external num get clientX;
+
+  external num get clientY;
+
+  external num get screenX;
+
+  external num get screenY;
+
+  external bool get ctrlKey;
+}
+
+extension type _PointerEventInit._(JSObject _) implements JSObject {
+  external factory _PointerEventInit({
+    bool bubbles,
+    bool cancelable,
+    bool composed,
+    int pointerId,
+    String pointerType,
+    bool isPrimary,
+    int button,
+    int buttons,
+    num clientX,
+    num clientY,
+    num screenX,
+    num screenY,
+  });
 }
 
 extension type _BeforeUnloadEvent(JSObject _) implements _Event {
@@ -132,6 +176,15 @@ class _MPWebBrowser implements MPUnderockBrowser {
   /// The buttons, as Flutter describes them to the screen readers.
   static const String _buttonSelector = 'flt-semantics[role="button"]';
 
+  static const Set<String> _textTags = <String>{'INPUT', 'TEXTAREA'};
+
+  /// The buttons of the mouse, as in `button` of an event.
+  static const int _mainButton = 0;
+  static const int _rightButton = 2;
+
+  /// The right button, as in `buttons` of an event.
+  static const int _rightButtonPressed = 2;
+
   @override
   bool get isInFrame => !_window.parent.strictEquals(_window).toDart;
 
@@ -201,10 +254,8 @@ class _MPWebBrowser implements MPUnderockBrowser {
   bool get hasFocus => _window.document.hasFocus();
 
   @override
-  bool get isTextFocused => const <String>{
-    'INPUT',
-    'TEXTAREA',
-  }.contains(_window.document.activeElement?.tagName.toUpperCase());
+  bool get isTextFocused =>
+      _textTags.contains(_window.document.activeElement?.tagName.toUpperCase());
 
   /// Stops the press on a button before it takes the focus from a text. Not
   /// when the page does not have the focus: the press then gives it.
@@ -222,6 +273,102 @@ class _MPWebBrowser implements MPUnderockBrowser {
     }
 
     _window.addEventListener('mousedown', listener.toJS, true);
+  }
+
+  /// Sends the press and its release again as those of the right button.
+  @override
+  void openMenuOnControlClick(bool Function(Offset position) opensMenuAt) {
+    if (defaultTargetPlatform != TargetPlatform.macOS) {
+      return;
+    }
+
+    int? pressedPointerId;
+    bool isClickOver = true;
+
+    void sendAgain(_PointerEvent event, String type, {required int buttons}) {
+      event
+        ..preventDefault()
+        ..stopImmediatePropagation();
+      (event.target! as _Element).dispatchEvent(
+        _PointerEvent(
+          type,
+          _PointerEventInit(
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            pointerId: event.pointerId,
+            pointerType: event.pointerType,
+            isPrimary: true,
+            button: _rightButton,
+            buttons: buttons,
+            clientX: event.clientX,
+            clientY: event.clientY,
+            screenX: event.screenX,
+            screenY: event.screenY,
+          ),
+        ),
+      );
+    }
+
+    void onDown(_PointerEvent event) {
+      /// Not the press sent again, which comes here too.
+      if (event.button == _mainButton) {
+        pressedPointerId = null;
+        isClickOver = true;
+      }
+
+      if ((event.button == _mainButton) &&
+          event.ctrlKey &&
+          opensMenuAt(
+            Offset(event.clientX.toDouble(), event.clientY.toDouble()),
+          )) {
+        pressedPointerId = event.pointerId;
+        isClickOver = false;
+        sendAgain(event, 'pointerdown', buttons: _rightButtonPressed);
+      }
+    }
+
+    void onUp(_PointerEvent event) {
+      if ((event.pointerId == pressedPointerId) &&
+          (event.button == _mainButton)) {
+        pressedPointerId = null;
+        sendAgain(event, 'pointerup', buttons: 0);
+      }
+    }
+
+    /// A move without a button tells that the release never came. Flutter
+    /// gets it, and ends the press of the right button by itself.
+    void onMove(_PointerEvent event) {
+      if (event.pointerId != pressedPointerId) {
+        return;
+      }
+
+      if (event.buttons == 0) {
+        pressedPointerId = null;
+      } else {
+        event.stopImmediatePropagation();
+      }
+    }
+
+    void onCancel(_PointerEvent event) => pressedPointerId = null;
+
+    /// Not all the browsers send it. Flutter would take it for the press of a
+    /// screen reader.
+    void onClick(_Event event) {
+      if (!isClickOver) {
+        isClickOver = true;
+        event
+          ..preventDefault()
+          ..stopImmediatePropagation();
+      }
+    }
+
+    _window
+      ..addEventListener('click', onClick.toJS, true)
+      ..addEventListener('pointerdown', onDown.toJS, true)
+      ..addEventListener('pointermove', onMove.toJS, true)
+      ..addEventListener('pointerup', onUp.toJS, true)
+      ..addEventListener('pointercancel', onCancel.toJS, true);
   }
 
   @override

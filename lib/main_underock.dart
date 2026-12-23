@@ -10,6 +10,7 @@ import 'package:mapiah/src/underock/mp_underock_browser.dart';
 import 'package:mapiah/src/underock/mp_underock_clipboard_refusal.dart';
 import 'package:mapiah/src/underock/mp_underock_host.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
+import 'package:mapiah/src/widgets/mp_mac_control_click_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -24,7 +25,8 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 Future<void> main() async {
   final MPUnderockBrowser browser = mpUnderockBrowser()
     ..keepAddress()
-    ..keepTextFocus();
+    ..keepTextFocus()
+    ..openMenuOnControlClick(MPMacControlClickWidget.opensMenuAt);
   final MPUnderockHost host = await MPUnderockHost.open(
     browser: browser,
     page: Uri.base,

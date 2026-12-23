@@ -37,7 +37,7 @@ if (folder === undefined) {
 }
 
 // A PNG image of one colour, [red, green, blue].
-function pngOf(width, height, colour) {
+function pngOf(width, height, colour, { corner } = {}) {
   const chunk = (type, data) => {
     const body = Buffer.concat([Buffer.from(type), data]);
     const length = Buffer.alloc(4);
@@ -51,9 +51,14 @@ function pngOf(width, height, colour) {
   header.writeUInt32BE(height, 4);
   header.set([8, 2], 8);
   const row = Buffer.concat([Buffer.alloc(1), Buffer.alloc(width * 3, Buffer.from(colour))]);
+  // With `corner`, the quarter at the bottom right has this colour.
+  const lastRow = Buffer.from(row);
+  if (corner) lastRow.fill(Buffer.from(corner), 1 + Math.floor(width / 2) * 3);
+  const half = Math.floor(height / 2);
+  const rows = [...Array(half).fill(row), ...Array(height - half).fill(lastRow)];
   return Buffer.concat([
     Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', header),
-    chunk('IDAT', deflateSync(Buffer.concat(Array(height).fill(row)))), chunk('IEND', Buffer.alloc(0)),
+    chunk('IDAT', deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0)),
   ]);
 }
 
@@ -86,8 +91,9 @@ async function capture(page, name) {
 }
 
 // A browser window on the test shell, or on Mapiah alone, with a draft of its own.
-// With `frameDelay`, each frame of the pages comes that many milliseconds late.
-async function openWindow(browser, problems, path = '/', { frameDelay = 0 } = {}) {
+// With `frameDelay`, each frame of the pages comes that many milliseconds late. With `isMac`, the
+// pages take the system for macOS.
+async function openWindow(browser, problems, path = '/', { frameDelay = 0, isMac = false } = {}) {
   const draft = {
     files: { ...DRAFT }, images: {}, settings: {}, settingsChanges: [], isSessionOpen: true, gate: undefined,
   };
@@ -115,6 +121,14 @@ async function openWindow(browser, problems, path = '/', { frameDelay = 0 } = {}
       setTimeout(() => { if (!event.defaultPrevented) window.browserMenus += 1; });
     }, true);
   });
+  if (isMac) {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' });
+      window.addEventListener('pointerup', (event) => {
+        if (window.losesRelease) event.stopImmediatePropagation();
+      }, true);
+    });
+  }
   if (frameDelay > 0) {
     await page.addInitScript((delay) => {
       window.requestAnimationFrame = (draw) => setTimeout(() => draw(performance.now()), delay);
@@ -564,6 +578,64 @@ const steps = {
     await shell('request', 'document/open', { file: 'plan.th2' });
     await page.waitForTimeout(START_SETTLE_MS * 2);
     assert.ok(await countPoints(page, [0, 0, 255]) > 2_000, 'the image shows after a reload');
+  },
+
+  'shows an image much bigger than the drawing': async (open, name) => {
+    const { page, mapiah, shell, waitFor } = await open();
+    const colour = [230, 0, 200];
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('request', 'document/open', { file: 'plan.th2', focus: true });
+    await page.waitForTimeout(START_SETTLE_MS);
+    page.on('filechooser', () => {});
+    await mapiah().evaluate(() => window.addEventListener('cancel', (event) =>
+      event.stopImmediatePropagation(), true));
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'), page.keyboard.press('i'),
+    ]);
+    // Only its bottom right corner has a colour: at the zoom of the drawing, it would be far away.
+    await chooser.setFiles({ name: 'plan.png', mimeType: 'image/png',
+      buffer: pngOf(8000, 4500, [255, 255, 255], { corner: colour }) });
+    await mapiah().getByRole('button', { name: "Annuler l'envoi" }).waitFor({ state: 'detached' });
+    const deadline = Date.now() + START_TIMEOUT_MS;
+    while (await countPoints(page, colour) < 2_000 && Date.now() < deadline) {
+      await page.waitForTimeout(SETTLE_MS);
+    }
+    await capture(page, `${name}-big-image`);
+    assert.ok(await countPoints(page, colour) >= 2_000, 'the far corner of the image shows');
+  },
+
+  'opens its menus with Control and a click on a Mac': async (open, name) => {
+    const { page, mapiah, shell, waitFor } = await open('/', { isMac: true });
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await mapiah().locator('flt-semantics[aria-label="a.th"]').first()
+      .click({ modifiers: ['Control'] });
+    const manage = mapiah().getByText('Renommer, déplacer ou supprimer…');
+    await manage.waitFor({ timeout: FOCUS_TIMEOUT_MS });
+    await capture(page, `${name}-mac-tree`);
+    await manage.click();
+    await waitFor('file/manage');
+
+    await shell('request', 'document/open', { file: 'a.th', focus: true });
+    await page.waitForTimeout(START_SETTLE_MS);
+    await mapiah().locator('textarea').first()
+      .click({ modifiers: ['Control'], position: { x: 12, y: 12 } });
+    await mapiah().getByRole('button', { name: /^Paste.*Command\+V/ }).first()
+      .waitFor({ timeout: FOCUS_TIMEOUT_MS });
+    await capture(page, `${name}-mac-text`);
+    await page.keyboard.press('Escape');
+
+    // A release that never comes: the next move ends the press, and the mouse goes on as usual.
+    await mapiah().evaluate(() => { window.losesRelease = true; });
+    const row = mapiah().locator('flt-semantics[aria-label="a.th"]').first();
+    await row.click({ modifiers: ['Control'] });
+    await mapiah().evaluate(() => { window.losesRelease = false; });
+    const { x, y, width, height } = await row.boundingBox();
+    await page.mouse.move(x + width / 2 + 2, y + height / 2);
+    await manage.waitFor({ timeout: FOCUS_TIMEOUT_MS });
+    await manage.click();
+    await waitFor('file/manage', 2);
   },
 
   'shows only the menu of Mapiah': async (open, name) => {
