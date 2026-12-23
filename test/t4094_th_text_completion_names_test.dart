@@ -48,6 +48,12 @@ THTextCompletionNames _projectNames({
     ],
     maps: () => const <String>['m1@main', 'mf@first.main', 'mo@other'],
     scraps: () => const <String>['s1@first.main', 's2@second.main', 'so@other'],
+    points: () => const <String>['p1@first.main'],
+    lineMarks: () => const <String, List<String>>{
+      'l1@first.main': <String>['corner', 'b'],
+      'l2@second.main': <String>[],
+      'lo@other': <String>[],
+    },
     layouts: () => const <String>['project-layout'],
     listFolder: listFolder,
   );
@@ -336,6 +342,80 @@ void main() {
     });
   });
 
+  group('.th2: join', () {
+    /// A drawing read by the survey `first`, not saved since `w1` got its ID.
+    const String drawing =
+        'scrap s1\n'
+        '  line wall -id w1\n'
+        '    0 0\n'
+        '    mark corner\n'
+        '    1 1\n'
+        '  endline\n'
+        '  point 1 1 station -id q1\n';
+
+    List<String> after(String join) => _labels(
+      '$drawing  $join|\nendscrap\n',
+      dialect: _th2,
+      names: _projectNames(fileNamespace: const <String>['first', 'main']),
+    );
+
+    const List<String> pointsAndLines = <String>[
+      'l1',
+      'l1:0',
+      'l1:end',
+      'l1:corner',
+      'l1:b',
+      'p1',
+      'q1',
+      'w1',
+      'w1:0',
+      'w1:end',
+      'w1:corner',
+    ];
+
+    test('the objects of the text and of the project', () {
+      expect(after('join '), <String>['s1', ...pointsAndLines]);
+      expect(after('join w1:'), <String>['w1:0', 'w1:end', 'w1:corner']);
+      expect(after('join s1 '), isEmpty);
+      expect(after('join q1 w'), <String>['w1', 'w1:0', 'w1:end', 'w1:corner']);
+    });
+
+    test('its options and their values', () {
+      expect(after('join w1 l1 -'), <String>['-count', '-smooth']);
+      expect(after('join w1 l1 -smooth '), <String>['off', 'on']);
+      expect(after('join w1 l1 -count '), isEmpty);
+    });
+
+    test('outside a scrap too, but not in a line', () {
+      expect(
+        _labels(
+          '${drawing}endscrap\njoin |\n',
+          dialect: _th2,
+          names: _projectNames(fileNamespace: const <String>['first', 'main']),
+        ),
+        <String>['s1', ...pointsAndLines],
+      );
+      expect(
+        _labels(
+          'scrap s1\n  line wall -id w1\n    0 0\n    join |',
+          dialect: _th2,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('a file of no project: its own objects', () {
+      expect(
+        _labels(
+          '$drawing  join w|\nendscrap\n',
+          dialect: _th2,
+          names: THTextCompletionNames.empty,
+        ),
+        <String>['w1', 'w1:0', 'w1:end', 'w1:corner'],
+      );
+    });
+  });
+
   group('.th: names relative to the survey at the caret', () {
     test(
       'equate: the stations, inside the file\'s and the text\'s surveys',
@@ -374,14 +454,35 @@ void main() {
       );
     });
 
-    test('join: the scraps', () {
+    test('join: the scraps, then the lines and points', () {
       expect(
         _labels(
           'join |\n',
           dialect: _th,
           names: _projectNames(fileNamespace: const <String>['main']),
         ),
-        <String>['s1@first', 's2@second'],
+        <String>[
+          's1@first',
+          's2@second',
+          'l1@first',
+          'l1@first:0',
+          'l1@first:end',
+          'l1@first:corner',
+          'l1@first:b',
+          'l2@second',
+          'l2@second:0',
+          'l2@second:end',
+          'p1@first',
+        ],
+      );
+      expect(
+        _item(
+          'join p|\n',
+          'p1@first',
+          dialect: _th,
+          names: _projectNames(fileNamespace: const <String>['main']),
+        ).kind,
+        THTextCompletionKind.pointId,
       );
       expect(
         _item(
@@ -391,6 +492,79 @@ void main() {
           names: _projectNames(fileNamespace: const <String>['main']),
         ).kind,
         THTextCompletionKind.scrap,
+      );
+    });
+
+    test('join: what fits the items already there', () {
+      List<String> after(String items) => _labels(
+        'join $items |\n',
+        dialect: _th,
+        names: _projectNames(fileNamespace: const <String>['main']),
+      );
+
+      expect(after('s1@first'), <String>['s2@second']);
+      expect(after('s1@first s2@second'), isEmpty);
+      expect(after('l1@first:end'), <String>[
+        'l2@second',
+        'l2@second:0',
+        'l2@second:end',
+        'p1@first',
+      ]);
+      expect(after('l1@first p1@first'), <String>[
+        'l2@second',
+        'l2@second:0',
+        'l2@second:end',
+      ]);
+      expect(after('l1@first -smooth on'), <String>[
+        'l2@second',
+        'l2@second:0',
+        'l2@second:end',
+        'p1@first',
+      ]);
+      expect(after('unknown'), <String>[
+        's1@first',
+        's2@second',
+        'l1@first',
+        'l1@first:0',
+        'l1@first:end',
+        'l1@first:corner',
+        'l1@first:b',
+        'l2@second',
+        'l2@second:0',
+        'l2@second:end',
+        'p1@first',
+      ]);
+    });
+
+    test('join: the points of a line, after its :', () {
+      List<String> points(String item) => _labels(
+        'join $item|\n',
+        dialect: _th,
+        names: _projectNames(fileNamespace: const <String>['main']),
+      );
+
+      expect(points('l1@first:'), <String>[
+        'l1@first:0',
+        'l1@first:end',
+        'l1@first:corner',
+        'l1@first:b',
+      ]);
+      expect(points('l1@first:c'), <String>['l1@first:corner']);
+
+      /// The whole name: Enter must end the line, not pick an item.
+      expect(points('l1@first'), <String>['l1@first']);
+      expect(points('l2@second:'), <String>['l2@second:0', 'l2@second:end']);
+      expect(points('s1@first:'), isEmpty);
+      expect(points('p1@first:'), isEmpty);
+      expect(points('lo:'), isEmpty);
+      expect(
+        _item(
+          'join l2@second l1@first:|\n',
+          'l1@first:corner',
+          dialect: _th,
+          names: _projectNames(fileNamespace: const <String>['main']),
+        ).kind,
+        THTextCompletionKind.lineMark,
       );
     });
 

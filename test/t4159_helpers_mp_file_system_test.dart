@@ -371,12 +371,12 @@ void _defineTests({
       await limited.whenLoaded(root);
       expect(limited.value(root), hasLength(1));
 
-      final THTextCompletionDiskCache<List<String>> scraps =
-          THTextCompletionDiskCache.th2ScrapIds(fileSystem: fileSystem);
+      final THTextCompletionDiskCache<THTextCompletionTH2Ids> ids =
+          THTextCompletionDiskCache.th2Ids(fileSystem: fileSystem);
 
-      scraps.value(inRoot('a.th2'));
-      await scraps.whenLoaded(inRoot('a.th2'));
-      expect(scraps.value(inRoot('a.th2')), <String>['s1', 's2']);
+      ids.value(inRoot('a.th2'));
+      await ids.whenLoaded(inRoot('a.th2'));
+      expect(ids.value(inRoot('a.th2'))!.scraps, <String>['s1', 's2']);
     });
 
     test('finds the files a Therion run wrote', () async {

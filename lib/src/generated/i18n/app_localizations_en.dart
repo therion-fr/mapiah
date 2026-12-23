@@ -2800,16 +2800,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textEditorCompletionKindFile => 'file';
 
   @override
+  String get textEditorCompletionKindFirstLinePoint => 'first point';
+
+  @override
   String get textEditorCompletionKindFolder => 'folder';
 
   @override
   String get textEditorCompletionKindKeyword => 'keyword';
 
   @override
+  String get textEditorCompletionKindLastLinePoint => 'last point';
+
+  @override
   String get textEditorCompletionKindLayout => 'layout';
 
   @override
   String get textEditorCompletionKindLineId => 'line ID';
+
+  @override
+  String get textEditorCompletionKindLineMark => 'mark';
 
   @override
   String get textEditorCompletionKindLineType => 'line type';
@@ -2819,6 +2828,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textEditorCompletionKindOption => 'option';
+
+  @override
+  String get textEditorCompletionKindPointId => 'point ID';
 
   @override
   String get textEditorCompletionKindPointType => 'point type';
