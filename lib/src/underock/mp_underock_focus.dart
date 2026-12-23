@@ -169,11 +169,11 @@ class MPUnderockFocus {
       return;
     }
 
-    if (!isGood) {
-      _askAgain(node);
+    if (isGood) {
+      _checkLater(node, goodChecks: count, checksLeft: checksLeft);
+    } else {
+      _askAgain(node, checksLeft: checksLeft);
     }
-
-    _checkLater(node, goodChecks: count, checksLeft: checksLeft);
   }
 
   static bool _isText(FocusNode node) =>
@@ -181,14 +181,17 @@ class MPUnderockFocus {
 
   /// Flutter has the focus on [node], a text field, but the browser took it
   /// from the element that gets the keys. Flutter gives it to that element
-  /// again only when the field gets the focus.
-  void _askAgain(FocusNode node) {
+  /// again only when the field gets the focus. The next check waits for that:
+  /// when a frame takes longer than the delay, it would come with the same
+  /// frame, find no focus yet and take it from the field again, each time.
+  void _askAgain(FocusNode node, {required int checksLeft}) {
     _isAskingAgain = true;
     FocusManager.instance.rootScope.requestScopeFocus();
     _afterFrame(() {
       if (_held == node) {
         _isAskingAgain = false;
         node.requestFocus();
+        _checkLater(node, goodChecks: 0, checksLeft: checksLeft);
       }
     });
   }

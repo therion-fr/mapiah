@@ -27,6 +27,7 @@ class MPUnderockRefusal<T> extends MPUnderockResult<T> {
   /// The statuses Mapiah tells apart.
   static const int unauthorized = 401;
   static const int notFound = 404;
+  static const int payloadTooLarge = 413;
   static const int tooManyRequests = 429;
   static const int firstServerError = 500;
 
@@ -34,6 +35,15 @@ class MPUnderockRefusal<T> extends MPUnderockResult<T> {
   static const String noRightCode = 'sans_droit';
   static const String fileChangedCode = 'fichier_change';
   static const String fileExistsCode = 'fichier_existe';
+  static const String fileIgnoredCode = 'fichier_ignore';
+  static const String fileProtectedCode = 'fichier_protege';
+  static const String fileReservedCode = 'fichier_reserve';
+  static const String fileTooBigCode = 'trop_gros';
+  static const String imageExistsCode = 'image_existe';
+  static const String imageTooBigCode = 'image_trop_grosse';
+  static const String imageUnreadableCode = 'image_illisible';
+  static const String wrongImageFormatCode = 'format_image_refuse';
+  static const String binaryTextCode = 'texte_binaire';
   static const String updatingCode = 'mise_a_jour_en_cours';
   static const String noCompilationCode = 'compilation_indisponible';
   static const String tooManyCompilationsCode = 'trop_de_compilations';
@@ -43,7 +53,11 @@ class MPUnderockRefusal<T> extends MPUnderockResult<T> {
   /// The code of the refusal, `null` when the server gives none.
   final String? code;
 
-  const MPUnderockRefusal({required this.status, this.code});
+  /// The name of the person who changes the file now, when the server gives
+  /// it with [fileReservedCode].
+  final String? holder;
+
+  const MPUnderockRefusal({required this.status, this.code, this.holder});
 
   /// Whether the same request can succeed later. The change may have been
   /// made all the same.
@@ -52,7 +66,7 @@ class MPUnderockRefusal<T> extends MPUnderockResult<T> {
 
   /// The same refusal, for a request that gives something else.
   MPUnderockRefusal<R> cast<R>() =>
-      MPUnderockRefusal<R>(status: status, code: code);
+      MPUnderockRefusal<R>(status: status, code: code, holder: holder);
 }
 
 /// No answer that can be used: the network was cut, the server took too
@@ -197,15 +211,38 @@ class MPUnderockClient {
     },
   );
 
-  /// Creates the file at [path] with [bytes]. Gives its fingerprint.
-  Future<MPUnderockResult<String>> create(String path, Uint8List bytes) =>
-      _send(
-        'PUT',
-        address.bytesRoute(path),
-        headers: const <String, String>{'If-None-Match': '*'},
-        body: bytes,
-        read: _writtenFingerprint,
-      );
+  /// Adds the image [bytes] at [path]. The server never replaces another
+  /// image, and accepts the one it already has there: the same request can be
+  /// sent again after a cut. It is given up when [cancelled] completes.
+  Future<MPUnderockResult<void>> addImage(
+    String path,
+    Uint8List bytes, {
+    Future<void>? cancelled,
+  }) => _send(
+    'PUT',
+    address.imageRoute(path),
+    body: bytes,
+    timeout: mpUnderockUploadTimeout,
+    cancelled: cancelled,
+    read: (http.Response response) => _jsonOf(response)['chemin'] as String,
+  );
+
+  /// Creates the file at [path] with [bytes]. Gives its fingerprint. The
+  /// request is given up when [cancelled] completes.
+  Future<MPUnderockResult<String>> create(
+    String path,
+    Uint8List bytes, {
+    Duration timeout = mpUnderockRequestTimeout,
+    Future<void>? cancelled,
+  }) => _send(
+    'PUT',
+    address.bytesRoute(path),
+    headers: const <String, String>{'If-None-Match': '*'},
+    body: bytes,
+    timeout: timeout,
+    cancelled: cancelled,
+    read: _writtenFingerprint,
+  );
 
   /// Replaces the bytes of the file at [path], which has [fingerprint], with
   /// [bytes]. Gives its new fingerprint.
@@ -310,9 +347,20 @@ class MPUnderockClient {
     Uint8List? body,
     String contentType = 'application/octet-stream',
     Duration timeout = mpUnderockRequestTimeout,
+    Future<void>? cancelled,
   }) async {
     final Completer<void> abort = Completer<void>();
-    final Timer timer = Timer(timeout, abort.complete);
+
+    void giveUp() {
+      if (!abort.isCompleted) {
+        abort.complete();
+      }
+    }
+
+    final Timer timer = Timer(timeout, giveUp);
+
+    unawaited(cancelled?.then((_) => giveUp()));
+
     final http.AbortableRequest request = http.AbortableRequest(
       method,
       url,
@@ -338,7 +386,8 @@ class MPUnderockClient {
       if (!_isSuccess(response.statusCode)) {
         return MPUnderockRefusal<T>(
           status: response.statusCode,
-          code: _codeOf(response),
+          code: _refusalFieldOf(response, 'code'),
+          holder: _refusalFieldOf(response, 'nom'),
         );
       }
 
@@ -359,15 +408,14 @@ class MPUnderockClient {
   static Map<String, dynamic> _jsonOf(http.Response response) =>
       jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
 
-  /// The code of a refusal, `null` when its body is not the JSON of one.
-  static String? _codeOf(http.Response response) {
+  /// The text [field] of a refusal, `null` when its body is not the JSON of
+  /// one.
+  static String? _refusalFieldOf(http.Response response, String field) {
     try {
       final Object? json = jsonDecode(utf8.decode(response.bodyBytes));
+      final Object? value = (json is Map<String, Object?>) ? json[field] : null;
 
-      return switch (json) {
-        {'code': final String code} => code,
-        _ => null,
-      };
+      return (value is String) ? value : null;
     } on FormatException {
       return null;
     }

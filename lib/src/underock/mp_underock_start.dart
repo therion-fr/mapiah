@@ -5,6 +5,7 @@ import 'package:mapiah/src/underock/mp_underock_address.dart';
 import 'package:mapiah/src/underock/mp_underock_client.dart';
 import 'package:mapiah/src/underock/mp_underock_draft_saver.dart';
 import 'package:mapiah/src/underock/mp_underock_file_system.dart';
+import 'package:mapiah/src/underock/mp_underock_image_picker.dart';
 import 'package:mapiah/src/underock/mp_underock_messages.dart';
 import 'package:mapiah/src/underock/mp_underock_settings_store.dart';
 import 'package:mapiah/src/underock/mp_underock_therion_backend.dart';
@@ -17,14 +18,16 @@ sealed class MPUnderockStartResult {
 }
 
 /// The draft is ready: Mapiah can open [rootFile] in [fileSystem], save it
-/// with [draftSaver] and compile it with [therionBackend], with the settings
-/// of [settingsStore].
+/// with [draftSaver], compile it with [therionBackend] and add images with
+/// [imagePicker], with the settings of [settingsStore].
 class MPUnderockStartReady extends MPUnderockStartResult {
   final MPUnderockFileSystem fileSystem;
 
   final MPUnderockDraftSaver draftSaver;
 
   final MPUnderockTherionBackend therionBackend;
+
+  final MPUnderockImagePicker imagePicker;
 
   /// The settings of the account. It is there even when they can't be read:
   /// the draft opens all the same.
@@ -38,6 +41,7 @@ class MPUnderockStartReady extends MPUnderockStartResult {
     required this.fileSystem,
     required this.draftSaver,
     required this.therionBackend,
+    required this.imagePicker,
     required this.settingsStore,
     required this.rootFile,
   });
@@ -58,9 +62,10 @@ class MPUnderockStart {
   MPUnderockStart._();
 
   /// Reads the draft at [address], `null` when the page names none, and the
-  /// settings of the account with [client]. [context] is the one of the paths, [p.context] except in the
-  /// tests. [onSessionExpired] is called each time the server answers that
-  /// the person must log in, during the reading and afterwards.
+  /// settings of the account with [client]. [context] is the one of the
+  /// paths, [p.context] except in the tests. [onSessionExpired] is called each
+  /// time the server answers that the person must log in, during the reading
+  /// and afterwards.
   /// [onCompilationStarted] gets the identifier of each compilation Mapiah
   /// launches.
   static Future<MPUnderockStartResult> prepare({
@@ -124,6 +129,11 @@ class MPUnderockStart {
         draftSaver: draftSaver,
         onLaunch: settingsStore.resume,
         onStarted: onCompilationStarted,
+      ),
+      imagePicker: MPUnderockImagePicker(
+        client: underock,
+        fileSystem: fileSystem,
+        saver: draftSaver,
       ),
       settingsStore: settingsStore,
       rootFile: rootFile,

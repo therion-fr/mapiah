@@ -133,6 +133,9 @@ class MPUnderockFakeBrowser implements MPUnderockBrowser {
   void keepAddress() {}
 
   @override
+  void keepTextFocus() {}
+
+  @override
   void Function() listenMessages(
     void Function(MPUnderockWindowMessage message) onMessage,
   ) {

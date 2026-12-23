@@ -47,7 +47,8 @@ async function sendShell(name, response) {
   }).end(await readFile(join(import.meta.dirname, name)));
 }
 
-// The file routes of the server of Underock, on `files`: the texts of a draft by path.
+// The file routes of the server of Underock, on `files`: the texts of a draft by path, and on `images`:
+// the bytes of its images by path.
 async function answerDraft(draft, request, url, response) {
   const fingerprint = (text) => createHash('sha256').update(text).digest('hex');
   const send = (status, body) =>
@@ -58,16 +59,34 @@ async function answerDraft(draft, request, url, response) {
   if (route === 'GET fichiers') {
     return send(200, {
       commit: 'c0',
-      fichiers: Object.entries(draft.files).map(([chemin, text]) => ({
-        chemin, taille: Buffer.byteLength(text), modifie_le: 1_700_000_000, modifiable: true,
-        empreinte: fingerprint(text), octets: Buffer.from(text).toString('base64'),
-      })),
+      fichiers: [
+        ...Object.entries(draft.files).map(([chemin, text]) => ({
+          chemin, taille: Buffer.byteLength(text), modifie_le: 1_700_000_000, modifiable: true,
+          empreinte: fingerprint(text), octets: Buffer.from(text).toString('base64'),
+        })),
+        ...Object.entries(draft.images).map(([chemin, bytes]) => ({
+          chemin, taille: bytes.length, modifie_le: 1_700_000_000, modifiable: false,
+          empreinte: null, octets: null,
+        })),
+      ],
     });
   }
-  if (route !== 'PUT octets') return send(404, { code: 'introuvable' });
+  if (route === 'GET image' && draft.images[path] !== undefined) {
+    return response.writeHead(200, { 'Content-Type': 'image/png' }).end(draft.images[path]);
+  }
+  if (route !== 'PUT octets' && route !== 'PUT image') return send(404, { code: 'introuvable' });
   const parts = [];
   for await (const part of request) parts.push(part);
   await draft.gate;
+  if (route === 'PUT image') {
+    const bytes = Buffer.concat(parts);
+    const image = draft.images[path];
+    if (image !== undefined && !image.equals(bytes)) return send(409, { code: 'image_existe' });
+    draft.images[path] = bytes;
+    return send(image === undefined ? 201 : 200, {
+      chemin: path, largeur: bytes.readUInt32BE(16), hauteur: bytes.readUInt32BE(20), lfs: false,
+    });
+  }
   const known = draft.files[path];
   if (known === undefined) return send(404, { code: 'introuvable' });
   if (request.headers['if-match'] !== `"${fingerprint(known)}"`) {
@@ -95,8 +114,8 @@ async function answerSettings(draft, request, response) {
   return response.writeHead(204).end();
 }
 
-// Listens on a free port of this machine. `draft` holds `files`, `settings`, `settingsChanges`,
-// `isSessionOpen` and `gate`, a promise each writing of a file waits for. Without it, there is no shell and no server API.
+// Listens on a free port of this machine. `draft` holds `files`, `images`, `settings`,
+// `settingsChanges`, `isSessionOpen` and `gate`, a promise each writing of a file waits for. Without it, there is no shell and no server API.
 export async function serve(folder, draft) {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost');

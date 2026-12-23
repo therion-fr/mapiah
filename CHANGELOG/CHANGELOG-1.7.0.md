@@ -74,3 +74,4 @@
   * The test builds of the _Mapiah Linux_, _macOS_ and _Windows build_ workflows, and the details of their failed tests and of those of _Mapiah Windows tests_, are deleted from GitHub after 14 days, instead of 90. The files of the release workflows are kept as before.
   * `t3882` no longer fails on GitHub's macOS machines: Mapiah's controllers, which start Therion, are now created before the test instead of inside it.
   * `AGENTS.md` asks AI agents to present, with every commit message they submit for approval, the command that shows the changes of the files in that commit.
+  * `MPLocator` has three new places for a program around Mapiah, such as a web page: `mpImagePicker` picks the image added to a drawing, `mpFileManager` adds an entry to the menu of a file in the project tree, and `mpErrorReporter` tells the user about an error it expects. By default, nothing changes. Added `t4195`, `t4196` and `t4197`.

@@ -198,6 +198,53 @@ void main() {
       expect(last.hasFocus, isTrue);
     });
 
+    testWidgets('a text asks for the keys again, however slow the frames', (
+      WidgetTester tester,
+    ) async {
+      const Duration slowFrame = Duration(milliseconds: 130);
+      final FocusNode text = FocusNode(debugLabel: 'text');
+      bool isFocused = false;
+      int gains = 0;
+
+      expect(slowFrame, greaterThan(mpUnderockFocusHoldTime));
+      addTearDown(text.dispose);
+      await pump(tester);
+      browser.giveFocus();
+      showDialog<void>(
+        context: first.context!,
+        useRootNavigator: false,
+        builder: (_) => Dialog(child: TextField(focusNode: text)),
+      ).ignore();
+      await tester.pumpAndSettle();
+      text.addListener(() {
+        if (text.hasPrimaryFocus && !isFocused) {
+          gains++;
+        }
+
+        isFocused = text.hasPrimaryFocus;
+      });
+
+      /// Flutter has the focus on the text, and the browser elsewhere.
+      browser.isTextFocused = false;
+      focus.enter(MPUnderockFocusTarget.first);
+
+      /// One frame to check, one to ask again.
+      for (int i = 0; i < 2; i++) {
+        await tester.pump(slowFrame);
+      }
+
+      expect(gains, 2);
+
+      browser.isTextFocused = true;
+
+      for (int i = 0; i < mpUnderockFocusMaxChecks; i++) {
+        await tester.pump(slowFrame);
+      }
+
+      expect(gains, 2);
+      expect(text.hasPrimaryFocus, isTrue);
+    });
+
     testWidgets('Tab leaves at each edge, and only there', (
       WidgetTester tester,
     ) async {

@@ -44,6 +44,8 @@ extension type _Element(JSObject _) implements JSObject {
   external _Style get style;
 
   external String get tagName;
+
+  external _Element? closest(String selectors);
 }
 
 extension type _Style(JSObject _) implements JSObject {
@@ -51,6 +53,8 @@ extension type _Style(JSObject _) implements JSObject {
 }
 
 extension type _Event(JSObject _) implements JSObject {
+  external JSAny? get target;
+
   external void preventDefault();
 
   external void stopImmediatePropagation();
@@ -125,6 +129,9 @@ class _MPWebPort implements MPUnderockPort {
 }
 
 class _MPWebBrowser implements MPUnderockBrowser {
+  /// The buttons, as Flutter describes them to the screen readers.
+  static const String _buttonSelector = 'flt-semantics[role="button"]';
+
   @override
   bool get isInFrame => !_window.parent.strictEquals(_window).toDart;
 
@@ -198,6 +205,23 @@ class _MPWebBrowser implements MPUnderockBrowser {
     'INPUT',
     'TEXTAREA',
   }.contains(_window.document.activeElement?.tagName.toUpperCase());
+
+  /// A page that does not have the focus must get it.
+  @override
+  void keepTextFocus() {
+    void listener(_Event event) {
+      final JSAny? target = event.target;
+
+      if (hasFocus &&
+          isTextFocused &&
+          target.isA<JSObject>() &&
+          ((target! as _Element).closest(_buttonSelector) != null)) {
+        event.preventDefault();
+      }
+    }
+
+    _window.addEventListener('mousedown', listener.toJS, true);
+  }
 
   @override
   void takeFocus() => _window.focus();

@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:mapiah/main.dart' as mapiah;
 import 'package:mapiah/src/underock/mp_underock_autosave.dart';
 import 'package:mapiah/src/underock/mp_underock_browser.dart';
+import 'package:mapiah/src/underock/mp_underock_clipboard_refusal.dart';
 import 'package:mapiah/src/underock/mp_underock_host.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +22,9 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 /// It doesn't initialize Flutter before [mapiah.main], which does it in a
 /// zone of its own.
 Future<void> main() async {
-  final MPUnderockBrowser browser = mpUnderockBrowser()..keepAddress();
+  final MPUnderockBrowser browser = mpUnderockBrowser()
+    ..keepAddress()
+    ..keepTextFocus();
   final MPUnderockHost host = await MPUnderockHost.open(
     browser: browser,
     page: Uri.base,
@@ -37,7 +43,10 @@ Future<void> main() async {
       SharedPreferencesAsyncPlatform.instance = ready.settingsStore;
       mapiah.mpLocator
         ..mpFileSystem = ready.fileSystem
-        ..mpTherionBackend = ready.therionBackend;
+        ..mpTherionBackend = ready.therionBackend
+        ..mpImagePicker = ready.imagePicker
+        ..mpFileManager = host.fileManager
+        ..mpErrorReporter = MPUnderockClipboardRefusal.report;
 
       /// Without an option: `--thconfig` would run Therion too.
       mapiah.main(<String>[?rootFile], appBuilder: host.appBuilder);
@@ -53,6 +62,10 @@ Future<void> main() async {
         ),
       );
   }
+
+  /// The menu of the browser would cover the one of Mapiah. After the start,
+  /// as Flutter is there.
+  unawaited(BrowserContextMenu.disableContextMenu());
 }
 
 /// The version of Mapiah, empty when it can't be read: the shell only shows

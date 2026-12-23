@@ -375,6 +375,7 @@ class MPUnderockFakeServer {
       ('GET', 'octets') => _read(path),
       ('GET', 'image') => _readImage(path),
       ('PUT', 'octets') => _write(path, request),
+      ('PUT', 'image') => _addImage(path, request),
       ('DELETE', 'octets') => _delete(path, request),
       _ => http.Response('', 404),
     };
@@ -444,6 +445,39 @@ class MPUnderockFakeServer {
       file.bytes,
       200,
       headers: const <String, String>{'content-type': 'image/png'},
+    );
+  }
+
+  http.Response _addImage(String path, http.Request request) {
+    final Uint8List bytes = request.bodyBytes;
+    final MPUnderockFakeFile? file = files[path];
+
+    if (isUpdating) {
+      return _refusal(409, 'mise_a_jour_en_cours');
+    }
+
+    if (!_isImage(path)) {
+      return _refusal(415, 'format_image_refuse');
+    }
+
+    if (!RegExp(r'^[A-Za-z0-9._-]{1,100}$').hasMatch(path.split('/').last)) {
+      return _refusal(400, 'nom_image_invalide');
+    }
+
+    if ((file != null) && (fingerprintOf(file.bytes) != fingerprintOf(bytes))) {
+      return _refusal(409, 'image_existe');
+    }
+
+    files[path] = MPUnderockFakeFile(bytes);
+
+    return http.Response(
+      jsonEncode(<String, Object>{
+        'chemin': path,
+        'largeur': 1,
+        'hauteur': 1,
+        'lfs': false,
+      }),
+      (file == null) ? 201 : 200,
     );
   }
 

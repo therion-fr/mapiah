@@ -43,7 +43,7 @@ function receive(text) {
         server: { name: 'Test shell', version: '0' },
         capabilities: [
           'open', 'reveal', 'reload', 'save', 'diagnostics', 'access', 'textScale', 'focus',
-          'session', 'compilation',
+          'session', 'compilation', 'files',
         ],
         project: { repository: 'club/exemple', draft: options.get('draft') ?? 'essai', topo: 'thconfig' },
         readOnly: false,

@@ -2,11 +2,14 @@
 // Copyright (C) 2023- Mapiah Ltda
 // Drives a web build of Mapiah in the frame of a test shell, `shell.html`, on an invented draft:
 // the link, the files, the saves, the focus of the keyboard, the lines, the errors, the files that
-// change on the server, the read-only state and the settings of the account. No server of Underock is needed.
+// change on the server, the read-only state, the settings of the account, the images added to a
+// drawing and the menus. No server of Underock is needed.
 // Usage: node packaging/web/check-shell.mjs <folder of the build> [chromium|firefox…]
-// CAPTURES=<folder> also writes images of the window there.
+// CAPTURES=<folder> also writes images of the window there. STEP=<text> runs only the steps that have
+// this text in their title.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { crc32, deflateSync } from 'node:zlib';
 import * as playwright from 'playwright';
 import { BASE, serve } from './serve.mjs';
 
@@ -33,6 +36,49 @@ if (folder === undefined) {
   process.exit(2);
 }
 
+// A PNG image of one colour, [red, green, blue].
+function pngOf(width, height, colour) {
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const length = Buffer.alloc(4);
+    const sum = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, sum]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 2], 8);
+  const row = Buffer.concat([Buffer.alloc(1), Buffer.alloc(width * 3, Buffer.from(colour))]);
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.concat(Array(height).fill(row)))), chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+// How many points of the window have a colour near `colour`.
+async function countPoints(page, colour) {
+  const url = `data:image/png;base64,${(await page.screenshot()).toString('base64')}`;
+  return page.evaluate(async ([source, [red, green, blue]]) => {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (Math.abs(data[i] - red) + Math.abs(data[i + 1] - green)
+        + Math.abs(data[i + 2] - blue) < 60) count += 1;
+    }
+    return count;
+  }, [url, colour]);
+}
+
 async function capture(page, name) {
   if (process.env.CAPTURES) {
     await page.screenshot({ path: join(process.env.CAPTURES, `${name}.png`) });
@@ -43,7 +89,7 @@ async function capture(page, name) {
 // With `frameDelay`, each frame of the pages comes that many milliseconds late.
 async function openWindow(browser, problems, path = '/', { frameDelay = 0 } = {}) {
   const draft = {
-    files: { ...DRAFT }, settings: {}, settingsChanges: [], isSessionOpen: true, gate: undefined,
+    files: { ...DRAFT }, images: {}, settings: {}, settingsChanges: [], isSessionOpen: true, gate: undefined,
   };
   const { server, origin } = await serve(folder, draft);
   const context = await browser.newContext({ viewport: { width: 1200, height: 850 } });
@@ -60,6 +106,15 @@ async function openWindow(browser, problems, path = '/', { frameDelay = 0 } = {}
   await page.exposeFunction('reportViolation', (text) => problems.push(`policy: ${text}`));
   await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (event) =>
     window.reportViolation(`${event.violatedDirective} blocked ${event.blockedURI}`)));
+  // The menu of the browser opens after an event that nobody stopped.
+  await page.addInitScript(() => {
+    window.browserMenus = 0;
+    window.rightClicks = 0;
+    window.addEventListener('contextmenu', (event) => {
+      window.rightClicks += 1;
+      setTimeout(() => { if (!event.defaultPrevented) window.browserMenus += 1; });
+    }, true);
+  });
   if (frameDelay > 0) {
     await page.addInitScript((delay) => {
       window.requestAnimationFrame = (draw) => setTimeout(() => draw(performance.now()), delay);
@@ -436,6 +491,179 @@ const steps = {
     assert.ok(await mapiah().getByText('mapiah-').or(mapiah().getByText('Web')).count() > 0);
   },
 
+  'sends the image added to a drawing': async (open, name) => {
+    const { draft, page, mapiah, shell, waitFor, where, closes } = await open();
+    const colour = [230, 0, 200];
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('request', 'document/open', { file: 'plan.th2', focus: true });
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.match(await where(), /^mapiah/);
+    // Always there: Playwright then holds the picker of every click. Firefox tells such a held picker as
+    // a cancelled one, which the person did not do.
+    page.on('filechooser', () => {});
+    await mapiah().evaluate(() => window.addEventListener('cancel', (event) =>
+      event.stopImmediatePropagation(), true));
+    const add = async (file) => {
+      const [chooser] = await Promise.all([
+        page.waitForEvent('filechooser'), page.keyboard.press('i'),
+      ]);
+      await chooser.setFiles(file);
+    };
+    const image = { name: 'Relevé 1.png', mimeType: 'image/png', buffer: pngOf(300, 200, colour) };
+    const button = (label) => mapiah().getByRole('button', { name: label });
+
+    // A cut: no line, then another try.
+    await page.route('**/image?*', (route) => route.abort());
+    await add(image);
+    await button('Réessayer').waitFor();
+    assert.ok((await button('Réessayer').boundingBox()).height >= 44);
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    assert.equal(draft.files['plan.th2'], DRAFT['plan.th2'], 'drawing after a cut');
+    await capture(page, `${name}-image-cut`);
+    await page.unroute('**/image?*');
+
+    // A slow server: the person knows, and the page asks before it closes.
+    let release;
+    draft.gate = new Promise((resolve) => { release = resolve; });
+    await button('Réessayer').click();
+    await button("Annuler l'envoi").waitFor();
+    await capture(page, `${name}-image-sending`);
+    assert.equal(await closes(), true, 'asks while an image is on its way');
+    release();
+    await button("Annuler l'envoi").waitFor({ state: 'detached' });
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    assert.ok(draft.images['img/Releve-1.png'].equals(image.buffer), 'image of the draft');
+    assert.match(draft.files['plan.th2'], /img\/Releve-1\.png/, 'line of the image');
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.ok(await countPoints(page, colour) > 2_000, 'the image shows');
+    await capture(page, `${name}-image`);
+
+    // Undone, the line goes and the image stays.
+    await page.keyboard.press('Control+z');
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.equal(await countPoints(page, colour), 0, 'the image is gone');
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    assert.equal(draft.files['plan.th2'], DRAFT['plan.th2'], 'drawing after an undo');
+    assert.deepEqual(Object.keys(draft.images), ['img/Releve-1.png']);
+
+    // Another image has the name.
+    await add({ ...image, buffer: pngOf(300, 200, [0, 0, 255]) });
+    await button('Ajouter sous un autre nom').click();
+    await button('Ajouter sous un autre nom').waitFor({ state: 'detached' });
+    await shell('request', 'document/flush');
+    assert.match(draft.files['plan.th2'], /img\/Releve-1-2\.png/);
+
+    await add({ name: 'plan.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
+    await button('Fermer').click();
+    assert.equal(Object.keys(draft.images).length, 2);
+
+    // The page reads the image again from the server.
+    await mapiah().evaluate(() => window.location.reload());
+    await waitFor('initialize', 2);
+    await shell('request', 'document/open', { file: 'plan.th2' });
+    await page.waitForTimeout(START_SETTLE_MS * 2);
+    assert.ok(await countPoints(page, [0, 0, 255]) > 2_000, 'the image shows after a reload');
+  },
+
+  'shows only the menu of Mapiah': async (open, name) => {
+    const { draft, context, page, mapiah, shell, received, waitFor, where } = await open();
+    const menus = () => mapiah().evaluate(() => [window.rightClicks, window.browserMenus]);
+    const flush = () => shell('request', 'document/flush');
+    const button = (label) => mapiah().getByRole('button', { name: label });
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+
+    // The tree.
+    await mapiah().locator('flt-semantics[aria-label="a.th"]').first().click({ button: 'right' });
+    await page.waitForTimeout(START_SETTLE_MS);
+    await capture(page, `${name}-menu-tree`);
+    await mapiah().getByText('Renommer, déplacer ou supprimer…').click();
+    await waitFor('file/manage');
+    assert.deepEqual(await received('file/manage'), [{ file: 'a.th' }]);
+    assert.deepEqual(await menus(), [1, 0], 'menu of the tree');
+
+    // The drawing.
+    await shell('request', 'document/open', { file: 'plan.th2', focus: true });
+    await page.waitForTimeout(START_SETTLE_MS);
+    await page.mouse.click(800, 400, { button: 'right' });
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.deepEqual(await menus(), [2, 0], 'menu of the drawing');
+
+    // A text: the keys, which need no permission of the browser, then the menu.
+    await shell('request', 'document/open', { file: 'a.th', focus: true });
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.match(await where(), /^mapiah textarea/);
+    const write = async (text) => {
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type(text);
+      await page.waitForTimeout(SETTLE_MS);
+    };
+    const reads = async (text, label) => {
+      await page.waitForTimeout(START_SETTLE_MS);
+      await flush();
+      assert.equal(draft.files['a.th'].trimEnd(), text, label);
+    };
+    await write('# one ');
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('Control+c');
+    await page.keyboard.press('End');
+    await page.keyboard.press('Control+v');
+    await reads('# one # one', 'copied and pasted with the keys');
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('Control+x');
+    await reads('', 'cut with the keys');
+    await page.keyboard.press('Control+v');
+    await reads('# one # one', 'pasted after the cut');
+
+    const area = await mapiah().locator('textarea').first().boundingBox();
+    const choose = async (label) => {
+      await page.waitForTimeout(SETTLE_MS);
+      await page.mouse.click(area.x + 12, area.y + 12, { button: 'right' });
+      await page.waitForTimeout(SETTLE_MS * 2);
+      await capture(page, `${name}-menu-${label}`);
+      await button(new RegExp(`^${label}`)).click();
+      await page.waitForTimeout(START_SETTLE_MS);
+    };
+    await write('# two');
+    await page.keyboard.press('Control+a');
+    // Chromium asks the person, and answers no here until it is told otherwise.
+    if (name === 'chromium') {
+      await choose('Copy');
+      assert.equal(await mapiah().getByText('Ctrl+C').count(), 1, 'copy refused by the browser');
+      await capture(page, `${name}-copy-refused`);
+      await button('Fermer').click();
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await page.mouse.click(area.x + 200, area.y + 12);
+      await page.waitForTimeout(START_SETTLE_MS);
+      await page.keyboard.press('Control+a');
+    }
+    await choose('Copy');
+    await page.keyboard.press('Control+a');
+    await choose('Cut');
+    await reads('', 'cut with the menu');
+    await choose('Paste');
+    await page.keyboard.type(' three');
+    await reads('# two three', 'pasted with the menu, then typed');
+    assert.equal((await menus())[1], 0, 'menu of a text');
+  },
+
+  'lets the person copy the text of its failure page': async (open, name) => {
+    const { page, mapiah } = await open('/?draft=absent');
+    await page.waitForFunction(() => window.shell.received.length > 0, null,
+      { timeout: START_TIMEOUT_MS });
+    await page.waitForTimeout(START_SETTLE_MS * 2);
+    await capture(page, `${name}-failure`);
+    const text = mapiah().getByText('Revenez').first();
+    const box = await text.boundingBox();
+    await page.mouse.dblclick(box.x + 30, box.y + 12);
+    await page.mouse.click(box.x + 30, box.y + 12, { button: 'right' });
+    await page.waitForTimeout(START_SETTLE_MS);
+    await capture(page, `${name}-failure-menu`);
+    assert.deepEqual(await mapiah().evaluate(() => [window.rightClicks, window.browserMenus]), [1, 0]);
+    await mapiah().getByRole('button', { name: 'Copy' }).click();
+  },
+
   'follows the size of the text': async (open, name) => {
     const { page, mapiah, shell, waitFor } = await open();
     await waitFor('document/shown');
@@ -464,7 +692,8 @@ function describe(error) {
 async function check(name) {
   const browser = await playwright[name].launch();
   let isGood = true;
-  for (const [title, step] of Object.entries(steps)) {
+  for (const [title, step] of Object.entries(steps)
+    .filter(([title]) => title.includes(process.env.STEP ?? ''))) {
     const problems = [];
     const windows = [];
     try {
@@ -475,6 +704,7 @@ async function check(name) {
       }, name);
     } catch (error) {
       problems.push(describe(error));
+      if (windows.length > 0) await capture(windows.at(-1).page, `${name}-failed`);
     }
     for (const opened of windows) await opened.end();
     console.log(`${name}: ${title}: ${problems.length === 0 ? 'ok' : 'FAILED'}`);

@@ -83,6 +83,14 @@ class MPUnderockFileSystem extends MPFileSystem {
   /// The reads of files that are not loaded, under way.
   final Map<String, Future<void>> _loads = <String, Future<void>>{};
 
+  /// The files [takeSent] took, by key: the server has not said their date
+  /// yet.
+  final Set<String> _undated = <String>{};
+
+  /// The bytes of the images [takeSent] took, by key, until they are read
+  /// once: a slow connection doesn't bring back what it just sent.
+  final Map<String, Uint8List> _sentImages = <String, Uint8List>{};
+
   /// Advances with each [refresh]: what a read that started before gives may
   /// be old.
   int _refreshCount = 0;
@@ -129,12 +137,12 @@ class MPUnderockFileSystem extends MPFileSystem {
   String serverPathOf(String path) =>
       context.split(_keyOf(path)).skip(1).join('/');
 
-  bool _isImage(String path) {
-    final String extension = context.extension(path).toLowerCase();
+  bool _isImage(String path) =>
+      mpUnderockImageExtensions.contains(_extensionOf(path));
 
-    return extension.isNotEmpty &&
-        mpUnderockImageExtensions.contains(extension.substring(1));
-  }
+  /// The extension of [path], without its dot and in lower case.
+  String _extensionOf(String path) =>
+      context.extension(path).toLowerCase().replaceFirst('.', '');
 
   /// Reads the list of the files, then the texts the list leaves out. Call it
   /// once, before any other use. Returns `null` when it is done, or what
@@ -297,13 +305,24 @@ class MPUnderockFileSystem extends MPFileSystem {
         !queue.isUnsaved(file.path) &&
         ((fingerprint == null)
             ? ((listed?.size == file.size) &&
-                  (listed?.modified == file.modified))
+                  (_undated.contains(key) ||
+                      (listed?.modified == file.modified)))
             : (fingerprint == _knownFingerprintOf(file.path)));
+    final bool isUndated = _undated.remove(key);
 
     if (isSame) {
+      if (isUndated) {
+        _listed[key] = _MPListedFile(
+          size: file.size,
+          modified: file.modified,
+          fingerprint: listed?.fingerprint,
+        );
+      }
+
       return false;
     }
 
+    _sentImages.remove(key);
     queue.forget(file.path);
     _readOnly.remove(key);
 
@@ -318,6 +337,38 @@ class MPUnderockFileSystem extends MPFileSystem {
     }
 
     return true;
+  }
+
+  /// Takes the file at [path] in the repository, whose [bytes] the server just
+  /// got without the [queue]. [fingerprint] is that of a text, `null` for an
+  /// image.
+  void takeSent(String path, Uint8List bytes, {String? fingerprint}) {
+    final String key = _keyOf(pathOf(path));
+
+    /// The queue already follows this text.
+    if (queue.isTracked(path)) {
+      _restoreFile(path, bytes);
+
+      return;
+    }
+
+    _addListedFile(
+      MPUnderockListedFile(
+        path: path,
+        size: bytes.length,
+        modified: DateTime.now(),
+        isEditable: fingerprint != null,
+        fingerprint: fingerprint,
+        bytes: (fingerprint == null) ? null : bytes,
+      ),
+    );
+    _undated.add(key);
+
+    /// A browser can't show the bytes of the other formats.
+    if ((fingerprint == null) &&
+        !mpUnderockConvertedImageExtensions.contains(_extensionOf(path))) {
+      _sentImages[key] = bytes;
+    }
   }
 
   /// Gives up the text of the file at [path] for the last one of the server
@@ -443,6 +494,8 @@ class MPUnderockFileSystem extends MPFileSystem {
   void _forget(String key) {
     _listed.remove(key);
     _readOnly.remove(key);
+    _undated.remove(key);
+    _sentImages.remove(key);
 
     if (_memory.fileExistsSync(key)) {
       _memory.deleteFileSync(key);
@@ -639,6 +692,12 @@ class MPUnderockFileSystem extends MPFileSystem {
   @override
   Future<Uint8List> readAsBytes(String path) async {
     if (_isImage(path) && fileExistsSync(path)) {
+      final Uint8List? sent = _sentImages.remove(_keyOf(path));
+
+      if (sent != null) {
+        return sent;
+      }
+
       return _valueOf(await _client.readImage(serverPathOf(path)), path);
     }
 

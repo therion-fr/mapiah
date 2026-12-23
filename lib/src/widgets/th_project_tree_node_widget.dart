@@ -6,6 +6,7 @@ import 'package:collection/collection.dart' show mergeSort;
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_dialog_aux.dart';
+import 'package:mapiah/src/auxiliary/mp_file_manager.dart';
 import 'package:mapiah/src/auxiliary/mp_new_project_file_aux.dart';
 import 'package:flutter/services.dart';
 import 'package:mapiah/src/auxiliary/th2_file_problem_text_aux.dart';
@@ -220,7 +221,35 @@ class THProjectTreeNodeWidget extends StatelessWidget {
       );
     }
 
+    final Widget? manageFile = _manageFileMenuItem();
+
+    if (manageFile != null) {
+      if (children.isNotEmpty) {
+        children.add(const Divider());
+      }
+
+      children.add(manageFile);
+    }
+
     return children;
+  }
+
+  /// The entry of [MPLocator.mpFileManager], on file rows; null without one.
+  Widget? _manageFileMenuItem() {
+    final THProjectNode currentNode = node;
+    final MPFileManager? fileManager = mpLocator.mpFileManager;
+
+    if ((fileManager == null) ||
+        (currentNode is! THProjectFileNode) ||
+        !fileManager.canManage(currentNode.absolutePath)) {
+      return null;
+    }
+
+    return MenuItemButton(
+      key: ValueKey('THProjectTreeRowContextMenuManageFile|${node.id}'),
+      onPressed: () => fileManager.manage(currentNode.absolutePath),
+      child: Text(fileManager.menuLabel),
+    );
   }
 
   /// _Equate stations…_, on survey, centreline and `.th` file rows and on

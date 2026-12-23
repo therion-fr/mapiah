@@ -152,6 +152,19 @@ expirée, serveur arrêté. Quatre faits concernent la suite :
 - Un onglet ouvert ne voit pas les réglages changés dans un autre onglet : il les lit à son prochain
   chargement.
 
+Relevé du 23 décembre 2026 sur #57 et #75, après le premier essai en ligne. Une image ajoutée à un
+dessin part dans le brouillon, dans `img/` à côté du `.th2`, puis le dessin reçoit sa ligne. Seul le
+menu de Mapiah s'ouvre au clic droit. Le menu d'un fichier de l'arbre ouvre la page des fichiers
+d'Underock. Quatre faits concernent la suite :
+
+- Annuler retire la ligne du dessin. L'image reste dans le brouillon, où un autre dessin peut
+  l'employer. « Fichiers du brouillon » la supprime.
+- Le menu de Mapiah demande le presse-papiers au navigateur, qui peut demander à la personne. Après un
+  refus, un message donne les touches. Ctrl+C, Ctrl+X et Ctrl+V ne demandent rien.
+- L'arbre du projet n'ouvre son menu qu'au clic droit. Un bouton et un accès au clavier restent à
+  proposer à l'amont.
+- Un croquis choisi dans les options d'un scrap a encore le défaut de #57.
+
 Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il reste à créer.
 
 ## Étape 0 : détail

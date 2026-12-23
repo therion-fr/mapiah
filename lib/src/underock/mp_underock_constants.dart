@@ -11,6 +11,24 @@ const Duration mpUnderockRequestTimeout = Duration(seconds: 30);
 /// they can weigh tens of megabytes.
 const Duration mpUnderockLargeAnswerTimeout = Duration(minutes: 3);
 
+/// How long the server may take to get an image and answer: 15 MB take about
+/// 10 minutes at 0.2 Mbit/s. The person can give up before.
+const Duration mpUnderockUploadTimeout = Duration(minutes: 15);
+
+/// The biggest image and the biggest text the server takes, in bytes
+/// (T-IMG-07, T-FIC-08).
+const int mpUnderockMaxImageBytes = 15 * 1024 * 1024;
+const int mpUnderockMaxTextBytes = 5 * 1024 * 1024;
+
+/// The folder of a new image, beside its drawing, as the shell does.
+const String mpUnderockImageFolder = 'img';
+
+/// The longest name of an image, in characters (T-IMG-06).
+const int mpUnderockMaxImageNameLength = 100;
+
+/// The extension of the sketches, which are texts for the server.
+const String mpUnderockSketchExtension = 'xvi';
+
 /// How many requests of the same kind (reads at startup, writes) are sent at
 /// the same time.
 const int mpUnderockMaxParallelRequests = 4;
@@ -81,6 +99,15 @@ const Set<String> mpUnderockImageExtensions = <String>{
   'jpg',
   'jpeg',
   'gif',
+  'pnm',
+  'ppm',
+  'pgm',
+  'pbm',
+};
+
+/// Those of [mpUnderockImageExtensions] no browser shows: the server gives
+/// such an image as a PNG.
+const Set<String> mpUnderockConvertedImageExtensions = <String>{
   'pnm',
   'ppm',
   'pgm',

@@ -323,6 +323,10 @@ class MPDialogAux {
     StackTrace? stackTrace, {
     BuildContext? context,
   }) async {
+    if (mpLocator.mpErrorReporter?.call(error) ?? false) {
+      return;
+    }
+
     if (_isUnhandledErrorDialogOpen) {
       return;
     }

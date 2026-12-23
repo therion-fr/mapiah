@@ -10,6 +10,7 @@ import 'package:mapiah/src/underock/mp_underock_constants.dart';
 import 'package:mapiah/src/underock/mp_underock_diagnostics.dart';
 import 'package:mapiah/src/underock/mp_underock_documents.dart';
 import 'package:mapiah/src/underock/mp_underock_draft_saver.dart';
+import 'package:mapiah/src/underock/mp_underock_file_manager.dart';
 import 'package:mapiah/src/underock/mp_underock_focus.dart';
 import 'package:mapiah/src/underock/mp_underock_lines.dart';
 import 'package:mapiah/src/underock/mp_underock_link.dart';
@@ -108,6 +109,13 @@ class MPUnderockHost {
         'cause': cause.name,
       }) ??
       false;
+
+  /// What shows a file of the draft in the shell, `null` without a shell.
+  MPUnderockFileManager? get fileManager => switch ((_draft, _link)) {
+    (final MPUnderockStartReady draft, final MPUnderockLink link) =>
+      MPUnderockFileManager(draft.fileSystem, link),
+    _ => null,
+  };
 
   /// Goes around the whole app, or around its failure page.
   Widget appBuilder(BuildContext context, Widget? child) {
@@ -284,7 +292,10 @@ class MPUnderockHost {
       rootFile: draft.rootFile,
     );
     _browser.confirmLeaving(
-      () => !_isShutDown && draft.draftSaver.unsavedFiles.isNotEmpty,
+      () =>
+          !_isShutDown &&
+          (draft.draftSaver.unsavedFiles.isNotEmpty ||
+              (draft.imagePicker.sendingPath != null)),
     );
 
     if (_isReadOnlyAtFirst) {
@@ -307,9 +318,10 @@ class MPUnderockHost {
         'code': ?state.code,
       });
 
-  /// Writes every text that waits (T-PMW-19). A queue that stopped gets a new
-  /// try, as before a compilation: the person may have logged in again, or
-  /// ended the update of the draft.
+  /// Writes every text that waits (T-PMW-19), then the line of an image that
+  /// is on its way: the image itself counts as a text that waits. A queue that
+  /// stopped gets a new try, as before a compilation: the person may have
+  /// logged in again, or ended the update of the draft.
   Future<Map<String, Object?>> _flush() async {
     final MPUnderockStartReady? draft = _draft;
 
@@ -320,19 +332,27 @@ class MPUnderockHost {
     draft.fileSystem.queue.resume();
     draft.settingsStore.resume();
 
-    return _flushAnswer((await draft.draftSaver.saveAll()).unsaved);
+    MPUnderockSaveReport report = await draft.draftSaver.saveAll();
+
+    /// The texts don't wait for a slow image.
+    if (draft.imagePicker.isBusy &&
+        await draft.imagePicker.settle(timeout: mpUnderockSaveTimeout)) {
+      report = await draft.draftSaver.saveAll();
+    }
+
+    return _flushAnswer(report.unsaved);
   }
 
   /// A drawing without a name has no path to give.
-  static Map<String, Object?> _flushAnswer(
-    List<MPUnderockUnsavedFile>? unsaved,
-  ) => <String, Object?>{
-    'unsaved': <String>[
-      for (final MPUnderockUnsavedFile file
-          in unsaved ?? const <MPUnderockUnsavedFile>[])
-        ?file.path,
-    ],
-  };
+  Map<String, Object?> _flushAnswer(List<MPUnderockUnsavedFile>? unsaved) =>
+      <String, Object?>{
+        'unsaved': <String>[
+          for (final MPUnderockUnsavedFile file
+              in unsaved ?? const <MPUnderockUnsavedFile>[])
+            ?file.path,
+          ?_draft?.imagePicker.sendingPath,
+        ],
+      };
 
   /// Says which file is on top, from the end of the reading of the project
   /// (T-PMW-25). A draft without a root file has no project to read.

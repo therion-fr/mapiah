@@ -4,6 +4,7 @@ import 'package:mapiah/src/elements/th_project/th_project_parse_error.dart';
 import 'package:mapiah/src/underock/mp_underock_client.dart';
 import 'package:mapiah/src/underock/mp_underock_compilation.dart';
 import 'package:mapiah/src/underock/mp_underock_draft_saver.dart';
+import 'package:mapiah/src/underock/mp_underock_image_upload.dart';
 import 'package:mapiah/src/underock/mp_underock_write_queue.dart';
 
 /// Why Mapiah can't open a draft.
@@ -102,6 +103,59 @@ enum MPUnderockCompilationProblem {
         'oubliee' => lost,
         _ => notRun,
       };
+}
+
+/// Why an image is not in the draft.
+enum MPUnderockImageProblemKind {
+  /// The drawing has no file yet: nobody knows where its images go.
+  unnamedDrawing,
+
+  /// The browser can't read the file on the computer of the person.
+  fileUnreadable,
+
+  /// Underock takes no file with this extension.
+  wrongFormat,
+
+  /// The content has another format than the name says.
+  wrongContent,
+
+  /// The content is not an image, or is damaged.
+  unreadable,
+
+  /// The content is not a sketch, or is damaged.
+  sketchUnreadable,
+
+  /// The image is too heavy or has too many points.
+  tooBig,
+
+  sketchTooBig,
+
+  /// Another image of the draft has the name.
+  nameTaken,
+
+  /// Another person changes the file with this name.
+  reserved,
+
+  /// The draft does not take a new file in this folder.
+  placeRefused,
+
+  /// The update of the draft waits for choices.
+  updating,
+
+  /// The person must log in again.
+  sessionExpired,
+
+  /// The person has no right on the repository, or not any more.
+  noRight,
+
+  /// The draft is not there any more.
+  noDraft,
+
+  /// Nobody knows whether the server got the image.
+  noAnswer,
+
+  /// The server answers that something is wrong.
+  serverTrouble,
 }
 
 /// The texts of Mapiah for Underock, apart from the `.arb` files, which are
@@ -230,6 +284,182 @@ class MPUnderockMessages {
   }
 
   static const String close = 'Fermer';
+
+  static const String retry = 'Réessayer';
+
+  static const String copyRefused =
+      "Le navigateur n'a pas laissé Mapiah copier le texte. Sélectionnez le "
+      'texte, puis appuyez sur Ctrl+C. Si le texte coupé a disparu, appuyez '
+      "d'abord sur Ctrl+Z.";
+
+  static const String pasteRefused =
+      "Le navigateur n'a pas laissé Mapiah lire le texte à coller. Cliquez à "
+      "l'endroit voulu, puis appuyez sur Ctrl+V.";
+
+  static const String manageFile = 'Renommer, déplacer ou supprimer…';
+
+  static const String sendingImageTitle = "Envoi de l'image";
+
+  static const String imageNotAddedTitle = "L'image n'est pas ajoutée";
+
+  static const String cancelSending = "Annuler l'envoi";
+
+  static const String _draftFilesPage = '« Fichiers du brouillon »';
+
+  static String sendingImage({required String name, required int size}) =>
+      "Envoi de l'image $name (${_megabytes(size)} Mo) dans le brouillon. Sur "
+      "une connexion lente, l'envoi peut durer plusieurs minutes. Gardez cette "
+      'page ouverte.';
+
+  /// With one decimal, rounded up: 0 would say that nothing is sent.
+  static String _megabytes(int size) =>
+      ((size * 10 / (1024 * 1024)).ceil() / 10)
+          .toStringAsFixed(1)
+          .replaceFirst('.', ',');
+
+  static const String sendingCancelled =
+      "L'envoi est annulé. Le dessin n'a pas changé. Si l'image était déjà "
+      'arrivée sur le serveur, vous la trouverez dans $_draftFilesPage.';
+
+  /// The image [name] is in the draft, but its drawing left meanwhile.
+  static String drawingClosed(String name) =>
+      "L'image $name est dans le brouillon, mais pas dans le dessin : il a été "
+      "fermé ou relu pendant l'envoi. Ouvrez le dessin, puis ajoutez de "
+      'nouveau la même image. Elle ne sera pas en double.';
+
+  /// The image [name] left the draft as soon as it was there.
+  static String imageGone(String name) =>
+      "L'image $name n'est plus dans le brouillon : il a changé pendant "
+      "l'envoi. Le dessin n'a pas changé. Ajoutez de nouveau l'image.";
+
+  /// What the button that sends the image again says, `null` when sending it
+  /// again can't help.
+  static String? retryLabelOf(MPUnderockImageProblemKind kind) =>
+      switch (kind) {
+        MPUnderockImageProblemKind.nameTaken => _otherName,
+        MPUnderockImageProblemKind.reserved ||
+        MPUnderockImageProblemKind.updating ||
+        MPUnderockImageProblemKind.sessionExpired ||
+        MPUnderockImageProblemKind.noAnswer ||
+        MPUnderockImageProblemKind.serverTrouble => retry,
+        _ => null,
+      };
+
+  static const String _otherName = 'Ajouter sous un autre nom';
+
+  /// What happened to an image, what to do, then the detail for the person who
+  /// repairs, when it can help.
+  static String imageProblem(MPUnderockImageProblem problem) {
+    final String? detail = problem.detail;
+    final bool isForRepair = switch (problem.kind) {
+      MPUnderockImageProblemKind.fileUnreadable ||
+      MPUnderockImageProblemKind.sketchUnreadable ||
+      MPUnderockImageProblemKind.placeRefused ||
+      MPUnderockImageProblemKind.noAnswer ||
+      MPUnderockImageProblemKind.serverTrouble => true,
+      _ => false,
+    };
+
+    return <String>[
+      _causeOfImage(problem),
+      _adviceOfImage(problem.kind),
+      if (isForRepair && (detail != null)) '$detailLabel $detail',
+    ].join('\n');
+  }
+
+  static String _causeOfImage(MPUnderockImageProblem problem) {
+    final String name = problem.fileName ?? "l'image";
+
+    return switch (problem.kind) {
+      MPUnderockImageProblemKind.unnamedDrawing =>
+        "Ce dessin n'a pas encore de fichier dans le brouillon.",
+      MPUnderockImageProblemKind.fileUnreadable =>
+        "Le navigateur n'arrive pas à lire ce fichier sur votre ordinateur.",
+      MPUnderockImageProblemKind.wrongFormat =>
+        "Underock n'accepte pas les fichiers comme $name.",
+      MPUnderockImageProblemKind.wrongContent =>
+        "Le contenu de $name n'a pas le format que son nom annonce.",
+      MPUnderockImageProblemKind.unreadable =>
+        "Ce fichier n'est pas une image, ou il est abîmé.",
+      MPUnderockImageProblemKind.sketchUnreadable =>
+        "Mapiah n'arrive pas à lire ce croquis XVI.",
+      MPUnderockImageProblemKind.tooBig =>
+        'Cette image est trop grosse. Une image pèse 15 Mo au plus et a 64 '
+            'millions de points au plus.',
+      MPUnderockImageProblemKind.sketchTooBig =>
+        'Ce croquis est trop gros. Un croquis XVI pèse 5 Mo au plus et a '
+            '200 000 lignes au plus.',
+      MPUnderockImageProblemKind.nameTaken =>
+        'Un autre fichier du brouillon porte déjà le nom $name.',
+      MPUnderockImageProblemKind.reserved =>
+        '${problem.holder ?? 'Une autre personne'} modifie en ce moment le '
+            'fichier $name.',
+      MPUnderockImageProblemKind.placeRefused =>
+        "Le brouillon n'accepte pas de nouvelle image dans le dossier de ce "
+            'dessin.',
+      MPUnderockImageProblemKind.updating => _causeOfStop(
+        MPUnderockStopReason.updating,
+      ),
+      MPUnderockImageProblemKind.sessionExpired => _causeOfStop(
+        MPUnderockStopReason.sessionExpired,
+      ),
+      MPUnderockImageProblemKind.noRight => _causeOfStop(
+        MPUnderockStopReason.noRight,
+      ),
+      MPUnderockImageProblemKind.noDraft => "Ce brouillon n'existe plus.",
+      MPUnderockImageProblemKind.noAnswer =>
+        "Le serveur n'a pas confirmé l'arrivée de l'image.",
+      MPUnderockImageProblemKind.serverTrouble =>
+        "Le serveur n'a pas pu ajouter l'image.",
+    };
+  }
+
+  static String _adviceOfImage(MPUnderockImageProblemKind kind) =>
+      switch (kind) {
+        MPUnderockImageProblemKind.unnamedDrawing =>
+          "Créez un dessin depuis l'arbre du projet, puis ajoutez l'image à ce "
+              'dessin.',
+        MPUnderockImageProblemKind.fileUnreadable =>
+          "Vérifiez que le fichier est toujours à sa place et qu'il s'ouvre, "
+              'puis recommencez.',
+        MPUnderockImageProblemKind.wrongFormat =>
+          "Enregistrez l'image au format PNG ou JPEG avec un logiciel de "
+              'dessin, puis choisissez ce nouveau fichier.',
+        MPUnderockImageProblemKind.wrongContent ||
+        MPUnderockImageProblemKind.unreadable =>
+          "Ouvrez l'image avec un logiciel de dessin, enregistrez-la au format "
+              'PNG ou JPEG, puis choisissez ce nouveau fichier.',
+        MPUnderockImageProblemKind.sketchUnreadable =>
+          'Produisez de nouveau ce croquis avec Therion, puis recommencez.',
+        MPUnderockImageProblemKind.tooBig =>
+          "Réduisez l'image avec un logiciel de dessin, puis choisissez ce "
+              'nouveau fichier.',
+        MPUnderockImageProblemKind.sketchTooBig =>
+          'Produisez un croquis plus petit avec Therion, puis recommencez.',
+        MPUnderockImageProblemKind.nameTaken =>
+          'Pour garder les deux, choisissez « $_otherName » : un numéro '
+              "s'ajoute au nom. Pour remplacer l'ancien, allez dans "
+              "$_draftFilesPage d'Underock.",
+        MPUnderockImageProblemKind.reserved =>
+          'Attendez que cette personne ait fini, puis choisissez « $retry ».',
+        MPUnderockImageProblemKind.placeRefused =>
+          'Prévenez un responsable du projet.',
+        MPUnderockImageProblemKind.updating =>
+          'Terminez la mise à jour du brouillon dans Underock, puis choisissez '
+              '« $retry ».',
+        MPUnderockImageProblemKind.sessionExpired =>
+          'Connectez-vous à Underock dans un autre onglet, puis choisissez ici '
+              '« $retry ».',
+        MPUnderockImageProblemKind.noRight => _askRight,
+        MPUnderockImageProblemKind.noDraft =>
+          "Revenez à l'accueil d'Underock, puis choisissez un autre brouillon.",
+        MPUnderockImageProblemKind.noAnswer =>
+          'Vérifiez votre connexion à Internet, puis choisissez « $retry ». '
+              "L'image ne sera pas en double.",
+        MPUnderockImageProblemKind.serverTrouble =>
+          'Attendez quelques minutes, puis choisissez « $retry ». Si le '
+              'problème continue, prévenez un responsable.',
+      };
 
   static const String readOnlyTitle = 'Lecture seule';
 

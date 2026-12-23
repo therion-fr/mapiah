@@ -5,6 +5,8 @@ import 'package:mapiah/src/painters/th2_element_type_icon_painter.dart';
 import 'package:mapiah/src/auxiliary/mp_default_file_system_native.dart'
     if (dart.library.js_interop) 'mp_default_file_system_web.dart';
 import 'package:mapiah/src/auxiliary/mp_file_system.dart';
+import 'package:mapiah/src/auxiliary/mp_file_manager.dart';
+import 'package:mapiah/src/auxiliary/mp_image_picker.dart';
 import 'package:mapiah/src/auxiliary/mp_local_therion_backend.dart';
 import 'package:mapiah/src/auxiliary/mp_log.dart';
 import 'package:mapiah/src/auxiliary/mp_therion_backend.dart';
@@ -127,6 +129,19 @@ class MPLocator {
   /// startup, before [mpSettingsController] is created: it looks for Therion
   /// as soon as it is.
   MPTherionBackend mpTherionBackend = const MPLocalTherionBackend();
+
+  /// What lets the user choose the image to add to a drawing: a file of this
+  /// computer. Set it once, at startup.
+  MPImagePicker mpImagePicker = const MPLocalImagePicker();
+
+  /// Tells the user about an error nobody caught, and returns whether it did:
+  /// otherwise Mapiah shows the error itself. `null` when none is expected.
+  /// Set it once, at startup.
+  bool Function(Object error)? mpErrorReporter;
+
+  /// The other program that renames, moves and deletes the files, `null`
+  /// without one. Set it once, at startup.
+  MPFileManager? mpFileManager;
 
   /// What shows the workspace windows. Tests set a fake.
   MPWindowHost mpWindowHost = const MPSingleWindowHost();

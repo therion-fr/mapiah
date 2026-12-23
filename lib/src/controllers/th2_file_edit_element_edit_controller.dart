@@ -1419,9 +1419,8 @@ abstract class TH2FileEditElementEditControllerBase with Store {
       return;
     }
 
-    final PickImageFileReturn imageResult = await MPDialogAux.pickImageFile(
-      currentContext,
-    );
+    final PickImageFileReturn imageResult = await mpLocator.mpImagePicker
+        .pickImage(currentContext, drawing: controller);
 
     if (controller.isDisposed ||
         (imageResult.type == PickImageFileReturnType.empty)) {
