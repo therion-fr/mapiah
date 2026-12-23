@@ -53,6 +53,9 @@ class _FakeFilePicker extends FilePickerPlatform {
 
   List<String>? offered;
 
+  /// The person takes the time it takes to choose, `null` for none.
+  Future<void>? choice;
+
   @override
   Future<PlatformFile?> pickFile({
     String? dialogTitle,
@@ -68,6 +71,7 @@ class _FakeFilePicker extends FilePickerPlatform {
     WebOptions webOptions = const WebOptions(),
   }) async {
     offered = allowedExtensions;
+    await choice;
 
     return file;
   }
@@ -516,6 +520,21 @@ void main() {
       aux.port.notify('access/changed', <String, Object?>{'readOnly': false});
       await pumpUntil(tester, () => !drawing.isOperationBusy);
       expect(imagesOf(drawing), <String>['./img/plan.png']);
+    });
+
+    testWidgets('makes nobody wait while the person chooses another one', (
+      WidgetTester tester,
+    ) async {
+      final Completer<void> choice = Completer<void>();
+
+      await start(tester);
+      await add(tester, _PickedFile('/home/x/plan.png', _png));
+      picker.choice = choice.future;
+      await add(tester, null, isDone: () => drawing.isOperationBusy);
+      expect(aux.draft.imagePicker.isBusy, isFalse);
+
+      choice.complete();
+      await pumpUntil(tester, () => !drawing.isOperationBusy);
     });
 
     testWidgets('keeps the drawing when the files are read again', (

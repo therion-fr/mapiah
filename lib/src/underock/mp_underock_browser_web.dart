@@ -206,7 +206,8 @@ class _MPWebBrowser implements MPUnderockBrowser {
     'TEXTAREA',
   }.contains(_window.document.activeElement?.tagName.toUpperCase());
 
-  /// A page that does not have the focus must get it.
+  /// Stops the press on a button before it takes the focus from a text. Not
+  /// when the page does not have the focus: the press then gives it.
   @override
   void keepTextFocus() {
     void listener(_Event event) {

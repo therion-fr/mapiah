@@ -221,6 +221,7 @@ class MPUnderockImagePicker implements MPImagePicker {
             ? MPUnderockMessages.drawingClosed(upload.name)
             : MPUnderockMessages.imageGone(upload.name),
       );
+      _forgetUpload();
 
       return _nothing;
     }
@@ -238,7 +239,9 @@ class MPUnderockImagePicker implements MPImagePicker {
 
   /// Says it when [drawing] leaves before it has the line of the image [name]:
   /// the files can be read again at that very moment.
-  static Future<void> _watchInsertion(
+  /// Then forgets the image: the drawing is busy again as soon as the person
+  /// chooses another one.
+  Future<void> _watchInsertion(
     TH2FileEditController drawing,
     String name,
   ) async {
@@ -247,7 +250,14 @@ class MPUnderockImagePicker implements MPImagePicker {
     if (drawing.isDisposed) {
       MPUnderockNotice.show(MPUnderockMessages.drawingClosed(name));
     }
+
+    _forgetUpload();
   }
+
+  void _forgetUpload() => runInAction(() {
+    _upload.value = null;
+    _target.value = null;
+  });
 
   /// The path in the repository of the folder of the images of [drawing].
   String _folderOf(TH2FileEditController drawing) {
