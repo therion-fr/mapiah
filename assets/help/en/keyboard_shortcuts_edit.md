@@ -2,6 +2,8 @@
 <!-- Copyright (C) 2023- Mapiah Ltda -->
 _Note: Mapiah treats the Ctrl and Meta (Command on macOS) keys as interchangeable. Shortcuts below show "Ctrl" for brevity._
 
+On macOS, Ctrl+click on a row of the project tree or on a file tab opens its right-click menu instead. To select several rows, use Command+click.
+
 ## Index
 - [Files, help and undo](#files-help-and-undo)
 - [Zoom, panning and view](#zoom-panning-and-view)
@@ -237,8 +239,8 @@ Click a match to open its file with the match selected. If the file has changed 
 
 ### Replacing in several files
 
-_Replace All_ shows how many matches and files will change, and asks before it starts. It then replaces the text and saves the files.
+_Replace all_ shows how many matches and files will change, and asks before it starts. It then replaces the text and saves the files.
 
 There is no way to undo all the files in one step.
 
-An open file that isn't part of the project is marked _Search only_. You can go to its matches, but _Replace All_ never changes or saves it.
+An open file that isn't part of the project is marked _Search only_. You can go to its matches, but _Replace all_ never changes or saves it.

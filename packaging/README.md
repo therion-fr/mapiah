@@ -49,6 +49,7 @@
       ```markdown
       On Linux, Mapiah Multiwindow needs a Wayland session to open several windows. Under X11 it runs with a single window, like the regular Mapiah.
       ```
+9. Update the AUR package, `mapiah-bin`, once the deb is on the release page (see [below](#the-aur-package)). Until then, Mapiah installed from the AUR doesn't tell about the new version.
 
 ## Mapiah flatpak test release
 
@@ -93,18 +94,69 @@ Don't use the **Build MacOS** workflow for this: started by hand, it attaches th
 
 ## Mapiah Linux test build
 
-Builds the AppImages and the Flatpaks without publishing anything: no GitHub release, and the Flatpak repository at `flatpak.mapiah.org` stays as it is.
+Builds the AppImages, the deb, the rpm and the Flatpaks without publishing anything: no GitHub release, and the Flatpak repository at `flatpak.mapiah.org` stays as it is.
 
 1. Push the commit to test (any branch).
 2. In GitHub, **Actions → Mapiah Linux → Run workflow** on that branch, with _Test only_ ticked (the default). _Simulated tag for testing_ names the files (`v1.0.0-test` gives `Mapiah-1.0.0-test-linux-x86_64.AppImage`).
 3. Download the run's artifacts:
    * `mapiah-appimage-<tag number>`: the AppImage and the user guides.
+   * `mapiah-deb-rpm`: the deb and the rpm. Unlike the released ones, they never ask about telemetry at startup, and send none, so they can be tried on several distributions.
    * `mapiah-multiwindow-appimage-<tag number>`: the experimental Multiwindow build's AppImage (`Mapiah-multiwindow-…`).
    * `org.mapiah.mapiah-x86_64`: the Flatpak bundle. Install it with `flatpak install --user org.mapiah.mapiah.flatpak`.
    * `org.mapiah.mapiah_multiwindow-x86_64`: the Multiwindow build's Flatpak bundle, installed the same way next to Mapiah's.
    * `mapiah-flatpak-repo-<tag number>` and `mapiah-flatpakref-<tag number>`: the Flatpak repository, with both Flatpaks, and their `.flatpakref` files, as they would be deployed.
 
 With _Test only_ unticked, the run publishes like a release: it creates (or adds to) the GitHub release of the simulated tag, which also creates that tag, and deploys the Flatpak repository to `flatpak.mapiah.org`, replacing the released one with the build of the chosen branch.
+
+### The deb and the rpm
+
+Both are made from one build by `packaging/linux/native/build_packages.sh`, with [nFPM](https://nfpm.goreleaser.com). The workflow then installs, starts and uninstalls them in a container of each distribution, with `packaging/linux/native/check_package.sh`, and publishes them only if every check passes. AlmaLinux stands in for RHEL; on AlmaLinux 10, without Xvfb, Mapiah is installed but not started.
+
+If a check fails, the release goes out without the deb and the rpm. After fixing the cause, or if a distribution was only unavailable, run the failed jobs again.
+
+To make them by hand, with `patchelf` installed:
+
+```bash
+flutter build linux --release
+packaging/linux/native/install_nfpm.sh ~/.local/bin
+packaging/linux/native/build_packages.sh build/linux/x64/release/bundle <version> build/packages
+```
+
+A package made this way needs at least the glibc version of the computer that built it, though it asks only for that of Ubuntu 22.04: use it for tests on the same distribution.
+
+To try them by hand, `packaging/linux/native/create_test_vms.sh create <folder with the packages>` makes virtual machines with Ubuntu 26.04 (GNOME), AlmaLinux 10 (GNOME) and openSUSE Tumbleweed (KDE Plasma), each with its package and a sample project. The comment at the top of the script says how to use it and what it needs. AlmaLinux 10 is worth trying before a release, since the workflow doesn't start Mapiah there.
+
+### The AUR package
+
+`mapiah-bin` installs the deb of the release. The AUR has only its recipe, `PKGBUILD`, and a summary of it, `.SRCINFO`, in a git repository of its own. Both are made from `packaging/linux/aur/PKGBUILD.in`: change that file, not the ones in the AUR.
+
+This needs Arch Linux, or a distribution based on it, and the AUR account that maintains the package.
+
+1. Get the package's repository, the first time only. The AUR gives it empty if the package doesn't exist yet. Keep its branch as `master`, the only one the AUR accepts, and set the name and email of its commits, which the AUR shows publicly:
+   ```bash
+   git clone ssh://aur@aur.archlinux.org/mapiah-bin.git ~/devel/aur/mapiah-bin
+   git -C ~/devel/aur/mapiah-bin config user.name "Mapiah developers"
+   git -C ~/devel/aur/mapiah-bin config user.email "contact@mapiah.org"
+   ```
+2. Make the files for the released version:
+   ```bash
+   packaging/linux/aur/make_aur_package.sh <version> ~/devel/aur/mapiah-bin
+   ```
+3. Make the package, install it and try it:
+   ```bash
+   cd ~/devel/aur/mapiah-bin
+   makepkg -si
+   ```
+4. Publish only the two files:
+   ```bash
+   git add PKGBUILD .SRCINFO
+   git commit -m "<version>"
+   git push origin HEAD:master
+   ```
+
+To change the package without a new version of Mapiah, give the script a higher release: `make_aur_package.sh <version> ~/devel/aur/mapiah-bin "" 2`.
+
+To try it before a release, give the script a deb, such as one of a _Test only_ run, and another folder. The version must have only numbers: `make_aur_package.sh 1.0.0 /tmp/mapiah-bin <deb>`.
 
 ## Mapiah Windows test build
 

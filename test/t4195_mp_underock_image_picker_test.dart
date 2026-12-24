@@ -282,7 +282,7 @@ void main() {
       );
       expect(drawing.canvasScale, lessThan(1));
 
-      /// One that fits leaves the zoom as it is.
+      /// One inside the drawing leaves the whole file, and so the zoom, as is.
       final double scale = drawing.canvasScale;
 
       await add(tester, _PickedFile('/home/x/small.png', _png));

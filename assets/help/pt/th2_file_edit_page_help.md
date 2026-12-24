@@ -4,6 +4,8 @@
 
 _Observação: no Mapiah as teclas Ctrl e Meta (Command no macOS) são intercambiáveis. Nas menções de atalhos abaixo usa-se "Ctrl" por brevidade._
 
+No macOS, Ctrl+clique numa linha da árvore do projeto ou numa aba de arquivo abre o menu do botão direito dela. Para selecionar várias linhas, use Command+clique.
+
 ## Índice
 - [Índice](#índice)
 - [Barra superior](#barra-superior)
@@ -566,7 +568,7 @@ A segunda fileira tem a visualização e os auxílios de edição:
 
 * ![Botão imagens](assets/help/images/buttonImages.png "Imagens") _Alterar imagem_ (Alt+I): abre a lista de imagens (veja [Imagens](#imagens)).
 * ![Botão selecionar elemento](assets/help/images/buttonSelectElement.png "Selecionar elemento") _Selecionar_ (C): seleciona elementos (veja [Selecionando elementos](#selecionando-elementos)).
-* ![Botão editar linha](assets/help/images/buttonLineEdit.png "Editar linha") _Editar nó/linha_ (N): edita os pontos de uma linha (veja [Edição de linha](#edição-de-linha)).
+* ![Botão editar linha](assets/help/images/buttonLineEdit.png "Editar linha") _Editar linha_ (N): edita os pontos de uma linha (veja [Edição de linha](#edição-de-linha)).
 * ![Botão adicionar elemento](assets/help/images/buttonAddElement.png "Adicionar elemento") _Criar elemento_: deixe o ponteiro sobre ele para ver os botões abaixo.
   * ![Botão adicionar ponto](assets/help/images/buttonAddPoint.png "Adicionar ponto") _Criar ponto_ (P).
   * ![Botão adicionar linha](assets/help/images/buttonAddLine.png "Adicionar linha") _Criar linha_ (L): veja [Desenhando linhas](#desenhando-linhas).
@@ -802,7 +804,7 @@ Você pode colocar imagens embaixo do desenho, para desenhar sobre elas:
 * **imagens raster**, como croquis digitalizados;
 * **imagens SVG**. Estas só aparecem no Mapiah, já que o XTherion não as tem.
 
-Para adicionar uma, pressione I, ou clique em _Adicionar imagem_ na lista de imagens.
+Para adicionar uma, pressione I, ou clique em _Adicionar imagem_ na lista de imagens. O Mapiah então muda o zoom para mostrar o desenho inteiro, com a nova imagem.
 
 ### A lista de imagens
 

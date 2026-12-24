@@ -6,6 +6,8 @@ New to Mapiah? Start with [Open a project or a file](#open-a-project-or-a-file) 
 
 _Note: Mapiah treats the Ctrl and Meta (Command on macOS) keys as interchangeable. Shortcut mentions below use "Ctrl" for brevity._
 
+On macOS, Ctrl+click on a row of the project tree or on a file tab opens its right-click menu instead. To select several rows, use Command+click.
+
 The complete printable documentation, including installation instructions, help pages, and keyboard shortcuts, is in `Mapiah-User-Guide-en.pdf` at the root of the [Mapiah repository](https://github.com/rsevero/mapiah). A copy is attached to every release.
 
 ## Index
@@ -577,7 +579,7 @@ On macOS, quitting with Cmd+Q or from the Dock also asks.
 * _Save all_ (Ctrl+Alt+S): saves every file with unsaved changes (see [Save all](#save-all)).
 * _Run Therion_ (T): runs Therion on the open project (see [Run Therion](#run-therion)).
 * _Settings_: opens Mapiah's settings.
-* _Keyboard Shortcuts_ (Ctrl+K): shows the shortcuts of this page or, when a file is open, those of the drawing editor.
+* _Keyboard shortcuts_ (Ctrl+K): shows the shortcuts of this page or, when a file is open, those of the drawing editor.
 * _Help_ (F1): shows this page or, when a file is open, the help of the drawing editor.
 * _About Mapiah_: shows Mapiah's version and other information.
 

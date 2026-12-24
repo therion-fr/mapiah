@@ -2,6 +2,7 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show FlutterVersion;
+import 'package:mapiah/src/auxiliary/mp_platform.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 
@@ -9,13 +10,22 @@ import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 enum MPBuildMode { debug, profile, release }
 
 /// The package a Mapiah build was made for, as set with `--dart-define` by
-/// the release builds.
-enum MPBuildPackage { appImage, flatpak, macOSDmg, windowsInstaller }
+/// the release builds or, for the deb, the rpm and the AUR package, made from
+/// one build, by a file in the package (see [MPPlatform.linuxPackageMarker]).
+enum MPBuildPackage {
+  appImage,
+  aur,
+  deb,
+  flatpak,
+  macOSDmg,
+  rpm,
+  windowsInstaller,
+}
 
 /// What a running Mapiah is: its platform, package, window mode and build
 /// mode, shown in the _About Mapiah_ dialog.
 ///
-/// Avoids `dart:io`, so it also describes a web build.
+/// Avoids `dart:io` itself, so it also describes a web build.
 class MPBuildDescription {
   /// The build mode of this build.
   static MPBuildMode get currentBuildMode {
@@ -49,7 +59,18 @@ class MPBuildDescription {
       return MPBuildPackage.windowsInstaller;
     }
 
-    return null;
+    return packageFromLinuxMarker(MPPlatform.linuxPackageMarker);
+  }
+
+  /// The package [marker] names (see [MPPlatform.linuxPackageMarker]), or
+  /// null when it names none.
+  static MPBuildPackage? packageFromLinuxMarker(String marker) {
+    return switch (marker) {
+      mpLinuxPackageMarkerAur => MPBuildPackage.aur,
+      mpLinuxPackageMarkerDeb => MPBuildPackage.deb,
+      mpLinuxPackageMarkerRpm => MPBuildPackage.rpm,
+      _ => null,
+    };
   }
 
   /// The platform's name: the operating system, or _Web_ with the language
@@ -79,8 +100,11 @@ class MPBuildDescription {
   ) {
     return switch (package) {
       MPBuildPackage.appImage => 'AppImage',
+      MPBuildPackage.aur => 'AUR',
+      MPBuildPackage.deb => 'deb',
       MPBuildPackage.flatpak => 'Flatpak',
       MPBuildPackage.macOSDmg => 'DMG',
+      MPBuildPackage.rpm => 'rpm',
       MPBuildPackage.windowsInstaller =>
         appLocalizations.aboutMapiahDialogPackageWindowsInstaller,
     };

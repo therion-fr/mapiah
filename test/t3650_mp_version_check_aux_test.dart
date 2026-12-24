@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapiah/src/auxiliary/mp_build_description.dart';
 import 'package:mapiah/src/auxiliary/mp_version_check_aux.dart';
+import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -82,6 +83,8 @@ void main() {
         assetName(MPBuildPackage.appImage),
         'Mapiah-1.7.0-linux-x86_64.AppImage',
       );
+      expect(assetName(MPBuildPackage.deb), 'Mapiah-1.7.0-linux-amd64.deb');
+      expect(assetName(MPBuildPackage.rpm), 'Mapiah-1.7.0-linux-x86_64.rpm');
       expect(
         assetName(MPBuildPackage.macOSDmg),
         'Mapiah-v1.7.0-macOS-universal.dmg',
@@ -107,8 +110,93 @@ void main() {
       );
     });
 
-    test('is null for the Flatpak, not on the release page', () {
+    test('is null for the Flatpak and the AUR package, not on the release '
+        'page', () {
       expect(assetName(MPBuildPackage.flatpak), isNull);
+      expect(assetName(MPBuildPackage.aur), isNull);
+    });
+  });
+
+  test('the deb and the rpm have the names and the package file Mapiah '
+      'looks for', () {
+    final String script = File('packaging/linux/native/build_packages.sh')
+        .readAsStringSync();
+
+    for (final (String suffix, String marker) in <(String, String)>[
+      (mpMapiahReleaseAssetDebSuffix, mpLinuxPackageMarkerDeb),
+      (mpMapiahReleaseAssetRpmSuffix, mpLinuxPackageMarkerRpm),
+    ]) {
+      expect(
+        script,
+        contains('$mpMapiahReleaseAssetPrefix\$MAPIAH_VERSION$suffix'),
+      );
+      expect(script, contains("printf '$marker\\n' > bundle/data/package"));
+    }
+  });
+
+  test('the AUR package has the name, the package file and the deb Mapiah '
+      'looks for', () {
+    final String recipe = File('packaging/linux/aur/PKGBUILD.in')
+        .readAsStringSync();
+
+    expect(recipe, contains('pkgname=$mpMapiahAurPackageName\n'));
+    expect(
+      recipe,
+      contains(
+        "printf '$mpLinuxPackageMarkerAur\\n' > "
+        '"\$pkgdir/usr/lib/mapiah/data/package"',
+      ),
+    );
+    expect(
+      recipe,
+      contains(
+        '/v\$pkgver/$mpMapiahReleaseAssetPrefix\$pkgver'
+        '$mpMapiahReleaseAssetDebSuffix"',
+      ),
+    );
+  });
+
+  group('isAurPackageUpToDate', () {
+    bool isUpToDate(
+      List<Map<String, Object>> packages, {
+      int statusCode = 200,
+    }) => isAurPackageUpToDate(
+      statusCode: statusCode,
+      body: jsonEncode(<String, Object>{'results': packages}),
+      version: '1.8.0',
+    );
+
+    Map<String, Object> package(String version, {String? name}) =>
+        <String, Object>{
+          'Name': name ?? mpMapiahAurPackageName,
+          'Version': version,
+        };
+
+    test('is true when the AUR has the version or a later one', () {
+      expect(isUpToDate(<Map<String, Object>>[package('1.8.0-1')]), isTrue);
+      expect(isUpToDate(<Map<String, Object>>[package('1.8.0-3')]), isTrue);
+      expect(isUpToDate(<Map<String, Object>>[package('1.10.0-1')]), isTrue);
+    });
+
+    test('is false when the AUR still has an earlier version', () {
+      expect(isUpToDate(<Map<String, Object>>[package('1.7.9-2')]), isFalse);
+    });
+
+    test('is false when the answer has no version of the package', () {
+      expect(isUpToDate(<Map<String, Object>>[]), isFalse);
+      expect(
+        isUpToDate(<Map<String, Object>>[package('1.8.0-1', name: 'mapiah')]),
+        isFalse,
+      );
+      expect(isUpToDate(<Map<String, Object>>[package('')]), isFalse);
+      expect(
+        isUpToDate(<Map<String, Object>>[package('1.8.0-1')], statusCode: 503),
+        isFalse,
+      );
+      expect(
+        isAurPackageUpToDate(statusCode: 200, body: '[]', version: '1.8.0'),
+        isFalse,
+      );
     });
   });
 

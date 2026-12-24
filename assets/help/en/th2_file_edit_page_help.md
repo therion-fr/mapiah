@@ -4,6 +4,8 @@ This is where you edit your drawings, the `.th2` files.
 
 _Note: Mapiah treats the Ctrl and Meta (Command on macOS) keys as interchangeable. Shortcut mentions below use "Ctrl" for brevity._
 
+On macOS, Ctrl+click on a row of the project tree or on a file tab opens its right-click menu instead. To select several rows, use Command+click.
+
 ## Index
 - [Index](#index)
 - [Top bar](#top-bar)
@@ -101,7 +103,7 @@ _Note: Mapiah treats the Ctrl and Meta (Command on macOS) keys as interchangeabl
 * _Save all_ (Ctrl+Alt+S): saves every file with unsaved changes. It is shown only while there are any.
 * ![Run Therion icon](assets/help/images/iconRunTherion.png "Run Therion") _Run Therion_ (T): runs Therion on the open project. It is disabled without a project that has a configuration file, and while the active tab is a file outside the project.
 * ![Settings icon](assets/help/images/iconSettings.png "Settings") _Settings_: opens Mapiah's settings.
-* ![Keyboard shortcuts icon](assets/help/images/iconKeyboardShortcuts.png "Keyboard shortcuts") _Keyboard Shortcuts_ (Ctrl+K): shows the shortcuts of the drawing editor or, when no file is open, those of the main page.
+* ![Keyboard shortcuts icon](assets/help/images/iconKeyboardShortcuts.png "Keyboard shortcuts") _Keyboard shortcuts_ (Ctrl+K): shows the shortcuts of the drawing editor or, when no file is open, those of the main page.
 * ![Help icon](assets/help/images/iconHelp.png "Help") _Help_ (F1): shows this page or, when no file is open, the help of the main page.
 * ![About icon](assets/help/images/iconAbout.png "About Mapiah") _About Mapiah_: shows Mapiah's version and other information.
 
@@ -171,7 +173,7 @@ Each file keeps its undo history while the project is open, even after you save 
 
 **In all the files of the project**, press _Ctrl+Shift+F_ or click the magnifying glass at the top of the project tree. `.th2` files aren't searched.
 
-To replace, click _Toggle replace_ at the start of the find bar. In the active file, you can use _Replace_ or _Replace All_. In all the files, only _Replace All_.
+To replace, click _Toggle replace_ at the start of the find bar. In the active file, you can use _Replace_ or _Replace all_. In all the files, only _Replace all_.
 
 ### Autocomplete
 
@@ -566,14 +568,14 @@ The second row has the view and the editing aids:
 
 * ![Images button](assets/help/images/buttonImages.png "Images") _Change image_ (Alt+I): opens the list of images (see [Images](#images)).
 * ![Select element button](assets/help/images/buttonSelectElement.png "Select element") _Select_ (C): selects elements (see [Selecting elements](#selecting-elements)).
-* ![Line edit button](assets/help/images/buttonLineEdit.png "Line edit") _Node/line edit_ (N): edits the points of a line (see [Line edit](#line-edit)).
+* ![Line edit button](assets/help/images/buttonLineEdit.png "Line edit") _Edit line_ (N): edits the points of a line (see [Line edit](#line-edit)).
 * ![Add element button](assets/help/images/buttonAddElement.png "Add element") _Add element_: rest the pointer on it to see the buttons below.
   * ![Add point button](assets/help/images/buttonAddPoint.png "Add point") _Add point_ (P).
   * ![Add line button](assets/help/images/buttonAddLine.png "Add line") _Add line_ (L): see [Drawing lines](#drawing-lines).
   * ![Add freehand line button](assets/help/images/buttonAddFreehandLine.png "Add freehand line") _Add freehand line_ (F): drag the pointer to draw. The line is simplified and made of straight line segments.
   * ![Add area button](assets/help/images/buttonAddArea.png "Add area") _Add area_ (A): click the lines that are the border of the area.
   * _Add image_ (I) and _Add scrap_ (K).
-* ![Zoom options button](assets/help/images/buttonZoomOptions.png "Zoom options") _Zoom Options_: rest the pointer on it to see the zoom buttons (see [Zoom and panning](#zoom-and-panning)).
+* ![Zoom options button](assets/help/images/buttonZoomOptions.png "Zoom options") _Zoom options_: rest the pointer on it to see the zoom buttons (see [Zoom and panning](#zoom-and-panning)).
 
 The types you used last also have buttons of their own. Click one to add an element of that type. To hide these buttons, turn off the _Show last used PLA type buttons_ setting.
 
@@ -647,7 +649,7 @@ A map connection is a line that links a cross-section to its station. Mapiah can
 1. Select one or more points of the type _Section_.
 2. Press Ctrl+Alt+X, or click _Create map connection lines_.
 
-The `-scrap` option of each point must end with `-xs-` and the name of the station, as in `cave-xs-12`. The active scrap must have a `station` point with that name. If both exist, Mapiah draws a line of the type _Map Connection_ between the two points.
+The `-scrap` option of each point must end with `-xs-` and the name of the station, as in `cave-xs-12`. The active scrap must have a `station` point with that name. If both exist, Mapiah draws a line of the type _Map connection_ between the two points.
 
 ## Selecting elements
 
@@ -802,7 +804,7 @@ You can put images under the drawing, to draw over them:
 * **raster images**, such as scanned sketches;
 * **SVG images**. These only show in Mapiah, as XTherion doesn't have them.
 
-To add one, press I, or click _Add image_ in the list of images.
+To add one, press I, or click _Add image_ in the list of images. Mapiah then zooms to show the whole drawing, with the new image.
 
 ### The list of images
 
@@ -1130,15 +1132,15 @@ In both, _Snap to inactive scraps_ adds the targets of the inactive scraps that 
 
 ## Zoom and panning
 
-**To zoom**, turn the mouse wheel, or rest the pointer on _Zoom Options_ and click a button:
+**To zoom**, turn the mouse wheel, or rest the pointer on _Zoom options_ and click a button:
 
-* ![Zoom in button](assets/help/images/buttonZoomIn.png "Zoom in") _Zoom In_ (= or +).
+* ![Zoom in button](assets/help/images/buttonZoomIn.png "Zoom in") _Zoom in_ (= or +).
 * ![Zoom One to One button](assets/help/images/buttonZoomOneToOne.png "Zoom one to one") _Zoom 1:1_ (1): one unit of the drawing is one screen pixel.
 * ![Zoom to selection button](assets/help/images/buttonZoomSelection.png "Zoom to selection") _Zoom to selection_ (2): shows the selected elements.
 * ![Zoom to scrap button](assets/help/images/buttonZoomScrap.png "Zoom to scrap") _Show scrap_ (3): shows the active scrap.
 * ![Zoom to file button](assets/help/images/buttonZoomFile.png "Zoom to file") _Show file_ (4): shows the whole drawing.
 * ![Zoom to selection window button](assets/help/images/buttonZoomSelectionWindow.png "Zoom to selection window") _Zoom selection window_ (5): shows the part of the drawing you mark with a drag.
-* ![Zoom out button](assets/help/images/buttonZoomOut.png "Zoom out") _Zoom Out_ (- or _).
+* ![Zoom out button](assets/help/images/buttonZoomOut.png "Zoom out") _Zoom out_ (- or _).
 
 **To pan**, drag with the right mouse button. To use the middle button (the wheel) instead, change the _Mouse button that pans the drawing_ setting. Ctrl+mouse wheel pans vertically, and Shift+mouse wheel pans horizontally.
 
