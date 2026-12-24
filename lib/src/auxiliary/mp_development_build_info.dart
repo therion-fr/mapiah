@@ -47,9 +47,13 @@ class MPDevelopmentBuildInfo {
 
   static Future<MPDevelopmentBuildInfo?>? _cached;
 
+  /// The contents of `build_info.json` in a web build, which has no folder to
+  /// read it from. `packaging/web/build.sh` sets it.
+  static const String _webBuildInfo = String.fromEnvironment('mapiahBuildInfo');
+
   /// The build information, read once from `build_info.json`, or null for a
-  /// build exactly on a release tag, or without the file (a web build, a
-  /// build made without git).
+  /// build exactly on a release tag, or without the information (a build made
+  /// without git).
   static Future<MPDevelopmentBuildInfo?> get() {
     return _cached ??= _readBuildInfoFile();
   }
@@ -86,11 +90,13 @@ class MPDevelopmentBuildInfo {
   }
 
   static Future<MPDevelopmentBuildInfo?> _readBuildInfoFile() async {
-    if (kIsWeb) {
-      return null;
-    }
-
     try {
+      if (kIsWeb) {
+        return _webBuildInfo.isEmpty
+            ? null
+            : fromJson(jsonDecode(_webBuildInfo));
+      }
+
       final File file = File(
         buildInfoFilePath(
           executablePath: MPPlatform.resolvedExecutable,

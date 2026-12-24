@@ -8,6 +8,7 @@
 // CAPTURES=<folder> also writes images of the window there. STEP=<text> runs only the steps that have
 // this text in their title.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 import * as playwright from 'playwright';
@@ -93,8 +94,9 @@ async function capture(page, name) {
 // A browser window on the test shell, or on Mapiah alone, with a draft of its own.
 // With `frameDelay`, each frame of the pages comes that many milliseconds late. With `isMac`, the
 // pages take the system for macOS. With `isMacFirefox` too, a click with the Control key has the
-// events of Firefox there: `button` tells the right button and `buttons` the left one, and no `click`
-// follows (`mouseDown` of its `nsCocoaWindow.mm`). Else they are those of Chrome.
+// events of Firefox there: `button` tells the right button and `buttons` the left one, so that the
+// press comes as a move (`mouseDown` of its `nsCocoaWindow.mm`, then `ToPointerEventMessage` of its
+// `PointerEventHandler.cpp`), and no `click` follows. Else they are those of Chrome.
 async function openWindow(browser, problems, path = '/', { frameDelay = 0, isMac = false, isMacFirefox = false } = {}) {
   const draft = {
     files: { ...DRAFT }, images: {}, settings: {}, settingsChanges: [], isSessionOpen: true, gate: undefined,
@@ -139,7 +141,8 @@ async function openWindow(browser, problems, path = '/', { frameDelay = 0, isMac
         event.preventDefault();
         if (event.type === 'click') return;
         const { clientX, clientY, screenX, screenY, pointerId, pointerType, buttons } = event;
-        event.target.dispatchEvent(new PointerEvent(event.type, {
+        const type = event.type === 'pointerdown' ? 'pointermove' : event.type;
+        event.target.dispatchEvent(new PointerEvent(type, {
           bubbles: true, cancelable: true, composed: true, isPrimary: true, ctrlKey: true,
           clientX, clientY, screenX, screenY, pointerId, pointerType, buttons, button: 2,
         }));
@@ -663,6 +666,21 @@ const steps = {
 
   'opens its menus with Control and a click in Firefox on a Mac': (open, name) =>
     opensMenusWithControl(open, `${name}-firefox`, { isMac: true, isMacFirefox: true }),
+
+  'tells its exact version': async (open, name) => {
+    const { page, mapiah, waitFor } = await open();
+    await waitFor('document/shown');
+    await mapiah().getByRole('button', { name: 'About Mapiah' }).first().click();
+    const revision = (await readFile(join(folder, 'REVISION'), 'utf8')).trim();
+    await mapiah().getByText('Development build').waitFor({ timeout: FOCUS_TIMEOUT_MS });
+    // Flutter tells the text of a line that can be selected only once it has the focus.
+    const line = mapiah().locator('input, textarea').first();
+    await line.click({ force: true });
+    await page.waitForTimeout(SETTLE_MS);
+    const text = await line.inputValue();
+    assert.ok(text.includes(revision.slice(0, 7)), `the commit line is "${text}"`);
+    await capture(page, `${name}-about`);
+  },
 
   'shows only the menu of Mapiah': async (open, name) => {
     const { draft, context, page, mapiah, shell, received, waitFor, where } = await open();

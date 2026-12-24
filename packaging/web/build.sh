@@ -16,8 +16,11 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
 fi
 
 revision=$(git rev-parse HEAD)
+# What _About Mapiah_ shows: the version alone does not tell two builds apart.
+dart scripts/write_build_info.dart build/web_build_info.json
 flutter build web --release --target lib/main_underock.dart --base-href /mapiah/ \
-    --csp --no-web-resources-cdn --output build/web_underock
+    --csp --no-web-resources-cdn --output build/web_underock \
+    --dart-define="mapiahBuildInfo=$(tr -d '\n' < build/web_build_info.json)"
 # Only debugging tools read these files, 8 MB of them.
 find build/web_underock -type f \( -name '*.symbols' -o -name '*.map' \) -delete
 cp LICENSE.md build/web_underock/LICENSE.md

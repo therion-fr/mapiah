@@ -97,6 +97,7 @@ extension type _PointerEventInit._(JSObject _) implements JSObject {
     bool isPrimary,
     int button,
     int buttons,
+    bool ctrlKey,
     num clientX,
     num clientY,
     num screenX,
@@ -286,7 +287,16 @@ class _MPWebBrowser implements MPUnderockBrowser {
     int? pressedPointerId;
     bool isClickOver = true;
 
-    void sendAgain(_PointerEvent event, String type, {required int buttons}) {
+    /// The value of `buttons` in the last event of a pointer.
+    int lastButtons = 0;
+
+    void sendAgain(
+      _PointerEvent event,
+      String type, {
+      required int button,
+      required int buttons,
+      bool ctrlKey = false,
+    }) {
       event
         ..preventDefault()
         ..stopImmediatePropagation();
@@ -300,8 +310,9 @@ class _MPWebBrowser implements MPUnderockBrowser {
             pointerId: event.pointerId,
             pointerType: event.pointerType,
             isPrimary: true,
-            button: _rightButton,
+            button: button,
             buttons: buttons,
+            ctrlKey: ctrlKey,
             clientX: event.clientX,
             clientY: event.clientY,
             screenX: event.screenX,
@@ -311,49 +322,78 @@ class _MPWebBrowser implements MPUnderockBrowser {
       );
     }
 
-    /// Firefox tells the right button in `button` for a click with the Control
-    /// key, but the main one in `buttons`, which is what Flutter reads.
-    bool isMainPress(_PointerEvent event) =>
-        (event.button == _mainButton) ||
-        (event.ctrlKey &&
-            (event.button == _rightButton) &&
-            (event.buttons == _mainButtonPressed));
-
     void onDown(_PointerEvent event) {
-      /// Not the press sent again, which comes here too.
-      if (isMainPress(event)) {
+      lastButtons = event.buttons;
+
+      /// Not the right button sent again, which comes here too.
+      if (event.button == _mainButton) {
         pressedPointerId = null;
         isClickOver = true;
       }
 
-      if (isMainPress(event) &&
+      if ((event.button == _mainButton) &&
           event.ctrlKey &&
           opensMenuAt(
             Offset(event.clientX.toDouble(), event.clientY.toDouble()),
           )) {
         pressedPointerId = event.pointerId;
-
-        /// No click follows the right button that Firefox tells.
-        isClickOver = event.button != _mainButton;
-        sendAgain(event, 'pointerdown', buttons: _rightButtonPressed);
+        isClickOver = false;
+        sendAgain(
+          event,
+          'pointerdown',
+          button: _rightButton,
+          buttons: _rightButtonPressed,
+        );
       }
     }
 
     void onUp(_PointerEvent event) {
+      lastButtons = event.buttons;
+
       /// Its button depends on the browser, and on the Control key still down.
       if (event.pointerId == pressedPointerId) {
         pressedPointerId = null;
-        sendAgain(event, 'pointerup', buttons: 0);
+        sendAgain(event, 'pointerup', button: _rightButton, buttons: 0);
       }
     }
 
-    /// A move without a button tells that the release never came. Flutter
-    /// gets it, and ends the press of the right button by itself.
+    /// Whether [event] is the press of a click with the Control key in Firefox.
+    /// Firefox tells the right button in `button`, but the main one in
+    /// `buttons`: it takes it for a second button pressed over a first one, and
+    /// so sends a move, never a press.
+    bool isPressToldAsMove(_PointerEvent event) =>
+        event.ctrlKey &&
+        (event.button == _rightButton) &&
+        (event.buttons == _mainButtonPressed) &&
+        (lastButtons == 0);
+
     void onMove(_PointerEvent event) {
+      final bool isPress = isPressToldAsMove(event);
+
+      lastButtons = event.buttons;
+
+      if (isPress) {
+        /// Comes to [onDown], as the press of the other browsers.
+        sendAgain(
+          event,
+          'pointerdown',
+          button: _mainButton,
+          buttons: _mainButtonPressed,
+          ctrlKey: true,
+        );
+
+        /// No click follows in Firefox.
+        isClickOver = true;
+
+        return;
+      }
+
       if (event.pointerId != pressedPointerId) {
         return;
       }
 
+      /// A move without a button tells that the release never came. Flutter
+      /// gets it, and ends the press of the right button by itself.
       if (event.buttons == 0) {
         pressedPointerId = null;
       } else {
@@ -361,7 +401,10 @@ class _MPWebBrowser implements MPUnderockBrowser {
       }
     }
 
-    void onCancel(_PointerEvent event) => pressedPointerId = null;
+    void onCancel(_PointerEvent event) {
+      lastButtons = 0;
+      pressedPointerId = null;
+    }
 
     /// Not all the browsers send it. Flutter would take it for the press of a
     /// screen reader.
