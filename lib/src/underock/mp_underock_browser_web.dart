@@ -177,6 +177,10 @@ class _MPWebBrowser implements MPUnderockBrowser {
   /// The buttons, as Flutter describes them to the screen readers.
   static const String _buttonSelector = 'flt-semantics[role="button"]';
 
+  /// The controls whose short clicks Flutter keeps for itself, as it marks
+  /// them (`ClickDebouncer` of its web engine).
+  static const String _controlSelector = '[flt-tappable]';
+
   static const Set<String> _textTags = <String>{'INPUT', 'TEXTAREA'};
 
   /// The buttons of the mouse, as in `button` of an event.
@@ -423,6 +427,20 @@ class _MPWebBrowser implements MPUnderockBrowser {
       ..addEventListener('pointermove', onMove.toJS, true)
       ..addEventListener('pointerup', onUp.toJS, true)
       ..addEventListener('pointercancel', onCancel.toJS, true);
+  }
+
+  @override
+  void listenControlPress(void Function(Offset position) onPress) {
+    void listener(_PointerEvent event) {
+      final JSAny? target = event.target;
+
+      if (target.isA<JSObject>() &&
+          ((target! as _Element).closest(_controlSelector) != null)) {
+        onPress(Offset(event.clientX.toDouble(), event.clientY.toDouble()));
+      }
+    }
+
+    _window.addEventListener('pointerdown', listener.toJS, true);
   }
 
   @override

@@ -9,6 +9,7 @@ import 'package:mapiah/src/underock/mp_underock_autosave.dart';
 import 'package:mapiah/src/underock/mp_underock_browser.dart';
 import 'package:mapiah/src/underock/mp_underock_clipboard_refusal.dart';
 import 'package:mapiah/src/underock/mp_underock_host.dart';
+import 'package:mapiah/src/underock/mp_underock_press.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
 import 'package:mapiah/src/widgets/mp_mac_control_click_widget.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +27,8 @@ Future<void> main() async {
   final MPUnderockBrowser browser = mpUnderockBrowser()
     ..keepAddress()
     ..keepTextFocus()
-    ..openMenuOnControlClick(MPMacControlClickWidget.opensMenuAt);
+    ..openMenuOnControlClick(MPMacControlClickWidget.opensMenuAt)
+    ..listenControlPress(MPUnderockPress.tellTapRegions);
   final MPUnderockHost host = await MPUnderockHost.open(
     browser: browser,
     page: Uri.base,

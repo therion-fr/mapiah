@@ -667,6 +667,24 @@ const steps = {
   'opens its menus with Control and a click in Firefox on a Mac': (open, name) =>
     opensMenusWithControl(open, `${name}-firefox`, { isMac: true, isMacFirefox: true }),
 
+  'closes the menu of a row with a short click': async (open) => {
+    const { page, mapiah, waitFor } = await open();
+    await waitFor('document/shown');
+    const row = (label) => mapiah().locator(`flt-semantics[aria-label="${label}"]`).first();
+    const entry = mapiah().getByText('Remove from project').first();
+    await row('a.th').waitFor({ timeout: START_TIMEOUT_MS });
+    // The menu opens to the right of the pointer: the start of the rows stays free.
+    for (const label of ['a.th', 'thconfig', 'plan.th2']) {
+      const from = await row('a.th').boundingBox();
+      await page.mouse.click(from.x + from.width - 20, from.y + from.height / 2, { button: 'right' });
+      await entry.waitFor({ timeout: FOCUS_TIMEOUT_MS });
+      const to = await row(label).boundingBox();
+      await page.mouse.click(to.x + 100, to.y + to.height / 2);
+      await entry.waitFor({ state: 'hidden', timeout: FOCUS_TIMEOUT_MS });
+      await page.waitForTimeout(SETTLE_MS);
+    }
+  },
+
   'tells its exact version': async (open, name) => {
     const { page, mapiah, waitFor } = await open();
     await waitFor('document/shown');

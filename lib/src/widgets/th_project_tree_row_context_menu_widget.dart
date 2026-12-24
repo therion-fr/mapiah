@@ -111,15 +111,26 @@ class _THProjectTreeRowContextMenuWidgetState
       controller: _menuController,
       menuChildren: _menuChildren,
       onClose: widget.onAfterClose,
-      child: MPMacControlClickWidget(
-        onControlClick: _openMenuAt,
-        child: GestureDetector(
-          onSecondaryTapUp: (TapUpDetails details) =>
-              _openMenuAt(details.localPosition),
-          child: widget.child,
+      child: TapRegion(
+        onTapInside: _closeOnPress,
+        child: MPMacControlClickWidget(
+          onControlClick: _openMenuAt,
+          child: GestureDetector(
+            onSecondaryTapUp: (TapUpDetails details) =>
+                _openMenuAt(details.localPosition),
+            child: widget.child,
+          ),
         ),
       ),
     );
+  }
+
+  /// Closes the menu on a press on its own row. [MenuAnchor] only closes it on
+  /// a press elsewhere, as it takes the row for a part of the menu.
+  void _closeOnPress(PointerDownEvent _) {
+    if (_menuController.isOpen) {
+      _menuController.close();
+    }
   }
 
   /// Stores the current items and opens the menu after they are built.

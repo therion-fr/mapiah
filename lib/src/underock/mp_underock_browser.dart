@@ -78,6 +78,11 @@ abstract interface class MPUnderockBrowser {
   /// plain click, and the menu would not open.
   void openMenuOnControlClick(bool Function(Offset position) opensMenuAt);
 
+  /// Calls [onPress] with the position of each press on a control, before
+  /// Flutter gets it. Flutter may keep such a press for itself: see
+  /// `MPUnderockPress`.
+  void listenControlPress(void Function(Offset position) onPress);
+
   /// Gives the page the focus of the keyboard.
   void takeFocus();
 

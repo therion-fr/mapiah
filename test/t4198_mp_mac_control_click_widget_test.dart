@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapiah/src/widgets/mp_mac_control_click_widget.dart';
@@ -72,6 +73,49 @@ void main() {
       expect(find.text('Rename'), findsNothing);
       expect(taps, 1);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  });
+
+  testWidgets('a click on the row of an open menu closes it', (
+    WidgetTester tester,
+  ) async {
+    int taps = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: THProjectTreeRowContextMenuWidget(
+            rowId: 'row',
+            menuChildrenBuilder: () => <Widget>[
+              MenuItemButton(onPressed: () {}, child: const Text('Rename')),
+            ],
+            child: InkWell(
+              onTap: () => taps++,
+              child: const SizedBox(width: 400, height: 40),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final Finder row = find.byType(InkWell).first;
+
+    await tester.tap(row, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Rename'), findsOneWidget);
+
+    await tester.tapAt(tester.getTopLeft(row) + const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Rename'), findsNothing);
+    expect(taps, 1);
+
+    await tester.tap(row, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tapAt(
+      tester.getTopLeft(row) + const Offset(10, 10),
+      buttons: kSecondaryButton,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Rename'), findsOneWidget);
   });
 
   testWidgets('opens a menu on a row of the tree and in a text only', (

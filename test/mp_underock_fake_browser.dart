@@ -140,6 +140,9 @@ class MPUnderockFakeBrowser implements MPUnderockBrowser {
   void openMenuOnControlClick(bool Function(Offset position) opensMenuAt) {}
 
   @override
+  void listenControlPress(void Function(Offset position) onPress) {}
+
+  @override
   void Function() listenMessages(
     void Function(MPUnderockWindowMessage message) onMessage,
   ) {
