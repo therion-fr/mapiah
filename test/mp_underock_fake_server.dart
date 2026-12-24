@@ -377,6 +377,7 @@ class MPUnderockFakeServer {
       ('PUT', 'octets') => _write(path, request),
       ('PUT', 'image') => _addImage(path, request),
       ('DELETE', 'octets') => _delete(path, request),
+      ('POST', 'deplacement') => _move(request),
       _ => http.Response('', 404),
     };
   }
@@ -562,6 +563,64 @@ class MPUnderockFakeServer {
     files.remove(path);
 
     return http.Response('', 204);
+  }
+
+  /// Moves a file, and corrects the words that are its path.
+  http.Response _move(http.Request request) {
+    final Map<String, dynamic> body =
+        jsonDecode(request.body) as Map<String, dynamic>;
+    final String from = body['de'] as String;
+    final String to = body['vers'] as String;
+    final MPUnderockFakeFile? file = files[from];
+
+    if (isUpdating) {
+      return _refusal(409, 'mise_a_jour_en_cours');
+    }
+
+    if (file == null) {
+      return _refusal(404, 'introuvable');
+    }
+
+    if (body['base'] != fingerprintOf(file.bytes)) {
+      return _refusal(409, 'fichier_change');
+    }
+
+    if (files.containsKey(to)) {
+      return _refusal(409, 'fichier_existe');
+    }
+
+    files.remove(from);
+    files[to] = file;
+
+    int fixed = 0;
+
+    if (body['corriger'] == true) {
+      for (final String path in files.keys.toList()) {
+        final List<String> lines = <String>[];
+
+        for (final String line in textOf(path).split('\n')) {
+          final List<String> words = line.split(' ');
+
+          if (words.contains(from)) {
+            fixed++;
+          }
+
+          lines.add(
+            words.map((String word) => (word == from) ? to : word).join(' '),
+          );
+        }
+
+        files[path]!.bytes = utf8.encode(lines.join('\n'));
+      }
+    }
+
+    return http.Response(
+      jsonEncode(<String, Object>{
+        'empreinte': fingerprintOf(file.bytes),
+        'corriges': fixed,
+      }),
+      200,
+    );
   }
 
   http.Response _answerCompilation(

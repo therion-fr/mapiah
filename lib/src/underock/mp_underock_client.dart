@@ -44,6 +44,7 @@ class MPUnderockRefusal<T> extends MPUnderockResult<T> {
   static const String imageUnreadableCode = 'image_illisible';
   static const String wrongImageFormatCode = 'format_image_refuse';
   static const String binaryTextCode = 'texte_binaire';
+  static const String fixImpossibleCode = 'correction_impossible';
   static const String updatingCode = 'mise_a_jour_en_cours';
   static const String noCompilationCode = 'compilation_indisponible';
   static const String tooManyCompilationsCode = 'trop_de_compilations';
@@ -267,6 +268,31 @@ class MPUnderockClient {
     address.bytesRoute(path),
     headers: <String, String>{'If-Match': '"$fingerprint"'},
     read: (http.Response response) {},
+  );
+
+  /// Moves the file at [from], which has [fingerprint], to [to], and corrects
+  /// every line of the draft that names it. The server does all of it or
+  /// nothing. Gives the number of lines it changed.
+  Future<MPUnderockResult<int>> move(
+    String from,
+    String to, {
+    required String fingerprint,
+  }) => _send(
+    'POST',
+    address.moveRoute,
+    body: utf8.encode(
+      jsonEncode(<String, Object>{
+        'de': from,
+        'vers': to,
+        'base': fingerprint,
+        'corriger': true,
+      }),
+    ),
+    contentType: _jsonContentType,
+
+    /// The server reads the whole project to correct it.
+    timeout: mpUnderockLargeAnswerTimeout,
+    read: (http.Response response) => _jsonOf(response)['corriges'] as int,
   );
 
   /// Asks the server to compile the current files of the draft from

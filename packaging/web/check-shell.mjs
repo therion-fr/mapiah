@@ -254,7 +254,7 @@ async function opensMenusWithControl(open, name, options) {
   await page.waitForTimeout(START_SETTLE_MS);
   await mapiah().locator('flt-semantics[aria-label="a.th"]').first()
     .click({ modifiers: ['Control'] });
-  const manage = mapiah().getByText('Renommer, déplacer ou supprimer…');
+  const manage = mapiah().getByText('Déplacer ou supprimer…');
   await manage.waitFor({ timeout: FOCUS_TIMEOUT_MS });
   await capture(page, `${name}-mac-tree`);
   await manage.click();
@@ -667,6 +667,73 @@ const steps = {
   'opens its menus with Control and a click in Firefox on a Mac': (open, name) =>
     opensMenusWithControl(open, `${name}-firefox`, { isMac: true, isMacFirefox: true }),
 
+  'renames a file in the tree': async (open, name) => {
+    const { draft, page, mapiah, shell, received, waitFor, where } = await open();
+    const row = (label) => mapiah().locator(`flt-semantics[aria-label="${label}"]`).first();
+    const field = mapiah().getByLabel('Nouveau nom').first();
+    const rename = async (label) => {
+      await row(label).waitFor({ timeout: FOCUS_TIMEOUT_MS });
+      await row(label).click({ button: 'right' });
+      await mapiah().getByText('Renommer…').click({ timeout: FOCUS_TIMEOUT_MS });
+      await field.waitFor({ timeout: FOCUS_TIMEOUT_MS });
+      await page.waitForTimeout(SETTLE_MS);
+    };
+    const shown = async (file) => {
+      const end = Date.now() + FOCUS_TIMEOUT_MS;
+      while ((await received('document/shown')).at(-1)?.file !== file) {
+        assert.ok(Date.now() < end, `${file} is not shown`);
+        await page.waitForTimeout(100);
+      }
+    };
+    await waitFor('document/shown');
+    await shell('request', 'document/open', { file: 'plan.th2' });
+    await shown('plan.th2');
+
+    // Escape gives up. The menu gave the focus to the field.
+    await rename('plan.th2');
+    assert.match(await where(), /^mapiah input/, 'focus in the field');
+    await page.keyboard.type('perdu');
+    await capture(page, `${name}-rename-field`);
+    await page.keyboard.press('Escape');
+    await row('plan.th2').waitFor({ timeout: FOCUS_TIMEOUT_MS });
+
+    // A name that is taken stays in the field, then another one is accepted with Enter.
+    draft.files['pris.th2'] = DRAFT['plan.th2'];
+    await rename('plan.th2');
+    await page.keyboard.type('pris');
+    await page.keyboard.press('Enter');
+    await mapiah().getByText('porte déjà le nom').first().waitFor({ timeout: FOCUS_TIMEOUT_MS });
+    await page.waitForTimeout(SETTLE_MS);
+    await capture(page, `${name}-rename-taken`);
+    assert.match(await where(), /^mapiah input/, 'focus after a refusal');
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('galerie');
+    await page.keyboard.press('Enter');
+    await shown('galerie.th2');
+    assert.equal(draft.files['plan.th2'], undefined);
+    assert.equal(draft.files['galerie.th2'], DRAFT['plan.th2']);
+    assert.match(draft.files['a.th'], /input galerie\.th2/);
+    await row('galerie.th2').waitFor({ timeout: FOCUS_TIMEOUT_MS });
+    await page.waitForTimeout(SETTLE_MS);
+    await capture(page, `${name}-renamed`);
+
+    // The message undoes it.
+    await mapiah().getByRole('button', { name: 'Annuler' }).click();
+    await shown('plan.th2');
+    assert.deepEqual(draft.files['a.th'], DRAFT['a.th']);
+    await row('plan.th2').waitFor({ timeout: FOCUS_TIMEOUT_MS });
+
+    // The buttons do the same as the keys, and the project file keeps its name.
+    await rename('a.th');
+    await page.keyboard.type('b');
+    await mapiah().getByRole('button', { name: 'Renommer' }).click();
+    await row('b.th').waitFor({ timeout: FOCUS_TIMEOUT_MS });
+    assert.match(draft.files.thconfig, /source b\.th/);
+    await row('thconfig').click({ button: 'right' });
+    await mapiah().getByText('Déplacer ou supprimer…').waitFor({ timeout: FOCUS_TIMEOUT_MS });
+    assert.equal(await mapiah().getByText('Renommer…').count(), 0, 'thconfig keeps its name');
+  },
+
   'closes the menu of a row with a short click': async (open) => {
     const { page, mapiah, waitFor } = await open();
     await waitFor('document/shown');
@@ -712,7 +779,7 @@ const steps = {
     await mapiah().locator('flt-semantics[aria-label="a.th"]').first().click({ button: 'right' });
     await page.waitForTimeout(START_SETTLE_MS);
     await capture(page, `${name}-menu-tree`);
-    await mapiah().getByText('Renommer, déplacer ou supprimer…').click();
+    await mapiah().getByText('Déplacer ou supprimer…').click();
     await waitFor('file/manage');
     assert.deepEqual(await received('file/manage'), [{ file: 'a.th' }]);
     assert.deepEqual(await menus(), [1, 0], 'menu of the tree');

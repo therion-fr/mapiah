@@ -121,6 +121,24 @@ mixin _$THProjectTreeUIController on THProjectTreeUIControllerBase, Store {
     });
   }
 
+  late final _$renamedNodeIdAtom = Atom(
+    name: 'THProjectTreeUIControllerBase.renamedNodeId',
+    context: context,
+  );
+
+  @override
+  String? get renamedNodeId {
+    _$renamedNodeIdAtom.reportRead();
+    return super.renamedNodeId;
+  }
+
+  @override
+  set renamedNodeId(String? value) {
+    _$renamedNodeIdAtom.reportWrite(value, super.renamedNodeId, () {
+      super.renamedNodeId = value;
+    });
+  }
+
   late final _$THProjectTreeUIControllerBaseActionController = ActionController(
     name: 'THProjectTreeUIControllerBase',
     context: context,
@@ -169,6 +187,28 @@ mixin _$THProjectTreeUIController on THProjectTreeUIControllerBase, Store {
         );
     try {
       return super.dismissMissingFileNotice();
+    } finally {
+      _$THProjectTreeUIControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void startRenaming(String nodeId) {
+    final _$actionInfo = _$THProjectTreeUIControllerBaseActionController
+        .startAction(name: 'THProjectTreeUIControllerBase.startRenaming');
+    try {
+      return super.startRenaming(nodeId);
+    } finally {
+      _$THProjectTreeUIControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void stopRenaming() {
+    final _$actionInfo = _$THProjectTreeUIControllerBaseActionController
+        .startAction(name: 'THProjectTreeUIControllerBase.stopRenaming');
+    try {
+      return super.stopRenaming();
     } finally {
       _$THProjectTreeUIControllerBaseActionController.endAction(_$actionInfo);
     }
@@ -324,7 +364,8 @@ expandedStandaloneTH2FileIds: ${expandedStandaloneTH2FileIds},
 expandedTH2ScrapIds: ${expandedTH2ScrapIds},
 filterText: ${filterText},
 missingFileNotice: ${missingFileNotice},
-treeRevealRequest: ${treeRevealRequest}
+treeRevealRequest: ${treeRevealRequest},
+renamedNodeId: ${renamedNodeId}
     ''';
   }
 }

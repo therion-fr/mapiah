@@ -12,4 +12,20 @@ abstract interface class MPFileManager {
 
   /// Shows the file at [path] in the other program.
   void manage(String path);
+
+  /// The entry of the menu of a file that asks for its new name.
+  String get renameMenuLabel;
+
+  /// Says what to write in the field of the new name.
+  String get renameFieldLabel;
+
+  /// The button that calls [rename].
+  String get renameButtonLabel;
+
+  /// Whether [rename] can be called for the file at [path].
+  bool canRename(String path);
+
+  /// Gives the file at [path] the name [name], without its extension, which
+  /// stays the same. Returns why it can't, or `null` when it is done.
+  Future<String?> rename(String path, String name);
 }

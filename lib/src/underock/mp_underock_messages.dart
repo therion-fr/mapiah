@@ -296,7 +296,115 @@ class MPUnderockMessages {
       "Le navigateur n'a pas laissé Mapiah lire le texte à coller. Cliquez à "
       "l'endroit voulu, puis appuyez sur Ctrl+V.";
 
-  static const String manageFile = 'Renommer, déplacer ou supprimer…';
+  static const String manageFile = 'Déplacer ou supprimer…';
+
+  static const String renameFile = 'Renommer…';
+
+  static const String renameField = 'Nouveau nom';
+
+  static const String renameButton = 'Renommer';
+
+  static const String undoRename = 'Annuler';
+
+  static const String renaming = 'Changement du nom…';
+
+  static const String renameNoName = 'Écrivez un nom.';
+
+  static const String renameHiddenName =
+      'Un nom ne peut pas commencer par un point.';
+
+  static const String renameWrongCharacter =
+      r'Un nom ne peut pas contenir « / » ni « \ ».';
+
+  static const String renameNameTooLong =
+      'Ce nom est trop long. Choisissez un nom plus court.';
+
+  static const String renameBusy =
+      'Un autre fichier change de nom. Attendez quelques secondes, puis '
+      'recommencez.';
+
+  /// The server renamed the file, but its files can't be read again.
+  static const String renameNotShown =
+      'Le fichier a peut-être changé de nom, mais Mapiah ne peut pas montrer '
+      "le résultat. Rechargez la page d'Underock.";
+
+  static String renameNameTaken(String name) =>
+      'Un autre fichier de ce dossier porte déjà le nom « $name ». Choisissez '
+      'un autre nom.';
+
+  /// What a rename did.
+  static String renamed({
+    required String from,
+    required String to,
+    required int fixedLines,
+  }) => <String>[
+    "« $from » s'appelle maintenant « $to ».",
+    if (fixedLines == 1)
+      'Underock a corrigé la ligne qui nomme ce fichier.'
+    else if (fixedLines > 1)
+      'Underock a corrigé les $fixedLines lignes qui nomment ce fichier.',
+  ].join(' ');
+
+  /// Why the file does not get the name [name], and what to do.
+  static String renameRefused(
+    MPUnderockResult<int> result, {
+    required String name,
+  }) {
+    if (result is! MPUnderockRefusal<int>) {
+      return "Le serveur n'a pas répondu : le nom n'a pas changé. Vérifiez "
+          'votre connexion à Internet, puis recommencez.';
+    }
+
+    if (result.status == MPUnderockRefusal.unauthorized) {
+      return _stopped(MPUnderockStopReason.sessionExpired);
+    }
+
+    if (result.status == MPUnderockRefusal.notFound) {
+      return "Ce fichier n'existe plus dans le brouillon.";
+    }
+
+    return switch (result.code) {
+      MPUnderockRefusal.noRightCode => _stopped(MPUnderockStopReason.noRight),
+      MPUnderockRefusal.updatingCode => _stopped(MPUnderockStopReason.updating),
+      MPUnderockRefusal.fileExistsCode => renameNameTaken(name),
+      MPUnderockRefusal.fileChangedCode =>
+        "Quelqu'un d'autre vient de modifier ce fichier. Mapiah montre "
+            'maintenant son nouveau texte. Vérifiez-le, puis recommencez.',
+      MPUnderockRefusal.fileReservedCode =>
+        '${result.holder ?? 'Une autre personne'} modifie en ce moment ce '
+            'fichier, ou un fichier qui le nomme. Attendez que cette personne '
+            'ait fini, puis recommencez.',
+      MPUnderockRefusal.fixImpossibleCode =>
+        'Underock ne peut pas corriger toutes les lignes qui nomment ce '
+            "fichier : le nom n'a pas changé. Choisissez « $manageFile » dans "
+            'le menu du fichier pour voir ces lignes.',
+      MPUnderockRefusal.fileProtectedCode =>
+        'Underock ne peut pas modifier ce fichier, ou un fichier qui le '
+            "nomme : le nom n'a pas changé.",
+      MPUnderockRefusal.fileIgnoredCode =>
+        "Underock n'accepte pas ce nom dans ce projet. Choisissez un autre "
+            'nom.',
+      _ => <String>[
+        "Le serveur n'a pas pu changer le nom. Recommencez dans quelques "
+            'minutes. Si le problème continue, prévenez un responsable.',
+        '$detailLabel ${detailOf(result)}',
+      ].join('\n'),
+    };
+  }
+
+  static String _stopped(MPUnderockStopReason reason) =>
+      '${_causeOfStop(reason)} ${_adviceOfStop(reason)}';
+
+  /// Why the file is not renamed, with [files], those whose text is not on the
+  /// server.
+  static String renameUnsaved(
+    List<MPUnderockUnsavedFile> files, {
+    MPUnderockStopReason? stopReason,
+  }) => _unsaved(
+    "Le nom n'a pas changé : le serveur n'a pas toutes vos modifications.",
+    files,
+    stopReason: stopReason,
+  );
 
   static const String sendingImageTitle = "Envoi de l'image";
 
@@ -613,8 +721,14 @@ class MPUnderockMessages {
   static String unsavedDraft(
     List<MPUnderockUnsavedFile> files, {
     MPUnderockStopReason? stopReason,
+  }) => _unsaved(_notLaunched, files, stopReason: stopReason);
+
+  static String _unsaved(
+    String consequence,
+    List<MPUnderockUnsavedFile> files, {
+    MPUnderockStopReason? stopReason,
   }) => <String>[
-    _notLaunched,
+    consequence,
     if (stopReason != null) _causeOfStop(stopReason),
     for (final MPUnderockUnsavedFile file in files)
       '- ${file.path ?? file.name} : ${_unsavedStateOf(file)}',

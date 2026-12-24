@@ -21,6 +21,8 @@ sealed class MPUnderockStartResult {
 /// with [draftSaver], compile it with [therionBackend] and add images with
 /// [imagePicker], with the settings of [settingsStore].
 class MPUnderockStartReady extends MPUnderockStartResult {
+  final MPUnderockClient client;
+
   final MPUnderockFileSystem fileSystem;
 
   final MPUnderockDraftSaver draftSaver;
@@ -38,6 +40,7 @@ class MPUnderockStartReady extends MPUnderockStartResult {
   final String? rootFile;
 
   const MPUnderockStartReady({
+    required this.client,
     required this.fileSystem,
     required this.draftSaver,
     required this.therionBackend,
@@ -121,6 +124,7 @@ class MPUnderockStart {
     final MPUnderockSettingsStore settingsStore = await loadingSettings;
 
     return MPUnderockStartReady(
+      client: underock,
       fileSystem: fileSystem,
       draftSaver: draftSaver,
       therionBackend: MPUnderockTherionBackend(

@@ -114,6 +114,8 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
             .toSet();
         final String? activeSelectedNodeId =
             projectController.activeSelectedNodeId;
+        final String? renamedNodeId =
+            mpLocator.thProjectTreeUIController.renamedNodeId;
         final List<String> unincludedSelection = mpLocator
             .thProjectUnincludedFilesController
             .selectedPathsFor(activeSelectedNodeId);
@@ -189,6 +191,7 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
                       return _buildRow(
                         visibleRows[index - (root == null ? 1 : 0)],
                         activeSelectedNodeId: activeSelectedNodeId,
+                        renamedNodeId: renamedNodeId,
                         dirtyFilePaths: dirtyFilePaths,
                         unincludedSelection: unincludedSelection,
                         shownUnincludedPaths: shownUnincludedPaths,
@@ -207,6 +210,7 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
   Widget _buildRow(
     THProjectTreeVisibleRow row, {
     required String? activeSelectedNodeId,
+    required String? renamedNodeId,
     required Set<String> dirtyFilePaths,
     required List<String> unincludedSelection,
     required List<String> shownUnincludedPaths,
@@ -217,6 +221,7 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
         depth: nodeRow.depth,
         isSelected: nodeRow.node.id == activeSelectedNodeId,
         isDirty: _isDirtyNode(nodeRow.node, dirtyFilePaths),
+        isRenaming: nodeRow.node.id == renamedNodeId,
         dragController: _dragController,
       ),
       TH2ElementTreeRow _ => TH2ElementTreeRowWidget(

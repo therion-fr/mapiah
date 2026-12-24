@@ -205,7 +205,7 @@ class MPUnderockFileSystem extends MPFileSystem {
             (MPUnderockListedFile file) =>
                 _mustRead(file) &&
                 (files?.contains(file.path) ?? true) &&
-                (file.fingerprint != _knownFingerprintOf(file.path)),
+                (file.fingerprint != knownFingerprintOf(file.path)),
           ),
           onRead: (MPUnderockListedFile file, MPUnderockContent? content) =>
               contents[file.path] = content,
@@ -289,8 +289,9 @@ class MPUnderockFileSystem extends MPFileSystem {
   /// The editors show what the last [refresh] changed.
   void endRefresh() => _refreshed.clear();
 
-  /// The fingerprint of the text of the server Mapiah has at [path].
-  String? _knownFingerprintOf(String path) => queue.isTracked(path)
+  /// The fingerprint of the text of the server Mapiah has at [path], a path in
+  /// the repository, `null` when it has none.
+  String? knownFingerprintOf(String path) => queue.isTracked(path)
       ? queue.serverFileOf(path)!.content?.fingerprint
       : _listed[_keyOf(pathOf(path))]?.fingerprint;
 
@@ -307,7 +308,7 @@ class MPUnderockFileSystem extends MPFileSystem {
             ? ((listed?.size == file.size) &&
                   (_undated.contains(key) ||
                       (listed?.modified == file.modified)))
-            : (fingerprint == _knownFingerprintOf(file.path)));
+            : (fingerprint == knownFingerprintOf(file.path)));
     final bool isUndated = _undated.remove(key);
 
     if (isSame) {

@@ -21,7 +21,7 @@ void main() {
     throw StateError('The test environment could not be initialized.');
   }
 
-  const String label = 'Renommer, déplacer ou supprimer…';
+  const String label = 'Déplacer ou supprimer…';
 
   final MPLocator locator = MPLocator();
 

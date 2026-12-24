@@ -160,6 +160,9 @@ class MPUnderockAddress {
   /// The image at [path].
   Uri imageRoute(String path) => _route(<String>['image'], path: path);
 
+  /// Moves a file of the draft.
+  Uri get moveRoute => _route(<String>['deplacement']);
+
   /// The queue of the compilations of the draft.
   Uri get compilationsRoute => _route(<String>[_compilationsSegment]);
 

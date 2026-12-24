@@ -21,8 +21,14 @@ class MPUnderockNotice {
 
   MPUnderockNotice._();
 
-  /// Shows [message] in the window on top, if there is one.
-  static void show(String message) {
+  /// Shows [message] in the window on top, if there is one, with a button
+  /// [actionLabel] that calls [onAction] if they are given. The message before
+  /// leaves when there is an action: it can be about the same thing.
+  static void show(
+    String message, {
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
     final BuildContext? context = MPLocator()
         .mpGeneralController
         .activeWindow
@@ -36,6 +42,11 @@ class MPUnderockNotice {
     final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
       context,
     );
+
+    if (onAction != null) {
+      messenger?.removeCurrentSnackBar();
+    }
+
     final double maxHeight =
         MediaQuery.sizeOf(context).height * _maxHeightShare;
     final Color textColor = Theme.of(context).colorScheme.onInverseSurface;
@@ -43,6 +54,15 @@ class MPUnderockNotice {
       fontSize: _textSize,
       height: _lineHeight,
       color: textColor,
+    );
+
+    final ButtonStyle buttonStyle = OutlinedButton.styleFrom(
+      /// The density of a desktop takes 8 px from the height.
+      visualDensity: VisualDensity.standard,
+      minimumSize: _buttonSize,
+      foregroundColor: textColor,
+      side: BorderSide(color: textColor),
+      textStyle: textStyle,
     );
 
     messenger?.showSnackBar(
@@ -59,17 +79,25 @@ class MPUnderockNotice {
               ),
             ),
             const SizedBox(height: _gap),
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                /// The density of a desktop takes 8 px from the height.
-                visualDensity: VisualDensity.standard,
-                minimumSize: _buttonSize,
-                foregroundColor: textColor,
-                side: BorderSide(color: textColor),
-                textStyle: textStyle,
-              ),
-              onPressed: messenger.hideCurrentSnackBar,
-              child: const Text(MPUnderockMessages.close),
+            Wrap(
+              spacing: _gap,
+              runSpacing: _gap,
+              children: <Widget>[
+                if ((actionLabel != null) && (onAction != null))
+                  OutlinedButton(
+                    style: buttonStyle,
+                    onPressed: () {
+                      messenger.hideCurrentSnackBar();
+                      onAction();
+                    },
+                    child: Text(actionLabel),
+                  ),
+                OutlinedButton(
+                  style: buttonStyle,
+                  onPressed: messenger.hideCurrentSnackBar,
+                  child: const Text(MPUnderockMessages.close),
+                ),
+              ],
             ),
           ],
         ),

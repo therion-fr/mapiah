@@ -38,6 +38,7 @@ import 'package:mapiah/src/elements/th_station_index/th_written_join.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/mp_file_read_write/th2_file_problem.dart';
 import 'package:mapiah/src/widgets/th_project_tree_node_icon_widget.dart';
+import 'package:mapiah/src/widgets/th_project_tree_rename_field_widget.dart';
 import 'package:mapiah/src/widgets/th_project_tree_row_context_menu_widget.dart';
 import 'package:mapiah/src/widgets/th2_element_tree_drag_controller.dart';
 import 'package:mapiah/src/widgets/th2_element_tree_row_widget.dart';
@@ -58,12 +59,16 @@ class THProjectTreeNodeWidget extends StatelessWidget {
 
   final TH2ElementTreeDragController? dragController;
 
+  /// Whether the row shows a field for the new name of its file.
+  final bool isRenaming;
+
   const THProjectTreeNodeWidget({
     super.key,
     required this.node,
     required this.depth,
     required this.isSelected,
     required this.isDirty,
+    this.isRenaming = false,
     this.dragController,
   });
 
@@ -76,6 +81,17 @@ class THProjectTreeNodeWidget extends StatelessWidget {
     final List<THProjectParseError> nodeErrors = _errorsForNode(node);
 
     final THProjectNode currentNode = node;
+    final MPFileManager? renamer = _renamer();
+
+    if (isRenaming && (renamer != null) && (currentNode is THProjectFileNode)) {
+      return THProjectTreeRenameFieldWidget(
+        key: ValueKey('THProjectTreeRenameField|${node.id}'),
+        node: currentNode,
+        depth: depth,
+        fileManager: renamer,
+      );
+    }
+
     final Widget row = Material(
       key: ValueKey('THProjectTreeNodeWidget|${node.id}'),
       color: isSelected ? colorScheme.secondaryContainer : Colors.transparent,
@@ -113,7 +129,15 @@ class THProjectTreeNodeWidget extends StatelessWidget {
       key: ValueKey('THProjectTreeRowContextMenu|${node.id}'),
       rowId: node.id,
       menuChildrenBuilder: () => _rowMenuChildren(context, appLocalizations),
-      child: row,
+      child: (renamer == null)
+          ? row
+          : CallbackShortcuts(
+              bindings: <ShortcutActivator, VoidCallback>{
+                const SingleActivator(LogicalKeyboardKey.f2): () =>
+                    mpLocator.thProjectTreeUIController.startRenaming(node.id),
+              },
+              child: row,
+            ),
     );
     if ((currentNode is! TH2FileNode) || (dragController == null)) {
       return content;
@@ -221,20 +245,51 @@ class THProjectTreeNodeWidget extends StatelessWidget {
       );
     }
 
-    final Widget? manageFile = _manageFileMenuItem();
+    final List<Widget> fileItems = <Widget>[
+      ?_renameFileMenuItem(),
+      ?_manageFileMenuItem(),
+    ];
 
-    if (manageFile != null) {
-      if (children.isNotEmpty) {
-        children.add(const Divider());
-      }
-
-      children.add(manageFile);
+    if (children.isNotEmpty && fileItems.isNotEmpty) {
+      children.add(const Divider());
     }
+
+    children.addAll(fileItems);
 
     return children;
   }
 
-  /// The entry of [MPLocator.mpFileManager], on file rows; null without one.
+  /// [MPLocator.mpFileManager] when it can rename the file of the row; null
+  /// otherwise.
+  MPFileManager? _renamer() {
+    final THProjectNode currentNode = node;
+    final MPFileManager? fileManager = mpLocator.mpFileManager;
+
+    return ((fileManager != null) &&
+            (currentNode is THProjectFileNode) &&
+            fileManager.canRename(currentNode.absolutePath))
+        ? fileManager
+        : null;
+  }
+
+  /// The entry that asks for the new name of the file in its row.
+  Widget? _renameFileMenuItem() {
+    final MPFileManager? fileManager = _renamer();
+
+    if (fileManager == null) {
+      return null;
+    }
+
+    return MenuItemButton(
+      key: ValueKey('THProjectTreeRowContextMenuRenameFile|${node.id}'),
+      onPressed: () =>
+          mpLocator.thProjectTreeUIController.startRenaming(node.id),
+      child: Text(fileManager.renameMenuLabel),
+    );
+  }
+
+  /// The entry of [MPLocator.mpFileManager] that shows the file elsewhere, on
+  /// file rows; null without one.
   Widget? _manageFileMenuItem() {
     final THProjectNode currentNode = node;
     final MPFileManager? fileManager = mpLocator.mpFileManager;

@@ -12,6 +12,7 @@ import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/underock/mp_underock_client.dart';
 import 'package:mapiah/src/underock/mp_underock_draft_saver.dart';
 import 'package:mapiah/src/underock/mp_underock_file_system.dart';
+import 'package:mapiah/src/underock/mp_underock_moved_editor.dart';
 
 /// The server did not give the files again.
 class MPUnderockReloadException implements Exception {
@@ -21,6 +22,17 @@ class MPUnderockReloadException implements Exception {
 
   @override
   String toString() => 'MPUnderockReloadException: $failure';
+}
+
+/// What [MPUnderockReload.move] did.
+class MPUnderockMove {
+  /// What the server answered.
+  final MPUnderockResult<int> result;
+
+  /// Whether Mapiah has the file under its new name.
+  final bool isShown;
+
+  const MPUnderockMove({required this.result, required this.isShown});
 }
 
 /// Reads the files of the draft again after they changed on the server
@@ -69,23 +81,10 @@ class MPUnderockReload {
   /// the files.
   Future<void> run({Set<String>? files, required bool discards}) =>
       _saver.runAlone(() async {
-        final MPUnderockFileChanges changes;
-
-        try {
-          await _fileSystem.queue.hold();
-          changes = await _fileSystem.refresh(
-            files: files,
-            discards: discards,
-            waitForGesture: _waitForGesture,
-            modifiedPaths: () =>
-                _saver.modifiedFilenames.map(_fileSystem.serverPathOf).toSet(),
-          );
-          await _show(changes);
-        } finally {
-          _fileSystem.endRefresh();
-          _fileSystem.queue.release();
-        }
-
+        final MPUnderockFileChanges changes = await _read(
+          files: files,
+          discards: discards,
+        );
         final MPUnderockResult<void>? failure = changes.failure;
 
         if (failure != null) {
@@ -96,8 +95,106 @@ class MPUnderockReload {
         _fileSystem.queue.resume();
       });
 
-  /// Nothing may wait before every editor has its new text or is closed.
-  Future<void> _show(MPUnderockFileChanges changes) async {
+  /// Moves the file at [from] to [to], paths in the repository, with
+  /// [request], then reads the draft again: other files change with it. The
+  /// tab of the file stays, with its new name.
+  ///
+  /// No file is written meanwhile, and every text must be on the server. After
+  /// an answer that does not come, the draft itself says whether the file has
+  /// moved.
+  Future<MPUnderockMove> move({
+    required String from,
+    required String to,
+    required Future<MPUnderockResult<int>> Function() request,
+  }) async {
+    late final MPUnderockMove move;
+
+    await _saver.runAlone(() async {
+      await _fileSystem.queue.hold();
+
+      try {
+        final MPUnderockResult<int> result = await request();
+
+        if (!_canChangeDraft(result)) {
+          move = MPUnderockMove(result: result, isShown: false);
+
+          return;
+        }
+
+        final MPUnderockFileChanges changes = await _read(
+          discards: false,
+          moved: (from: from, to: to),
+        );
+
+        move = MPUnderockMove(
+          result: result,
+          isShown: _isMoved(changes, from: from, to: to),
+        );
+      } finally {
+        _fileSystem.queue.release();
+      }
+    });
+
+    return move;
+  }
+
+  /// Whether the draft can be another one than that of Mapiah after [result].
+  static bool _canChangeDraft(MPUnderockResult<int> result) => switch (result) {
+    MPUnderockRefusal<int>() =>
+      result.isTemporary ||
+          (result.status == MPUnderockRefusal.notFound) ||
+          (result.code == MPUnderockRefusal.fileChangedCode) ||
+          (result.code == MPUnderockRefusal.fileExistsCode),
+    _ => true,
+  };
+
+  static bool _isMoved(
+    MPUnderockFileChanges changes, {
+    required String from,
+    required String to,
+  }) => changes.removed.contains(from) && changes.changed.contains(to);
+
+  Future<MPUnderockFileChanges> _read({
+    Set<String>? files,
+    required bool discards,
+    ({String from, String to})? moved,
+  }) async {
+    try {
+      await _fileSystem.queue.hold();
+
+      final MPUnderockFileChanges changes = await _fileSystem.refresh(
+        files: files,
+        discards: discards,
+        waitForGesture: _waitForGesture,
+        modifiedPaths: () =>
+            _saver.modifiedFilenames.map(_fileSystem.serverPathOf).toSet(),
+      );
+
+      await _show(
+        changes,
+        moved:
+            ((moved != null) &&
+                _isMoved(changes, from: moved.from, to: moved.to))
+            ? (
+                from: _fileSystem.pathOf(moved.from),
+                to: _fileSystem.pathOf(moved.to),
+              )
+            : null,
+      );
+
+      return changes;
+    } finally {
+      _fileSystem.endRefresh();
+      _fileSystem.queue.release();
+    }
+  }
+
+  /// Nothing may wait before every editor has its new text or is closed. The
+  /// editor of the file [moved] goes to its new name.
+  Future<void> _show(
+    MPUnderockFileChanges changes, {
+    ({String from, String to})? moved,
+  }) async {
     final Set<String> changed = changes.changed.map(_fileSystem.pathOf).toSet();
     final Set<String> removed = changes.removed.map(_fileSystem.pathOf).toSet();
 
@@ -119,11 +216,16 @@ class MPUnderockReload {
       text.takeTextOnDisk();
     }
 
+    final Future<void> Function()? finishMove = (moved == null)
+        ? null
+        : MPUnderockMovedEditor.move(from: moved.from, to: moved.to);
+
     _closeTabs(removed);
 
     /// Here the person can write again.
     await parsing;
     await Future.wait(drawings);
+    await finishMove?.call();
 
     for (final THTextEditorController text in _textsOf(changed)) {
       await _followProject(text);

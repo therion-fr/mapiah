@@ -60,6 +60,11 @@ abstract class THProjectTreeUIControllerBase with Store {
   @observable
   THProjectTreeRevealRequest? treeRevealRequest;
 
+  /// The id of the file row that shows a field for the new name of its file,
+  /// `null` when none does.
+  @observable
+  String? renamedNodeId;
+
   int _treeRevealGeneration = 0;
 
   late final THProjectController _projectController;
@@ -290,6 +295,17 @@ abstract class THProjectTreeUIControllerBase with Store {
     }
 
     return notice;
+  }
+
+  /// Asks for the new name of the file of the row [nodeId], in this row.
+  @action
+  void startRenaming(String nodeId) {
+    renamedNodeId = nodeId;
+  }
+
+  @action
+  void stopRenaming() {
+    renamedNodeId = null;
   }
 
   @action

@@ -11,6 +11,7 @@ import 'package:mapiah/src/underock/mp_underock_diagnostics.dart';
 import 'package:mapiah/src/underock/mp_underock_documents.dart';
 import 'package:mapiah/src/underock/mp_underock_draft_saver.dart';
 import 'package:mapiah/src/underock/mp_underock_file_manager.dart';
+import 'package:mapiah/src/underock/mp_underock_file_rename.dart';
 import 'package:mapiah/src/underock/mp_underock_focus.dart';
 import 'package:mapiah/src/underock/mp_underock_lines.dart';
 import 'package:mapiah/src/underock/mp_underock_link.dart';
@@ -73,6 +74,8 @@ class MPUnderockHost {
 
   MPUnderockReload? _reloader;
 
+  MPUnderockFileRename? _rename;
+
   MPUnderockDiagnostics? _diagnostics;
 
   MPUnderockSaveStates? _saveStates;
@@ -113,7 +116,7 @@ class MPUnderockHost {
   /// What shows a file of the draft in the shell, `null` without a shell.
   MPUnderockFileManager? get fileManager => switch ((_draft, _link)) {
     (final MPUnderockStartReady draft, final MPUnderockLink link) =>
-      MPUnderockFileManager(draft.fileSystem, link),
+      MPUnderockFileManager(draft.fileSystem, link, _rename!),
     _ => null,
   };
 
@@ -278,11 +281,19 @@ class MPUnderockHost {
     _draft = draft;
     _documents = MPUnderockDocuments(draft.fileSystem);
 
-    _reloader = MPUnderockReload(
+    final MPUnderockReload reloader = MPUnderockReload(
       fileSystem: draft.fileSystem,
       saver: draft.draftSaver,
       onTabsClosed: MPUnderockClosedTabsDialog.show,
       waitForGesture: () async => await _gestureEnd?.wait(),
+    );
+
+    _reloader = reloader;
+    _rename = MPUnderockFileRename(
+      client: draft.client,
+      fileSystem: draft.fileSystem,
+      saver: draft.draftSaver,
+      reload: reloader,
     );
 
     /// The drawings keep the lines of their elements from now on.

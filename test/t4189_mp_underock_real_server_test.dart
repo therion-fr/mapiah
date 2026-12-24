@@ -246,6 +246,31 @@ void main() {
       expect((await open()).fileExistsSync('/grotte.th'), isFalse);
     });
 
+    test('renames a file and corrects the line that names it', () async {
+      final MPUnderockStartReady ready = await start();
+      final MPUnderockFileSystem fileSystem = ready.fileSystem;
+      final MPUnderockResult<int> result = await ready.client.move(
+        'grotte.th',
+        'réseau nord.th',
+        fingerprint: fileSystem.knownFingerprintOf('grotte.th')!,
+      );
+
+      expect(result, isA<MPUnderockData<int>>());
+      expect((result as MPUnderockData<int>).value, greaterThan(0));
+
+      final MPUnderockFileSystem reopened = await open();
+
+      expect(reopened.fileExistsSync('/grotte.th'), isFalse);
+      expect(
+        reopened.readAsBytesSync('/réseau nord.th'),
+        fileSystem.readAsBytesSync('/grotte.th'),
+      );
+      expect(
+        reopened.readAsStringSync('/thconfig'),
+        contains('source "réseau nord.th"'),
+      );
+    });
+
     test('never erases the text of somebody else', () async {
       final MPUnderockFileSystem mine = await open();
       final MPUnderockFileSystem theirs = await open();

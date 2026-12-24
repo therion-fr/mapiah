@@ -74,6 +74,26 @@ async function answerDraft(draft, request, url, response) {
   if (route === 'GET image' && draft.images[path] !== undefined) {
     return response.writeHead(200, { 'Content-Type': 'image/png' }).end(draft.images[path]);
   }
+  if (route === 'POST deplacement') {
+    const parts = [];
+    for await (const part of request) parts.push(part);
+    const { de, vers, base, corriger } = JSON.parse(Buffer.concat(parts).toString());
+    if (draft.files[de] === undefined) return send(404, { code: 'introuvable' });
+    if (base !== fingerprint(draft.files[de])) return send(409, { code: 'fichier_change' });
+    if (draft.files[vers] !== undefined) return send(409, { code: 'fichier_existe' });
+    draft.files[vers] = draft.files[de];
+    delete draft.files[de];
+    let corriges = 0;
+    for (const [file, text] of corriger ? Object.entries(draft.files) : []) {
+      draft.files[file] = text.split('\n').map((line) => {
+        const words = line.split(' ');
+        if (!words.includes(de)) return line;
+        corriges += 1;
+        return words.map((word) => (word === de ? vers : word)).join(' ');
+      }).join('\n');
+    }
+    return send(200, { empreinte: fingerprint(draft.files[vers]), corriges });
+  }
   if (route !== 'PUT octets' && route !== 'PUT image') return send(404, { code: 'introuvable' });
   const parts = [];
   for await (const part of request) parts.push(part);
