@@ -3,7 +3,7 @@
 # Study: deb, rpm and AUR packages for Mapiah
 
 **Date:** 2026-12-24, on Mapiah 1.7.0 (Flutter 3.50.4)
-**Status:** study only, nothing is implemented. Phase 1 has a [plan](../plans/2026-12-24-deb-rpm-packages.md). The first decisions are in section 8.
+**Status:** phase 1 is done ([plan](../plans/2026-12-24-deb-rpm-packages.md)). Phase 2 is prepared in `packaging/linux/aur/`, updated by hand at each release for now, and waits for the release of 1.8.0 to be published in the AUR. The rest is as studied, before any of it was made. The first decisions are in section 8.
 
 ## 1. Summary
 
@@ -75,6 +75,7 @@ This changes:
 | Recommends | `therion` | nothing: Fedora's repositories don't have Therion |
 
 * GTK has two names because Debian 13 and Ubuntu 24.04 renamed it.
+* Both also need the OpenGL libraries EGL, GL and GLES, which Mapiah loads only while running, so `ldd` doesn't show them. The first check on GitHub found this: without GLES, Mapiah stopped at startup.
 * The rpm asks for libraries, not package names, because the names differ: openSUSE has no `libstdc++` package, only `libstdc++6`. The repositories of openSUSE Tumbleweed, Leap 16.0 and 15.6, and AlmaLinux 9 and 10 (compatible with RHEL) have all three libraries.
 * `fc-list`, from fontconfig, is used to list fonts. Mapiah works without it, so it can be a recommendation.
 * Therion should never be a hard dependency: many users compile their own.

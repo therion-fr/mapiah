@@ -589,13 +589,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapiahHomeAboutMapiahDialog => 'About Mapiah';
 
   @override
-  String get mapiahHomeHelpDialogTitle => 'Main Page Help';
+  String get mapiahHomeHelpDialogTitle => 'Main page help';
 
   @override
-  String get mapiahKeyboardShortcutsTitle => 'Keyboard Shortcuts';
+  String get mapiahKeyboardShortcutsTitle => 'Keyboard shortcuts';
 
   @override
-  String get mapiahKeyboardShortcutsTooltip => 'Keyboard Shortcuts (Ctrl+K)';
+  String get mapiahKeyboardShortcutsTooltip => 'Keyboard shortcuts (Ctrl+K)';
 
   @override
   String get mapiahRunTherionButtonLabel => 'Rerun Therion';
@@ -707,7 +707,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mapiahTherionRunTHConfigFileLabel(Object fileName) {
-    return 'THConfig file: $fileName';
+    return 'Configuration file: $fileName';
   }
 
   @override
@@ -827,7 +827,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mpButtonSave => 'Save';
 
   @override
-  String get mpButtonSaveAndClose => 'Save & Close';
+  String get mpButtonSaveAndClose => 'Save & close';
 
   @override
   String mpCSEPSGESRILabel(Object csOption) {
@@ -1315,7 +1315,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mpNewScrapDialogCreateNewScrap => 'Create new scrap';
 
   @override
-  String get mpNewScrapDialogCreateScrapIDHint => 'Enter the scrap identifier';
+  String get mpNewScrapDialogCreateScrapIDHint => 'Enter the scrap ID';
 
   @override
   String get mpNewScrapDialogCreateScrapIDLabel => 'Scrap ID';
@@ -1643,7 +1643,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mpSettingsInvalidNumber => 'Invalid number';
 
   @override
-  String get mpSettingsPageHelpDialogTitle => 'Settings Help';
+  String get mpSettingsPageHelpDialogTitle => 'Settings help';
 
   @override
   String get mpSettingsPageTitle => 'Settings';
@@ -1683,8 +1683,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Therion run parameters';
 
   @override
-  String get mpSettingsSettingProjectTreeSidebarWidth =>
-      'Project tree sidebar width';
+  String get mpSettingsSettingProjectTreeSidebarWidth => 'Project tree width';
 
   @override
   String get mpSettingsSettingTH2EditAreaPatternOpacityPercent =>
@@ -1811,7 +1810,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mpSketchCoordinateInvalid => 'Invalid coordinate';
 
   @override
-  String get mpSketchFilenameLabel => 'Filename';
+  String get mpSketchFilenameLabel => 'File name';
 
   @override
   String get mpSketchRemoveButtonLabel => 'Remove sketch';
@@ -2147,7 +2146,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectSearchNoProject => 'Open a project to search its files.';
 
   @override
-  String get projectSearchOpenTooltip => 'Search in files (Ctrl/Cmd+Shift+F)';
+  String get projectSearchOpenTooltip => 'Search in files (Ctrl+Shift+F)';
 
   @override
   String get projectSearchQueryHint => 'Search';
@@ -2168,10 +2167,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projectSearchReplaceAborted =>
-      'Replace All was cancelled because the search results or project changed. Nothing was modified.';
+      'Replace all was cancelled because the search results or project changed. Nothing was modified.';
 
   @override
-  String get projectSearchReplaceAllButton => 'Replace All';
+  String get projectSearchReplaceAllButton => 'Replace all';
 
   @override
   String get projectSearchReplaceCancelButton => 'Cancel';
@@ -2242,7 +2241,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get projectSearchReplaceCompleteTitle => 'Replace All complete';
+  String get projectSearchReplaceCompleteTitle => 'Replace all complete';
 
   @override
   String projectSearchReplaceConfirmBody(int matchCount, int fileCount) {
@@ -2262,7 +2261,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get projectSearchReplaceConfirmButton => 'Replace All';
+  String get projectSearchReplaceConfirmButton => 'Replace all';
 
   @override
   String projectSearchReplaceConfirmExcluded(int matchCount, int fileCount) {
@@ -2282,15 +2281,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get projectSearchReplaceConfirmTitle => 'Replace All';
+  String get projectSearchReplaceConfirmTitle => 'Replace all';
 
   @override
   String get projectSearchReplaceOnlyStandalone =>
-      'All matches are in search-only files, so Replace All is unavailable.';
+      'All matches are in search-only files, so Replace all is unavailable.';
 
   @override
   String get projectSearchReplacePreflightFailed =>
-      'Replace All could not start because one or more files failed pre-checks. Nothing was modified.';
+      'Replace all could not start because one or more files failed pre-checks. Nothing was modified.';
 
   @override
   String get projectSearchReplacementHint => 'Replace';
@@ -2315,7 +2314,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projectSearchStandaloneTooltip =>
-      'This file is not part of the loaded project. You can open it and navigate to matches, but Replace All will not modify or save it.';
+      'This file is not part of the loaded project. You can open it and navigate to matches, but Replace all will not modify or save it.';
 
   @override
   String projectSearchSummary(int matchCount, int fileCount) {
@@ -2450,11 +2449,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String projectTreeIncludeScrapClashMessage(Object file, Object ids) {
-    return '$file has scraps whose ids are already used where it would be included: $ids. Therion will report an error until they are renamed. Include it anyway?';
+    return '$file has scraps whose IDs are already used where it would be included: $ids. Therion will report an error until they are renamed. Include it anyway?';
   }
 
   @override
-  String get projectTreeIncludeScrapClashTitle => 'Scrap ids already used';
+  String get projectTreeIncludeScrapClashTitle => 'Scrap IDs already used';
 
   @override
   String projectTreeIncludeSeveralAtDefaultPlaces(int count) {
@@ -2932,7 +2931,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textEditorRedoTooltip => 'Redo (Ctrl+Shift+Z)';
 
   @override
-  String get textEditorReplaceAllButton => 'Replace All';
+  String get textEditorReplaceAllButton => 'Replace all';
 
   @override
   String get textEditorReplaceButton => 'Replace';
@@ -3243,7 +3242,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get th2FileEditPageDeselectAllEndPoints =>
-      'Deselect all end points (Esc)';
+      'Deselect all line points (Esc)';
 
   @override
   String get th2FileEditPageDisableImageEditModeButton => 'Stop editing image';
@@ -3265,7 +3264,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get th2FileEditPageEnableImageEditModeButton => 'Edit image';
 
   @override
-  String get th2FileEditPageHelpDialogTitle => 'TH2 File Edit Help';
+  String get th2FileEditPageHelpDialogTitle => 'Drawing editor help';
 
   @override
   String get th2FileEditPageHideSelectedElements =>
@@ -3395,7 +3394,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get th2FileEditPageNoUndoAvailable => 'No undo available';
 
   @override
-  String get th2FileEditPageNodeEditTool => 'Node/line edit (N)';
+  String get th2FileEditPageNodeEditTool => 'Edit line (N)';
 
   @override
   String get th2FileEditPageOpenOptionWindow => 'Open options window (O)';
@@ -3439,7 +3438,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get th2FileEditPageSaveAs => 'Save as (Shift+Ctrl+S)';
 
   @override
-  String get th2FileEditPageSaveAsDialogTitle => 'Save TH2 file as';
+  String get th2FileEditPageSaveAsDialogTitle => 'Save .th2 file as';
 
   @override
   String get th2FileEditPageSearchSelectAddToSelection => 'Add to selection';
@@ -3510,7 +3509,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get th2FileEditPageSelectAllEndPoints =>
-      'Select all end points (Ctrl+A)';
+      'Select all line points (Ctrl+A)';
 
   @override
   String get th2FileEditPageSelectTool => 'Select (C)';
@@ -3543,7 +3542,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get th2FileEditPageSplitLineAtSelectedEndPoints =>
-      'Split line at selected end points (Ctrl+P)';
+      'Split at selected line points (Ctrl+P)';
 
   @override
   String get th2FileEditPageSplitLinesAtCrossings =>
@@ -3598,16 +3597,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get th2FileEditPageZoomIn => 'Zoom In (=)';
+  String get th2FileEditPageZoomIn => 'Zoom in (=)';
 
   @override
   String get th2FileEditPageZoomOneToOne => 'Zoom 1:1 (1)';
 
   @override
-  String get th2FileEditPageZoomOptions => 'Zoom Options';
+  String get th2FileEditPageZoomOptions => 'Zoom options';
 
   @override
-  String get th2FileEditPageZoomOut => 'Zoom Out (-)';
+  String get th2FileEditPageZoomOut => 'Zoom out (-)';
 
   @override
   String get th2FileEditPageZoomOutFile => 'Show file (4)';
@@ -3873,13 +3872,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thAreaPillar => 'Pillar';
 
   @override
-  String get thAreaPillarWithCurtains => 'Pillar with Curtains';
+  String get thAreaPillarWithCurtains => 'Pillar with curtains';
 
   @override
   String get thAreaPillars => 'Pillars';
 
   @override
-  String get thAreaPillarsWithCurtains => 'Pillars with Curtains';
+  String get thAreaPillarsWithCurtains => 'Pillars with curtains';
 
   @override
   String get thAreaSand => 'Sand';
@@ -3891,7 +3890,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thAreaStalactite => 'Stalactite';
 
   @override
-  String get thAreaStalactiteStalagmite => 'Stalactite-Stalagmite';
+  String get thAreaStalactiteStalagmite => 'Stalactite-stalagmite';
 
   @override
   String get thAreaStalagmite => 'Stalagmite';
@@ -3936,7 +3935,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thCommandOptionBorder => 'Border';
 
   @override
-  String get thCommandOptionCS => 'Coordinate System';
+  String get thCommandOptionCS => 'Coordinate system';
 
   @override
   String get thCommandOptionClip => 'Clip';
@@ -3978,7 +3977,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thCommandOptionId => 'ID';
 
   @override
-  String get thCommandOptionLSize => 'L-Size';
+  String get thCommandOptionLSize => 'L-size';
 
   @override
   String get thCommandOptionLengthUnit => 'Unit';
@@ -4014,7 +4013,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thCommandOptionPLScale => 'Scale';
 
   @override
-  String get thCommandOptionPassageHeightValue => 'Passage Height';
+  String get thCommandOptionPassageHeightValue => 'Passage height';
 
   @override
   String get thCommandOptionPlace => 'Place';
@@ -4044,7 +4043,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thCommandOptionSmooth => 'Smooth';
 
   @override
-  String get thCommandOptionStationNames => 'Station Names';
+  String get thCommandOptionStationNames => 'Station names';
 
   @override
   String get thCommandOptionStations => 'Stations';
@@ -4059,7 +4058,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thCommandOptionTitle => 'Title';
 
   @override
-  String get thCommandOptionUnrecognized => 'Unrecognized Command Option';
+  String get thCommandOptionUnrecognized => 'Unrecognized command option';
 
   @override
   String get thCommandOptionVisibility => 'Visibility';
@@ -4128,7 +4127,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thElementXTherionConfig => 'XTherion config';
 
   @override
-  String get thLineAbyssEntrance => 'Abyss Entrance';
+  String get thLineAbyssEntrance => 'Abyss entrance';
 
   @override
   String get thLineArrow => 'Arrow';
@@ -4137,10 +4136,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thLineBorder => 'Border';
 
   @override
-  String get thLineCeilingMeander => 'Ceiling Meander';
+  String get thLineCeilingMeander => 'Ceiling meander';
 
   @override
-  String get thLineCeilingStep => 'Ceiling Step';
+  String get thLineCeilingStep => 'Ceiling step';
 
   @override
   String get thLineChimney => 'Chimney';
@@ -4155,13 +4154,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thLineFault => 'Fault';
 
   @override
-  String get thLineFixedLadder => 'Fixed Ladder';
+  String get thLineFixedLadder => 'Fixed ladder';
 
   @override
-  String get thLineFloorMeander => 'Floor Meander';
+  String get thLineFloorMeander => 'Floor meander';
 
   @override
-  String get thLineFloorStep => 'Floor Step';
+  String get thLineFloorStep => 'Floor step';
 
   @override
   String get thLineFlowstone => 'Flowstone';
@@ -4179,10 +4178,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thLineLabel => 'Label';
 
   @override
-  String get thLineLowCeiling => 'Low Ceiling';
+  String get thLineLowCeiling => 'Low ceiling';
 
   @override
-  String get thLineMapConnection => 'Map Connection';
+  String get thLineMapConnection => 'Map connection';
 
   @override
   String get thLineMoonmilk => 'Moonmilk';
@@ -4194,28 +4193,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thLinePit => 'Pit';
 
   @override
-  String get thLinePitChimney => 'Pit Chimney';
+  String get thLinePitChimney => 'Pit chimney';
 
   @override
   String get thLinePitch => 'Pitch';
 
   @override
-  String get thLineRimstoneDam => 'Rimstone Dam';
+  String get thLineRimstoneDam => 'Rimstone dam';
 
   @override
-  String get thLineRimstonePool => 'Rimstone Pool';
+  String get thLineRimstonePool => 'Rimstone pool';
 
   @override
-  String get thLineRockBorder => 'Rock Border';
+  String get thLineRockBorder => 'Rock border';
 
   @override
-  String get thLineRockEdge => 'Rock Edge';
+  String get thLineRockEdge => 'Rock edge';
 
   @override
   String get thLineRope => 'Rope';
 
   @override
-  String get thLineRopeLadder => 'Rope Ladder';
+  String get thLineRopeLadder => 'Rope ladder';
 
   @override
   String get thLineSection => 'Section';
@@ -4236,7 +4235,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thLineUnknown => 'Unknown';
 
   @override
-  String get thLineViaFerrata => 'Via Ferrata';
+  String get thLineViaFerrata => 'Via ferrata';
 
   @override
   String get thLineWalkWay => 'Walkway';
@@ -4245,7 +4244,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thLineWall => 'Wall';
 
   @override
-  String get thLineWaterFlow => 'Water Flow';
+  String get thLineWaterFlow => 'Water flow';
 
   @override
   String get thMultipleChoiceAdjustHorizontal => 'Horizontal';
@@ -4257,10 +4256,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thMultipleChoiceAlignBottom => 'Bottom';
 
   @override
-  String get thMultipleChoiceAlignBottomLeft => 'Bottom Left';
+  String get thMultipleChoiceAlignBottomLeft => 'Bottom left';
 
   @override
-  String get thMultipleChoiceAlignBottomRight => 'Bottom Right';
+  String get thMultipleChoiceAlignBottomRight => 'Bottom right';
 
   @override
   String get thMultipleChoiceAlignCenter => 'Center';
@@ -4275,10 +4274,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thMultipleChoiceAlignTop => 'Top';
 
   @override
-  String get thMultipleChoiceAlignTopLeft => 'Top Left';
+  String get thMultipleChoiceAlignTopLeft => 'Top left';
 
   @override
-  String get thMultipleChoiceAlignTopRight => 'Top Right';
+  String get thMultipleChoiceAlignTopRight => 'Top right';
 
   @override
   String get thMultipleChoiceArrowPositionBegin => 'Begin';
@@ -4332,10 +4331,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointAragonite => 'Aragonite';
 
   @override
-  String get thPointArcheoExcavation => 'Archeo Excavation';
+  String get thPointArcheoExcavation => 'Archeo excavation';
 
   @override
-  String get thPointArcheoMaterial => 'Archeo Material';
+  String get thPointArcheoMaterial => 'Archeo material';
 
   @override
   String get thPointAudio => 'Audio';
@@ -4356,7 +4355,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointBorehole => 'Borehole';
 
   @override
-  String get thPointBreakdownChoke => 'Breakdown Choke';
+  String get thPointBreakdownChoke => 'Breakdown choke';
 
   @override
   String get thPointBridge => 'Bridge';
@@ -4365,16 +4364,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointCamp => 'Camp';
 
   @override
-  String get thPointCavePearl => 'Cave Pearl';
+  String get thPointCavePearl => 'Cave pearl';
 
   @override
   String get thPointClay => 'Clay';
 
   @override
-  String get thPointClayChoke => 'Clay Choke';
+  String get thPointClayChoke => 'Clay choke';
 
   @override
-  String get thPointClayTree => 'Clay Tree';
+  String get thPointClayTree => 'Clay tree';
 
   @override
   String get thPointContinuation => 'Continuation';
@@ -4404,46 +4403,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointDimensions => 'Dimensions';
 
   @override
-  String get thPointDiscPillar => 'Disc Pillar';
+  String get thPointDiscPillar => 'Disc pillar';
 
   @override
-  String get thPointDiscPillars => 'Disc Pillars';
+  String get thPointDiscPillars => 'Disc pillars';
 
   @override
-  String get thPointDiscStalactite => 'Disc Stalactite';
+  String get thPointDiscStalactite => 'Disc stalactite';
 
   @override
-  String get thPointDiscStalactites => 'Disc Stalactites';
+  String get thPointDiscStalactites => 'Disc stalactites';
 
   @override
-  String get thPointDiscStalagmite => 'Disc Stalagmite';
+  String get thPointDiscStalagmite => 'Disc stalagmite';
 
   @override
-  String get thPointDiscStalagmites => 'Disc Stalagmites';
+  String get thPointDiscStalagmites => 'Disc stalagmites';
 
   @override
   String get thPointDisk => 'Disk';
 
   @override
-  String get thPointElectricLight => 'Electric Light';
+  String get thPointElectricLight => 'Electric light';
 
   @override
   String get thPointEntrance => 'Entrance';
 
   @override
-  String get thPointExVoto => 'Ex Voto';
+  String get thPointExVoto => 'Ex voto';
 
   @override
   String get thPointExtra => 'Extra';
 
   @override
-  String get thPointFixedLadder => 'Fixed Ladder';
+  String get thPointFixedLadder => 'Fixed ladder';
 
   @override
   String get thPointFlowstone => 'Flowstone';
 
   @override
-  String get thPointFlowstoneChoke => 'Flowstone Choke';
+  String get thPointFlowstoneChoke => 'Flowstone choke';
 
   @override
   String get thPointFlute => 'Flute';
@@ -4461,7 +4460,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointGypsum => 'Gypsum';
 
   @override
-  String get thPointGypsumFlower => 'Gypsum Flower';
+  String get thPointGypsumFlower => 'Gypsum flower';
 
   @override
   String get thPointHandrail => 'Handrail';
@@ -4476,19 +4475,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointHelictites => 'Helictites';
 
   @override
-  String get thPointHumanBones => 'Human Bones';
+  String get thPointHumanBones => 'Human bones';
 
   @override
   String get thPointIce => 'Ice';
 
   @override
-  String get thPointIcePillar => 'Ice Pillar';
+  String get thPointIcePillar => 'Ice pillar';
 
   @override
-  String get thPointIceStalactite => 'Ice Stalactite';
+  String get thPointIceStalactite => 'Ice stalactite';
 
   @override
-  String get thPointIceStalagmite => 'Ice Stalagmite';
+  String get thPointIceStalagmite => 'Ice stalagmite';
 
   @override
   String get thPointKarren => 'Karren';
@@ -4497,10 +4496,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointLabel => 'Label';
 
   @override
-  String get thPointLowEnd => 'Low End';
+  String get thPointLowEnd => 'Low end';
 
   @override
-  String get thPointMapConnection => 'Map Connection';
+  String get thPointMapConnection => 'Map connection';
 
   @override
   String get thPointMasonry => 'Masonry';
@@ -4515,22 +4514,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointMudcrack => 'Mudcrack';
 
   @override
-  String get thPointNameplate => 'Name Plate';
+  String get thPointNameplate => 'Name plate';
 
   @override
-  String get thPointNarrowEnd => 'Narrow End';
+  String get thPointNarrowEnd => 'Narrow end';
 
   @override
-  String get thPointNoEquipment => 'No Equipment';
+  String get thPointNoEquipment => 'No equipment';
 
   @override
-  String get thPointNoWheelchair => 'No Wheelchair';
+  String get thPointNoWheelchair => 'No wheelchair';
 
   @override
-  String get thPointPaleoMaterial => 'Paleo Material';
+  String get thPointPaleoMaterial => 'Paleo material';
 
   @override
-  String get thPointPassageHeight => 'Passage Height';
+  String get thPointPassageHeight => 'Passage height';
 
   @override
   String get thPointPebbles => 'Pebbles';
@@ -4545,13 +4544,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointPillar => 'Pillar';
 
   @override
-  String get thPointPillarWithCurtains => 'Pillar With Curtains';
+  String get thPointPillarWithCurtains => 'Pillar with curtains';
 
   @override
   String get thPointPillars => 'Pillars';
 
   @override
-  String get thPointPillarsWithCurtains => 'Pillars With Curtains';
+  String get thPointPillarsWithCurtains => 'Pillars with curtains';
 
   @override
   String get thPointPopcorn => 'Popcorn';
@@ -4560,16 +4559,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointRaft => 'Raft';
 
   @override
-  String get thPointRaftCone => 'Raft Cone';
+  String get thPointRaftCone => 'Raft cone';
 
   @override
   String get thPointRemark => 'Remark';
 
   @override
-  String get thPointRimstoneDam => 'Rimstone Dam';
+  String get thPointRimstoneDam => 'Rimstone dam';
 
   @override
-  String get thPointRimstonePool => 'Rimstone Pool';
+  String get thPointRimstonePool => 'Rimstone pool';
 
   @override
   String get thPointRoot => 'Root';
@@ -4578,7 +4577,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointRope => 'Rope';
 
   @override
-  String get thPointRopeLadder => 'Rope Ladder';
+  String get thPointRopeLadder => 'Rope ladder';
 
   @override
   String get thPointSand => 'Sand';
@@ -4590,7 +4589,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointSection => 'Section';
 
   @override
-  String get thPointSeedGermination => 'Seed Germination';
+  String get thPointSeedGermination => 'Seed germination';
 
   @override
   String get thPointSink => 'Sink';
@@ -4599,7 +4598,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointSnow => 'Snow';
 
   @override
-  String get thPointSodaStraw => 'Soda Straw';
+  String get thPointSodaStraw => 'Soda straw';
 
   @override
   String get thPointSpring => 'Spring';
@@ -4608,13 +4607,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointStalactite => 'Stalactite';
 
   @override
-  String get thPointStalactiteStalagmite => 'Stalactite Stalagmite';
+  String get thPointStalactiteStalagmite => 'Stalactite stalagmite';
 
   @override
   String get thPointStalactites => 'Stalactites';
 
   @override
-  String get thPointStalactitesStalagmites => 'Stalactites Stalagmites';
+  String get thPointStalactitesStalagmites => 'Stalactites stalagmites';
 
   @override
   String get thPointStalagmite => 'Stalagmite';
@@ -4626,7 +4625,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointStation => 'Station';
 
   @override
-  String get thPointStationName => 'Station Name';
+  String get thPointStationName => 'Station name';
 
   @override
   String get thPointSteps => 'Steps';
@@ -4635,7 +4634,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointTraverse => 'Traverse';
 
   @override
-  String get thPointTreeTrunk => 'Tree Trunk';
+  String get thPointTreeTrunk => 'Tree trunk';
 
   @override
   String get thPointU => 'User';
@@ -4644,10 +4643,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointUnknown => 'Unknown';
 
   @override
-  String get thPointVegetableDebris => 'Vegetable Debris';
+  String get thPointVegetableDebris => 'Vegetable debris';
 
   @override
-  String get thPointViaFerrata => 'Via Ferrata';
+  String get thPointViaFerrata => 'Via ferrata';
 
   @override
   String get thPointVolcano => 'Volcano';
@@ -4656,16 +4655,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thPointWalkway => 'Walkway';
 
   @override
-  String get thPointWallCalcite => 'Wall Calcite';
+  String get thPointWallCalcite => 'Wall calcite';
 
   @override
   String get thPointWater => 'Water';
 
   @override
-  String get thPointWaterDrip => 'Water Drip';
+  String get thPointWaterDrip => 'Water drip';
 
   @override
-  String get thPointWaterFlow => 'Water Flow';
+  String get thPointWaterFlow => 'Water flow';
 
   @override
   String get thPointWheelchair => 'Wheelchair';
