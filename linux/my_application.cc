@@ -43,6 +43,15 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+#ifdef MAPIAH_MULTI_WINDOW
+// The Multiwindow build shows the implicit window only when Flutter draws
+// into it. Through runWidget it never does, since every window comes from
+// Dart; under X11 the build runs through runApp, which draws into it.
+static void first_frame_cb(MyApplication* self, FlView* view) {
+  gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+}
+#endif
+
 // The sizes of the window icons installed in data/icons, next to the
 // executable (see linux/CMakeLists.txt).
 static const int kWindowIconSizes[] = {16, 32, 64, 128, 256};
@@ -157,7 +166,13 @@ static void my_application_activate(GApplication* application) {
   FlView* view = fl_view_new(project);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+#ifdef MAPIAH_MULTI_WINDOW
+  g_signal_connect_swapped(view, "first-frame", G_CALLBACK(first_frame_cb),
+                           self);
+  gtk_widget_realize(GTK_WIDGET(view));
+#else
   gtk_widget_show(GTK_WIDGET(window));
+#endif
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
@@ -297,8 +312,11 @@ MyApplication* my_application_new(gboolean unique) {
   // Set the program name to the application ID, which helps various systems
   // like GTK and desktop environments map this running application to its
   // corresponding .desktop file. This ensures better integration by allowing
-  // the application to be recognized beyond its binary name.
-  g_set_prgname(APPLICATION_ID);
+  // the application to be recognized beyond its binary name. A Flatpak's
+  // .desktop file is named after the Flatpak's ID, which for the Mapiah
+  // Multiwindow build isn't APPLICATION_ID.
+  const gchar* flatpak_id = g_getenv("FLATPAK_ID");
+  g_set_prgname((flatpak_id != nullptr) ? flatpak_id : APPLICATION_ID);
 
   MyApplication* self = MY_APPLICATION(g_object_new(
       my_application_get_type(), "application-id", APPLICATION_ID, "flags",

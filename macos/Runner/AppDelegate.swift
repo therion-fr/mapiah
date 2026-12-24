@@ -70,4 +70,224 @@ class AppDelegate: FlutterAppDelegate {
       pendingFiles.append(contentsOf: paths)
     }
   }
+
+#if MAPIAH_MULTI_WINDOW
+  // The Mapiah Multiwindow build: its main menu nib has no window, so no
+  // FlutterViewController exists. A headless engine runs, and Dart creates
+  // every window through Flutter's multi-window API. Plugins register on the
+  // engine. See
+  // docs/plans/2026-12-11-detachable-tabs-phase3a-multiwindow-build.md.
+  var engine: FlutterEngine?
+
+  override func applicationDidFinishLaunching(_ notification: Notification) {
+    let flutterEngine = FlutterEngine(name: "project", project: nil)
+    engine = flutterEngine
+    RegisterGeneratedPlugins(registry: flutterEngine)
+    registerOpenFilesChannel(binaryMessenger: flutterEngine.binaryMessenger)
+    registerPanelWindowsChannel(binaryMessenger: flutterEngine.binaryMessenger)
+    flutterEngine.run(withEntrypoint: nil)
+  }
+
+  // Places the windows of the popped-out overlay windows, which Flutter's
+  // multi-window API can't do on macOS: see `MPMacOSPanelPlacer`.
+  private var panelWindowsChannel: FlutterMethodChannel?
+
+  // The mouse and the window's origin, on the screen, when the user started
+  // dragging a window by its own title.
+  private var panelMoveStart: (mouse: NSPoint, origin: NSPoint)?
+
+  private func registerPanelWindowsChannel(binaryMessenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "org.mapiah.mapiah/panel_windows",
+      binaryMessenger: binaryMessenger
+    )
+
+    channel.setMethodCallHandler { [unowned self] call, result in
+      let arguments = call.arguments as? [String: Any] ?? [:]
+
+      if call.method == "hideApplication" {
+        NSApp.hide(nil)
+        result(nil)
+        return
+      }
+
+      // A window already closed is no error.
+      guard let panel = AppDelegate.window(arguments["panel"]) else {
+        result(nil)
+        return
+      }
+
+      let parent = AppDelegate.window(arguments["parent"])
+      let position = NSPoint(
+        x: AppDelegate.number(arguments["x"]),
+        y: AppDelegate.number(arguments["y"])
+      )
+
+      switch call.method {
+      case "placePanel":
+        if let parent = parent {
+          AppDelegate.place(panel, at: position, of: parent, isCentered: false)
+          AppDelegate.attachWhenShown(panel, to: parent)
+        }
+        result(nil)
+      case "takeTitleBarOff":
+        AppDelegate.takeTitleBarOff(panel)
+        result(nil)
+      case "startMovingPanel":
+        self.panelMoveStart = (mouse: NSEvent.mouseLocation, origin: panel.frame.origin)
+        result(nil)
+      case "movePanel":
+        if let start = self.panelMoveStart {
+          let mouse = NSEvent.mouseLocation
+
+          panel.setFrameOrigin(
+            NSPoint(
+              x: start.origin.x + mouse.x - start.mouse.x,
+              y: start.origin.y + mouse.y - start.mouse.y
+            )
+          )
+        }
+        result(nil)
+      case "hideSubPanel":
+        panel.alphaValue = 0
+        panel.styleMask.remove(.resizable)
+        AppDelegate.takeTitleBarOff(panel)
+        result(nil)
+      case "fitSubPanel":
+        let size = NSSize(
+          width: AppDelegate.number(arguments["width"]),
+          height: AppDelegate.number(arguments["height"])
+        )
+
+        AppDelegate.fit(panel, to: size, at: position, of: parent)
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+
+    panelWindowsChannel = channel
+  }
+
+  private static func number(_ value: Any?) -> CGFloat {
+    return CGFloat((value as? NSNumber)?.doubleValue ?? 0)
+  }
+
+  // The app's window at an address, only compared, never followed.
+  private static func window(_ address: Any?) -> NSWindow? {
+    guard let address = (address as? NSNumber)?.intValue else {
+      return nil
+    }
+
+    return NSApp.windows.first {
+      Int(bitPattern: Unmanaged.passUnretained($0).toOpaque()) == address
+    }
+  }
+
+  // Puts the content's top left corner, or its left edge's middle when
+  // `isCentered`, at `position` of `parent`'s content, measured from its top,
+  // and keeps the window on the screen.
+  private static func place(
+    _ panel: NSWindow, at position: NSPoint, of parent: NSWindow, isCentered: Bool
+  ) {
+    let parentContent = parent.contentRect(forFrameRect: parent.frame)
+    var content = panel.contentRect(forFrameRect: panel.frame)
+
+    content.origin.x = parentContent.minX + position.x
+    content.origin.y =
+      parentContent.maxY - position.y - (isCentered ? content.height / 2 : content.height)
+
+    var frame = panel.frameRect(forContentRect: content)
+
+    if let screen = (parent.screen ?? NSScreen.main)?.visibleFrame {
+      frame.origin.x = max(screen.minX, min(frame.minX, screen.maxX - frame.width))
+      // The title bar wins when the window is taller than the screen.
+      frame.origin.y = min(max(screen.minY, frame.minY), screen.maxY - frame.height)
+    }
+
+    panel.setFrameOrigin(frame.origin)
+  }
+
+  // Keeps `panel` above `parent`, which it then moves, minimizes and goes full
+  // screen with. Attaching a window shows it, so it waits for Flutter to show
+  // it, with its first frame, which gives it the keyboard.
+  private static func attachWhenShown(_ panel: NSWindow, to parent: NSWindow) {
+    var observer: NSObjectProtocol?
+
+    observer = NotificationCenter.default.addObserver(
+      forName: NSWindow.didBecomeKeyNotification, object: panel, queue: nil
+    ) { [weak panel, weak parent] _ in
+      if let shownObserver = observer {
+        NotificationCenter.default.removeObserver(shownObserver)
+        observer = nil
+      }
+
+      if let panel = panel, let parent = parent, panel.parent == nil {
+        parent.addChildWindow(panel, ordered: .above)
+      }
+    }
+  }
+
+  // Hides the title bar, with the content over its place, and keeps the
+  // content's size. The window stays a titled one, as macOS doesn't give the
+  // keyboard, which the option values are typed with, to one that isn't.
+  private static func takeTitleBarOff(_ panel: NSWindow) {
+    let content = panel.contentRect(forFrameRect: panel.frame)
+    let firstResponder = panel.firstResponder
+
+    panel.styleMask.insert(.fullSizeContentView)
+    panel.titlebarAppearsTransparent = true
+    panel.titleVisibility = .hidden
+
+    let buttons: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
+
+    for button in buttons {
+      panel.standardWindowButton(button)?.isHidden = true
+    }
+
+    // The hidden title bar would still take the mouse from the content: a drag
+    // moves the window and a double click zooms it. `movePanel` moves it.
+    panel.isMovable = false
+    panel.standardWindowButton(.closeButton)?.superview?.superview?.isHidden = true
+
+    panel.setFrame(panel.frameRect(forContentRect: content), display: true)
+    panel.makeFirstResponder(firstResponder)
+    followMouseWhenInactive(panel)
+  }
+
+  // Flutter only follows the mouse over the window with the keyboard. A panel
+  // must also do it while the user types in another of Mapiah's windows, or
+  // the mouse pointer doesn't change over its title. `none` first, as only it
+  // removes the previous tracking.
+  private static func followMouseWhenInactive(_ panel: NSWindow) {
+    guard let controller = panel.contentViewController as? FlutterViewController else {
+      return
+    }
+
+    controller.mouseTrackingMode = .none
+    controller.mouseTrackingMode = .inActiveApp
+  }
+
+  private static func fit(
+    _ panel: NSWindow, to size: NSSize, at position: NSPoint, of parent: NSWindow?
+  ) {
+    let topLeft = NSPoint(x: panel.frame.minX, y: panel.frame.maxY)
+
+    panel.contentMinSize = size
+    panel.contentMaxSize = size
+    panel.setContentSize(size)
+
+    if panel.alphaValue > 0 {
+      panel.setFrameTopLeftPoint(topLeft)
+      return
+    }
+
+    if let parent = parent {
+      place(panel, at: position, of: parent, isCentered: true)
+      parent.addChildWindow(panel, ordered: .above)
+    }
+
+    panel.alphaValue = 1
+  }
+#endif
 }

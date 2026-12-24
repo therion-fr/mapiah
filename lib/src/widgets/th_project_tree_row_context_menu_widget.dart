@@ -1,21 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
+import 'dart:ui' show ViewFocusEvent, ViewFocusState;
 
+import 'package:flutter/foundation.dart';
 import 'package:mapiah/main.dart';
+import 'package:mapiah/src/controllers/mp_workspace_window_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/widgets/mp_mac_control_click_widget.dart';
+import 'package:mapiah/src/widgets/mp_workspace_window_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Right-click context menu shared by the project tree rows. On macOS, a
-/// click with the Control key opens it too.
+/// Right-click context menu shared by the project tree rows and the file
+/// tabs. On macOS, a click with the Control key opens it too.
 ///
 /// The menu contents are computed on each right-click by
 /// [menuChildrenBuilder]; an empty result opens no menu. The menu opens after
 /// the next frame, at the pointer, only if this is still the latest request
 /// for the same row and the builder still returns items, with the items it
-/// returns then.
+/// returns then. It closes when its window loses the focus, as when another
+/// window is clicked.
 class THProjectTreeRowContextMenuWidget extends StatefulWidget {
   final String rowId;
 
@@ -28,6 +33,9 @@ class THProjectTreeRowContextMenuWidget extends StatefulWidget {
   /// Called when the menu closes.
   final VoidCallback? onAfterClose;
 
+  /// The menu's look, or null for the theme's.
+  final MenuStyle? style;
+
   const THProjectTreeRowContextMenuWidget({
     super.key,
     required this.rowId,
@@ -35,6 +43,7 @@ class THProjectTreeRowContextMenuWidget extends StatefulWidget {
     required this.menuChildrenBuilder,
     this.onBeforeOpen,
     this.onAfterClose,
+    this.style,
   });
 
   /// The Reload items for the `.th2` file at [th2FilePath] when it is broken
@@ -98,19 +107,94 @@ class THProjectTreeRowContextMenuWidget extends StatefulWidget {
 }
 
 class _THProjectTreeRowContextMenuWidgetState
-    extends State<THProjectTreeRowContextMenuWidget> {
+    extends State<THProjectTreeRowContextMenuWidget>
+    with WidgetsBindingObserver {
   final MenuController _menuController = MenuController();
 
   List<Widget> _menuChildren = const <Widget>[];
 
   int _requestGeneration = 0;
 
+  /// The window of the open menu, watched only on Linux.
+  MPWorkspaceWindowController? _watchedWindow;
+
+  /// Flutter's Linux embedder never sends `didChangeViewFocus`, so there the
+  /// menu follows its window's activation, and the app's when it has a single
+  /// window. Elsewhere they could close the menu before its view loses the
+  /// focus, which would give the focus, and the front, back to its window.
+  bool get _followsActivation => defaultTargetPlatform == TargetPlatform.linux;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    _stopWatchingWindow();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// A menu only closes by itself on a click in its own window, not in
+  /// another one.
+  @override
+  void didChangeViewFocus(ViewFocusEvent event) {
+    if ((event.state == ViewFocusState.unfocused) &&
+        _menuController.isOpen &&
+        (event.viewId == View.of(context).viewId)) {
+      _menuController.close();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_followsActivation &&
+        (state != AppLifecycleState.resumed) &&
+        _menuController.isOpen) {
+      _menuController.close();
+    }
+  }
+
+  void _watchWindow() {
+    _stopWatchingWindow();
+
+    if (!_followsActivation) {
+      return;
+    }
+
+    _watchedWindow = MPWorkspaceWindowScope.maybeOf(context, listen: false)
+      ?..isActivatedBySystem.addListener(_onWindowActivationChanged);
+  }
+
+  void _stopWatchingWindow() {
+    _watchedWindow?.isActivatedBySystem.removeListener(
+      _onWindowActivationChanged,
+    );
+    _watchedWindow = null;
+  }
+
+  void _onWindowActivationChanged() {
+    final bool isActivated = _watchedWindow?.isActivatedBySystem.value ?? true;
+
+    if (!isActivated && _menuController.isOpen) {
+      _menuController.close();
+    }
+  }
+
+  void _onMenuClosed() {
+    _stopWatchingWindow();
+    widget.onAfterClose?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     return MenuAnchor(
       controller: _menuController,
       menuChildren: _menuChildren,
-      onClose: widget.onAfterClose,
+      onClose: _onMenuClosed,
+      style: widget.style,
       child: TapRegion(
         onTapInside: _closeOnPress,
         child: MPMacControlClickWidget(
@@ -189,5 +273,6 @@ class _THProjectTreeRowContextMenuWidgetState
       _menuChildren = menuChildren;
     });
     _menuController.open(position: position);
+    _watchWindow();
   }
 }

@@ -1,12 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:mapiah/src/auxiliary/mp_display_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_interaction_aux.dart';
+import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/auxiliary/mp_mouse_cursor_aux.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
+import 'package:mapiah/src/controllers/mp_window_host.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_overlay_window_controller.dart';
+import 'package:mapiah/src/controllers/types/mp_window_type.dart';
 import 'package:mapiah/src/widgets/types/mp_overlay_window_type.dart';
+import 'package:mapiah/src/widgets/mp_popped_out_overlay_window_scope.dart';
 import 'package:mapiah/src/widgets/types/mp_widget_position_type.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,10 +49,15 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
   late final TH2FileEditOverlayWindowController overlayWindowController;
   late Offset position;
   final GlobalKey _windowKey = GlobalKey();
+
+  final ScrollController _scrollController = ScrollController();
   bool _initialPositionSet = false;
   LogicalKeyboardKey? logicalKeyPressed;
 
   bool _isRightDragging = false;
+
+  /// Whether a mouse button is down on the title that moves the panel.
+  bool _isMovingPanel = false;
   Offset? _rightDragStartGlobal;
   Offset? _rightDragStartPosition;
 
@@ -60,7 +73,22 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
     });
   }
 
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   void _updateCoordinates() {
+    if (!mounted ||
+        (context
+                .getInheritedWidgetOfExactType<
+                  MPPoppedOutOverlayWindowScope
+                >() !=
+            null)) {
+      return;
+    }
+
     if (!_initialPositionSet) {
       final RenderBox? renderBox =
           _windowKey.currentContext?.findRenderObject() as RenderBox?;
@@ -137,6 +165,7 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
           position = newPosition;
           _initialPositionSet = true;
         });
+        _popOutIfNeeded(size);
       }
     }
   }
@@ -244,6 +273,18 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
 
   @override
   Widget build(BuildContext context) {
+    /// In a panel (phase 3A, step 7C), the window fills it: the system's
+    /// title bar, or its own title, moves it, so it has no place, clamping or right-button drag.
+    if (MPPoppedOutOverlayWindowScope.maybeOf(context) != null) {
+      return Material(
+        color: Theme.of(context).colorScheme.primaryFixed,
+        child: Padding(
+          padding: const EdgeInsets.all(mpOverlayWindowPadding),
+          child: _buildPanelContent(context),
+        ),
+      );
+    }
+
     return Positioned(
       left: position.dx,
       top: position.dy,
@@ -256,43 +297,35 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
           clipBehavior: Clip.antiAlias,
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxHeight: getMaxHeightForOverlayWindows(
-                th2FileEditController.getTH2FileWidgetGlobalKey(),
-              ),
+              /// The drawing area's height, as its last layout recorded it:
+              /// its widget can't be measured here, as it can be on its way
+              /// out of the tree while this window still builds.
+              maxHeight: th2FileEditController.screenBoundingBox.height,
               minWidth: mpOverlayWindowMinWidth,
             ),
             child: IntrinsicWidth(
               child: Padding(
                 padding: const EdgeInsets.all(mpOverlayWindowPadding),
                 child: SingleChildScrollView(
+                  controller: _scrollController,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children:
                         <Widget>[
                           MouseRegion(
-                            cursor: SystemMouseCursors.move,
+                            cursor: _isRightDragging
+                                ? MPMouseCursorAux.moving
+                                : MPMouseCursorAux.move,
                             child: Listener(
                               behavior: HitTestBehavior.translucent,
                               onPointerDown: _onPointerDown,
                               onPointerMove: _onPointerMove,
                               onPointerUp: (_) => _stopRightDrag(),
                               onPointerCancel: (_) => _stopRightDrag(),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 2,
-                                ),
-                                child: Text(
-                                  widget.title,
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onPrimaryFixed,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                ),
-                              ),
+                              child: _opensInPanel(context)
+                                  ? _buildPanelTitleRow(context)
+                                  : _buildTitle(context),
                             ),
                           ),
                         ] +
@@ -307,16 +340,153 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
     );
   }
 
-  double getMaxHeightForOverlayWindows(GlobalKey targetKey) {
-    final RenderBox? renderBox =
-        targetKey.currentContext?.findRenderObject() as RenderBox?;
+  /// The title and the content in a panel. The user can make a panel narrower
+  /// than its content, which then also scrolls sideways. A sub-panel fits its
+  /// content, so its size can't depend on its window's.
+  Widget _buildPanelContent(BuildContext context) {
+    final MPWindowType? type = MPOverlayWindowTypeScope.typeOf(context);
+    final Widget content = SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[_buildPanelTitleRow(context)] + widget.children,
+      ),
+    );
 
-    if (renderBox == null) {
-      throw Exception(
-        'No render box found for TH2FileWidget in MPOverlayWindowWidget.getMaxHeightForOverlayWindows()',
-      );
+    if ((type == null) || overlayWindowController.isSubPanel(type)) {
+      return content;
     }
 
-    return renderBox.size.height;
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: constraints.maxWidth),
+            child: IntrinsicWidth(child: content),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Whether this overlay window opens in a panel. In the drawing area it is
+  /// then only measured, hidden, with a panel's title, so the panel gets the
+  /// place and the size it would have there.
+  bool _opensInPanel(BuildContext context) {
+    final MPWindowType? type = MPOverlayWindowTypeScope.typeOf(context);
+
+    return (type != null) && overlayWindowController.opensInPanel(type);
+  }
+
+  /// The title in a panel, with the close button.
+  Widget _buildPanelTitleRow(BuildContext context) {
+    final MPWindowType? type = MPOverlayWindowTypeScope.typeOf(context);
+
+    if (type == null) {
+      return _buildTitle(context);
+    }
+
+    return Row(
+      children: <Widget>[
+        Expanded(child: _buildPanelTitle(context, type)),
+        IconButton(
+          key: const ValueKey<String>('MPOverlayWindowCloseButton'),
+          icon: const Icon(Icons.close),
+          iconSize: mpOverlayWindowTitleButtonIconSize,
+          visualDensity: VisualDensity.compact,
+          color: Theme.of(context).colorScheme.onPrimaryFixed,
+          tooltip: MPLocator().appLocalizations.buttonClose,
+          onPressed: () =>
+              overlayWindowController.setShowOverlayWindow(type, false),
+        ),
+      ],
+    );
+  }
+
+  /// The title in a panel, which moves the panel's window where the system
+  /// gives it no title bar: with the main button, as a title bar, or with the
+  /// secondary one, as in the drawing area.
+  Widget _buildPanelTitle(BuildContext context, MPWindowType type) {
+    final MPPanelHandle? panel = overlayWindowController.panelOf(type);
+
+    if ((panel == null) || !panel.isMovedByContent) {
+      return _buildTitle(context);
+    }
+
+    return MouseRegion(
+      cursor: _isMovingPanel ? MPMouseCursorAux.moving : MPMouseCursorAux.move,
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (_) {
+          _setIsMovingPanel(true);
+          panel.startMove();
+        },
+        onPointerMove: (_) => panel.move(),
+        onPointerUp: (_) => _setIsMovingPanel(false),
+        onPointerCancel: (_) => _setIsMovingPanel(false),
+        child: _buildTitle(context),
+      ),
+    );
+  }
+
+  void _setIsMovingPanel(bool isMovingPanel) {
+    if (!mounted || (isMovingPanel == _isMovingPanel)) {
+      return;
+    }
+
+    setState(() => _isMovingPanel = isMovingPanel);
+  }
+
+  /// Moves this overlay window, just placed and still never painted in the
+  /// drawing area, into a panel of its own at that place, with [size]'s
+  /// content, where the host shows panels.
+  void _popOutIfNeeded(Size size) {
+    final MPWindowType? type = MPOverlayWindowTypeScope.typeOf(context);
+
+    if ((type == null) || !overlayWindowController.canPopOut(type)) {
+      return;
+    }
+
+    overlayWindowController.popOutOverlayWindow(
+      type,
+      rect: position & size,
+      size: _panelSize(size),
+      title: widget.title,
+    );
+  }
+
+  /// The size of this overlay window's panel, given its [size] in the drawing
+  /// area: with the height of the whole content, even where the drawing area
+  /// is too low for it. Only the screen limits it.
+  Size _panelSize(Size size) {
+    final double hiddenHeight = _scrollController.hasClients
+        ? _scrollController.position.maxScrollExtent
+        : 0;
+    final Size screenSize = MPDisplayAux.logicalSize(View.of(context).display);
+
+    return Size(
+      math.min(
+        size.width + mpPanelSizeRoundingMargin,
+        screenSize.width - mpPanelScreenMargin,
+      ),
+      math.min(
+        size.height + hiddenHeight + mpPanelSizeRoundingMargin,
+        screenSize.height - mpPanelScreenMargin,
+      ),
+    );
+  }
+
+  Widget _buildTitle(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Text(
+        widget.title,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          color: Theme.of(context).colorScheme.onPrimaryFixed,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
   }
 }

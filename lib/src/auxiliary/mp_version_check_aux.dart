@@ -125,6 +125,23 @@ Future<bool> claimUpdateCheckFailureReport({
   );
 }
 
+/// Returns whether the Multiwindow build, running as a single window, should
+/// say so in a dialog now, instead of in a notice at the bottom. The dialog is
+/// allowed when none was shown in the last
+/// [mpSecondsPauseBetweenSingleWindowDialogs], and its time is then saved.
+Future<bool> claimSingleWindowDialog({
+  required SharedPreferencesWithCache prefs,
+  required DateTime now,
+}) {
+  return _claimReport(
+    prefs: prefs,
+    settingID: MPSettingID.Internal_LastSingleWindowDialogMS,
+    now: now,
+    pauseInSeconds: mpSecondsPauseBetweenSingleWindowDialogs,
+    ignorePause: false,
+  );
+}
+
 Future<bool> _claimReport({
   required SharedPreferencesWithCache prefs,
   required MPSettingID settingID,
@@ -511,8 +528,14 @@ bool isReleaseAvailableForWeb({
       mpSecondsMinimumReleaseAgeForWeb;
 }
 
+/// The address of the file naming the version the Flatpak repository serves
+/// of Mapiah or, when [isMultiWindow], of the Multiwindow build.
+String flatpakVersionMarkerURL({required bool isMultiWindow}) => isMultiWindow
+    ? mpMapiahMultiWindowFlatpakVersionMarkerURL
+    : mpMapiahFlatpakVersionMarkerURL;
+
 /// Whether the answer, with [statusCode] and [body], of the Flatpak
-/// repository's version marker ([mpMapiahFlatpakVersionMarkerURL]) shows that
+/// repository's version marker ([flatpakVersionMarkerURL]) shows that
 /// the repository already serves [version] or a later one. A marker not found
 /// or naming an earlier version, and any answer that can't be understood,
 /// mean it isn't available, as in [isReleaseAssetAvailable].

@@ -41,6 +41,7 @@ final Map<String, Object> _otherValues = <String, Object>{
 /// The settings of [_otherValues] that never go to the server.
 const Set<String> _localKeys = <String>{
   'Internal_LastNewVersionReportMS',
+  'Internal_LastSingleWindowDialogMS',
   'Internal_LastUpdateCheckMS',
   'Internal_LastUpdateCheckFailureReportMS',
   'Internal_RecentProjects',

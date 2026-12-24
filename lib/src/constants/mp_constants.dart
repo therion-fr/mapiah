@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show appFlavor;
 import 'package:mapiah/src/elements/parts/th_angle_unit_part.dart';
 import 'package:mapiah/src/elements/parts/types/th_length_unit_type.dart';
 import 'package:mapiah/src/elements/types/th_area_type.dart';
@@ -17,8 +18,8 @@ export 'package:mapiah/src/constants/mp_int_limits_native.dart'
 
 // Optional release information constants. If empty, they are not shown
 // in the About dialog.
-const String mpReleaseName = 'French';
-const String mpReleaseURL = 'https://en.wikipedia.org/wiki/French_language';
+const String mpReleaseName = 'Kintsugi';
+const String mpReleaseURL = 'https://en.wikipedia.org/wiki/Kintsugi';
 
 const String thDebugPath =
     '/home/rodrigo/devel/mapiah/test/auxiliary/unused/th2parser';
@@ -45,6 +46,33 @@ const bool mpIsAppImage = bool.fromEnvironment(
   'isAppImage',
   defaultValue: false,
 );
+
+/// The build flavor of the experimental Mapiah Multiwindow build
+/// (`flutter build <platform> --flavor multiwindow`). See
+/// `docs/plans/2026-12-11-detachable-tabs-phase3a-multiwindow-build.md`.
+const String mpMultiWindowFlavor = 'multiwindow';
+
+/// Whether this is the Mapiah Multiwindow build. A compile-time constant, so
+/// the regular build doesn't contain the multi-window code.
+const bool mpMultiWindowBuild = appFlavor == mpMultiWindowFlavor;
+
+/// The main window's size when the Multiwindow build starts.
+const Size mpMultiWindowMainWindowSize = Size(1280, 720);
+
+/// The smallest size the user can give a popped-out overlay window of the
+/// Mapiah Multiwindow build, as [mpMinWindowSize]: its title row, with some of its
+/// content, which scrolls.
+const Size mpMultiWindowMinPanelSize = Size(180, 120);
+
+/// The edges and corners that resize a popped-out window without the
+/// system's title bar, on Linux, and the line around it.
+const double mpPanelResizeEdgeSize = 5.0;
+const double mpPanelResizeCornerSize = 12.0;
+const Color mpPanelBorderColor = Color(0xFF8C8C8C);
+
+/// Up to this width or height, in logical pixels, a new window doesn't have
+/// its real size yet: on Linux it starts with a single physical pixel.
+const double mpPlaceholderWindowMaxLength = 1;
 
 // Compile-time flag to indicate we built the app for the Windows installer
 // (set with `--dart-define=isWindowsInstaller=true` when building). Defaults
@@ -732,11 +760,32 @@ const String mpZoomPercentageSuffix = '%';
 const double mpResponsiveAppBarExpandedActionsMinWidth = 600;
 const double mpResponsiveAppBarOverflowMenuMinWidth = kMinInteractiveDimension;
 const double mpOverlayWindowPadding = 16;
+
+/// The icons of the pop out, put back and close buttons in an overlay
+/// window's title (detachable tabs phase 3A, step 7D).
+const double mpOverlayWindowTitleButtonIconSize = 18;
 const double mpOverlayWindowCornerRadius = 18;
 const double mpOverlayWindowBlockPadding = 12;
 const double mpOverlayWindowBlockCornerRadius = 14;
 const double mpOverlayWindowBlockElevation = 2;
+
+/// The corners of a file tab's context menu, as those of the blocks of an
+/// overlay window.
+const double mpTabContextMenuCornerRadius = mpOverlayWindowBlockCornerRadius;
 const double mpOverlayWindowOutsidePadding = 32;
+
+/// The line that shows where a dragged file tab lands, and the space around
+/// it.
+const double mpTabDropMarkerWidth = 2;
+const double mpTabDropMarkerSpace = 40;
+
+/// Added to the size of a popped-out overlay window's content: its native
+/// window has a whole number of pixels, so it can lose up to one.
+const double mpPanelSizeRoundingMargin = 1;
+
+/// Left free of the screen by the largest popped-out overlay window, for its
+/// title bar and the taskbar.
+const double mpPanelScreenMargin = 100;
 const double mpSwitchScaleFactor = 0.7;
 const int mpTileWidgetOnHoverAlpha = 50;
 const double mpTileWidgetEdgeInset = 12;
@@ -753,6 +802,25 @@ const double mpOverlayWindowBlockExtraLeftPadding = 8.0;
 const double mpOverlayWindowBlockExtraBottomPadding = 8.0;
 const double mpOverlayWindowMinWidth = 180;
 const double mpCompactHelpDialogMaxWidth = 640;
+
+/// The largest second-level window of a popped-out overlay window (phase 3A,
+/// step 7C2) shown as a popup, which fits its content up to it. Only the
+/// screen limits a satellite window, which fits its content too.
+const Size mpSubPanelMaxSize = Size(320, 480);
+
+/// On Linux, how long no window of a popup's group may be active before the
+/// popup hides: going from one of them to another leaves none active for a
+/// moment.
+const Duration mpPopupHideDelay = Duration(milliseconds: 100);
+
+/// How long a closed window's view stays in memory on Linux, for Flutter to
+/// end the handling of the key that closed it.
+const Duration mpClosedWindowKeepDuration = Duration(seconds: 5);
+
+/// The width and height of a window that fits its content are multiples of
+/// this, a whole number of the screen's pixels with Windows' usual scales
+/// (125%, 150%, 175%), so none is cut by a fraction of a pixel.
+const double mpContentSizedPanelStep = 4;
 const double mpSettingsPageOuterPadding = 16;
 const double mpSettingsPageSectionSpacing = 12;
 const double mpSettingsPageCardPadding = 12;
@@ -1135,6 +1203,9 @@ const int mpSecondsMinimumReleaseAgeForWeb = 60 * 60; // 1 hour
 // it to its own repository, with this file naming the version it serves.
 const String mpMapiahFlatpakVersionMarkerURL =
     'https://flatpak.mapiah.org/mapiah_version.json';
+// The same for the Flatpak of the Multiwindow build, which a release may lack.
+const String mpMapiahMultiWindowFlatpakVersionMarkerURL =
+    'https://flatpak.mapiah.org/mapiah_multiwindow_version.json';
 const String mpMapiahFlatpakVersionMarkerVersionField = 'version';
 const String mpMapiahReleaseAssetPrefix = 'Mapiah-';
 const String mpMapiahReleaseAssetMultiWindowInfix = 'multiwindow-';
@@ -1157,6 +1228,7 @@ const int mpSecondsPauseBetweenNewVersionReports = 24 * 60 * 60; // 24 hours
 const int mpMaxNumberOfNewerVersionsToRespectReportPause = 3;
 const int mpSecondsPauseBetweenUpdateCheckFailureReports =
     24 * 60 * 60; // 24 hours
+const int mpSecondsPauseBetweenSingleWindowDialogs = 24 * 60 * 60; // 24 hours
 
 const bool mpDefaultDefaultBoolSetting = false;
 const double mpDefaultDefaultDoubleSetting = 0.0;

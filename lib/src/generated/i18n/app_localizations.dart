@@ -217,6 +217,30 @@ abstract class AppLocalizations {
   /// **'Mapiah'**
   String get appTitle;
 
+  /// The title of a secondary window of the experimental Mapiah Multiwindow build with no file tab active. Used on: MPFlutterWindowHost
+  ///
+  /// In en, this message translates to:
+  /// **'Mapiah Multiwindow (experimental)'**
+  String get appTitleMultiWindow;
+
+  /// The title of the main window of the experimental Mapiah Multiwindow build with no file tab active. Its first words are the same as in mpMainWindow. Used on: MPFlutterWindowHost, TH2FileTabsPage.build
+  ///
+  /// In en, this message translates to:
+  /// **'Main window — Mapiah Multiwindow (experimental)'**
+  String get appTitleMultiWindowMain;
+
+  /// The title of the main window of the experimental Mapiah Multiwindow build with a file tab active: the active file's name, that it is the main window, then the build's name. Used on: MPFlutterWindowHost
+  ///
+  /// In en, this message translates to:
+  /// **'{fileName} — Main window — Mapiah Multiwindow (experimental)'**
+  String appTitleMultiWindowMainWithFile(String fileName);
+
+  /// The title of a secondary window of the experimental Mapiah Multiwindow build with a file tab active: the active file's name, then the build's name. Used on: MPFlutterWindowHost
+  ///
+  /// In en, this message translates to:
+  /// **'{fileName} — Mapiah Multiwindow (experimental)'**
+  String appTitleMultiWindowWithFile(String fileName);
+
   /// When a file's backup was taken, in the recovery dialog. Used on: lib/src/widgets/mp_autosave_recovery_dialog.dart
   ///
   /// In en, this message translates to:
@@ -971,6 +995,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'About Mapiah'**
   String get mapiahHomeAboutMapiahDialog;
+
+  /// Title of the help dialog when no file is open. Used on: lib/src/widgets/mp_workspace_window_widget.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Main Page Help'**
+  String get mapiahHomeHelpDialogTitle;
 
   /// The title for the keyboard shortcuts help dialog. Used on: TH2FileTabsPage, _TH2FileEditPageState.build, lib/src/state_machine/mp_th2_file_edit_state_machine/mixins/mp_th2_file_edit_state_move_canvas_mixin.dart, on._withShortcuts
   ///
@@ -2154,6 +2184,12 @@ abstract class AppLocalizations {
   /// **'Line segment type'**
   String get mpLineSegmentTypeTypesTitle;
 
+  /// The main window of the Mapiah Multiwindow build, in the list of windows a file tab can move to. Used on: lib/src/widgets/mp_workspace_window_widget.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Main window'**
+  String get mpMainWindow;
+
   /// The label for the mark text type. Used on: lib/src/widgets/options/mp_text_type_option_widget.dart
   ///
   /// In en, this message translates to:
@@ -2171,6 +2207,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More actions'**
   String get mpMoreActionsTooltip;
+
+  /// File tab context menu item, in a secondary window: moves the tab back into the main window. Used on: lib/src/widgets/mp_workspace_window_widget.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Move to main window'**
+  String get mpMoveToMainWindow;
+
+  /// File tab context menu item: moves the tab into a new window of its own. Used on: lib/src/widgets/mp_workspace_window_widget.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Move to new window'**
+  String get mpMoveToNewWindow;
+
+  /// File tab context menu item, with more than two windows: opens the list of the other windows the tab can move to. Used on: lib/src/widgets/mp_workspace_window_widget.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Move to window'**
+  String get mpMoveToWindow;
 
   /// The label for the moving Bézier curve status bar message, shown while dragging a Bézier curve line segment by a point on the curve. Used on: lib/src/state_machine/mp_th2_file_edit_state_machine/mp_th2_file_edit_state_moving_bezier_curve.dart
   ///
@@ -3590,6 +3644,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Click to type a zoom percentage'**
   String get mpZoomPercentageTooltip;
+
+  /// The title of the dialog that says, at startup, that the Mapiah Multiwindow build runs as a single window, under Linux X11. Used on: MPDialogAux.showSingleWindowNotice
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple windows not available'**
+  String get multiWindowSingleWindowDialogTitle;
+
+  /// Shown at startup when the Mapiah Multiwindow build runs as a single window, under Linux X11: in a dialog at most once every 24 hours, and otherwise at the bottom of the window. Used on: MPDialogAux.showSingleWindowNotice
+  ///
+  /// In en, this message translates to:
+  /// **'Mapiah Multiwindow runs as a single window here: multiple windows need a Wayland session.'**
+  String get multiWindowSingleWindowNotice;
 
   /// Snackbar message shown when joining lines at coinciding extremities finds no joinable extremities. Used on: lib/src/controllers/th2_file_edit_split_merge_controller.dart
   ///
