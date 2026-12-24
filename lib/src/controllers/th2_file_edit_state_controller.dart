@@ -315,6 +315,23 @@ abstract class TH2FileEditStateControllerBase
 
   @override
   void onKeyDownEvent(KeyDownEvent event) {
+    /// Esc only closes the option windows, in the drawing area or popped out,
+    /// while there is one. The next Esc does what it does in the current state.
+    if ((event.logicalKey == LogicalKeyboardKey.escape) &&
+        _th2FileEditController.overlayWindowController
+            .closeOverlayWindowsOnEscape()) {
+      return;
+    }
+
+    /// Nor do Delete and Backspace delete anything with an option window open
+    /// in the drawing area. A popped-out one keeps those pressed in it.
+    if (((event.logicalKey == LogicalKeyboardKey.delete) ||
+            (event.logicalKey == LogicalKeyboardKey.backspace)) &&
+        _th2FileEditController
+            .overlayWindowController
+            .isOptionWindowOpenInDrawingArea) {
+      return;
+    }
     _state.onKeyDownEvent(event);
   }
 

@@ -17,6 +17,7 @@ import 'package:mapiah/src/painters/therion_uis/mp_therion_symbol_paints.dart';
 import 'package:mapiah/src/painters/types/mp_point_shape_type.dart';
 import 'package:mapiah/src/painters/types/mp_therion_point_symbol.dart';
 import 'package:mapiah/src/widgets/mp_overlay_window_block_widget.dart';
+import 'package:mapiah/src/widgets/mp_popped_out_overlay_window_scope.dart';
 import 'package:mapiah/src/widgets/types/mp_overlay_window_block_type.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -106,12 +107,20 @@ class MPInteractionAux {
     );
   }
 
+  /// The rect of [widgetContext]'s widget, relative to [ancestorGlobalKey]'s
+  /// widget or, without it, to its window. A widget in a popped-out overlay
+  /// window (phase 3A, step 7C) is in a native window of its own, not under
+  /// the ancestor: its rect is relative to that window, where its
+  /// second-level windows open (step 7C2).
   static Rect? getWidgetRectFromContext({
     required BuildContext widgetContext,
     GlobalKey? ancestorGlobalKey,
   }) {
-    final RenderObject? ancestor = ancestorGlobalKey?.currentContext
-        ?.findRenderObject();
+    final bool isInPanel =
+        MPPoppedOutOverlayWindowScope.typeOf(widgetContext) != null;
+    final RenderObject? ancestor = isInPanel
+        ? null
+        : ancestorGlobalKey?.currentContext?.findRenderObject();
 
     final RenderBox renderBox = widgetContext.findRenderObject() as RenderBox;
     final Offset position = renderBox.localToGlobal(

@@ -12,6 +12,7 @@ import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/mp_telemetry_controller.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
+import 'package:mapiah/src/multi_window/mp_multi_window_aux.dart';
 import 'package:mapiah/src/widgets/mp_telemetry_consent_dialog.dart';
 import 'package:mapiah/src/widgets/mp_workspace_window_widget.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,6 +79,16 @@ class _TH2FileTabsPageState extends State<TH2FileTabsPage> {
                 MPSettingID.Main_TelemetryConsent,
               ))) {
         await MPTelemetryConsentDialog.show(context);
+      }
+
+      if (!mounted) {
+        return;
+      }
+
+      /// The Multiwindow build says that it runs as a single window under
+      /// Linux X11. After the telemetry consent, which would hide it.
+      if (mpMultiWindowBuild && MPMultiWindowAux.isSingleWindowFallback) {
+        await MPDialogAux.showSingleWindowNotice(context);
       }
 
       MPDialogAux.checkForUpdates();
@@ -280,7 +291,9 @@ class _TH2FileTabsPageState extends State<TH2FileTabsPage> {
 
     mpLocator.mpWindowHost.setTitle(
       mpLocator.mpGeneralController.mainWindow,
-      appLocalizations.appTitle,
+      mpMultiWindowBuild
+          ? appLocalizations.appTitleMultiWindowMain
+          : appLocalizations.appTitle,
     );
 
     return MPWorkspaceWindowWidget(

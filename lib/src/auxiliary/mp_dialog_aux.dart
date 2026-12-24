@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:mapiah/src/auxiliary/mp_platform.dart';
 import 'package:mapiah/src/auxiliary/th_join_aux.dart';
@@ -18,6 +19,7 @@ import 'package:mapiah/src/elements/th_project/th_scrap_node.dart';
 import 'package:mapiah/src/elements/th_station_index/th_join_entry.dart';
 import 'package:mapiah/src/elements/th_station_index/th_join_index.dart';
 import 'package:mapiah/src/elements/th_station_index/th_written_join.dart';
+import 'package:mapiah/src/widgets/inputs/mp_decimal_separator_formatter.dart';
 import 'package:mapiah/src/widgets/mp_join_dialog_widget.dart';
 import 'package:mapiah/src/widgets/mp_joins_dialog_widget.dart';
 import 'package:mapiah/src/widgets/mp_rename_station_dialog_widget.dart';
@@ -753,7 +755,7 @@ class MPDialogAux {
   /// * the AppImage, the DMG and the Windows installer, of Mapiah or of the
   ///   Multiwindow build, when their file is on the GitHub release page;
   /// * the Flatpak, when its repository's version marker
-  ///   ([mpMapiahFlatpakVersionMarkerURL]) names [version] or a later one;
+  ///   ([flatpakVersionMarkerURL]) names [version] or a later one;
   /// * the web version, without a file there, when the release was published
   ///   at least [mpSecondsMinimumReleaseAgeForWeb] ago.
   ///
@@ -769,7 +771,7 @@ class MPDialogAux {
     try {
       if (package == MPBuildPackage.flatpak) {
         final http.Response response = await _getForReleaseCheck(
-          Uri.parse(mpMapiahFlatpakVersionMarkerURL),
+          Uri.parse(flatpakVersionMarkerURL(isMultiWindow: mpMultiWindowBuild)),
         );
 
         return isFlatpakRepositoryUpToDate(
@@ -785,7 +787,7 @@ class MPDialogAux {
               package: package,
               tagName: tagName,
               version: version,
-              isMultiWindow: mpLocator.mpWindowHost.supportsMultipleWindows,
+              isMultiWindow: mpMultiWindowBuild,
             );
 
       if (!kIsWeb && (assetName == null)) {
@@ -1150,6 +1152,9 @@ class MPDialogAux {
                       const SizedBox(height: 16.0),
                       TextField(
                         controller: widthController,
+                        inputFormatters: const <TextInputFormatter>[
+                          MPDecimalSeparatorFormatter(),
+                        ],
                         focusNode: widthFocusNode,
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
@@ -1163,6 +1168,9 @@ class MPDialogAux {
                       const SizedBox(height: 12.0),
                       TextField(
                         controller: heightController,
+                        inputFormatters: const <TextInputFormatter>[
+                          MPDecimalSeparatorFormatter(),
+                        ],
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                           signed: false,
@@ -1518,6 +1526,40 @@ class MPDialogAux {
 
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Says that the Multiwindow build runs as a single window here: in a
+  /// dialog the user has to close, at most once every
+  /// [mpSecondsPauseBetweenSingleWindowDialogs], and otherwise in a notice at
+  /// the bottom. Ends when the dialog is closed.
+  static Future<void> showSingleWindowNotice(BuildContext context) async {
+    final AppLocalizations appLocalizations = mpLocator.appLocalizations;
+    final bool isDialog = await claimSingleWindowDialog(
+      prefs: mpLocator.mpSettingsController.prefs,
+      now: DateTime.now().toUtc(),
+    );
+
+    if (!isDialog || !context.mounted) {
+      showSnackBar(appLocalizations.multiWindowSingleWindowNotice);
+
+      return;
+    }
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text(appLocalizations.multiWindowSingleWindowDialogTitle),
+        content: Text(appLocalizations.multiWindowSingleWindowNotice),
+        actions: <Widget>[
+          TextButton(
+            autofocus: true,
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(appLocalizations.mpButtonOK),
+          ),
+        ],
+      ),
+    );
   }
 
   static Future<PlatformFile?> _pickProjectFilePath() async {
@@ -2589,6 +2631,27 @@ class MPDialogAux {
           .navigatorKey
           .currentContext;
 
+  /// The localized text with the release name, whose name is a link to
+  /// [mpReleaseURL].
+  static Widget _releaseNameLink(AppLocalizations appLocalizations) {
+    final String text = appLocalizations.aboutMapiahDialogReleaseNoUrl(
+      mpReleaseName,
+    );
+    final int nameStart = text.indexOf(mpReleaseName);
+    final String before = text.substring(0, nameStart);
+    final String after = text.substring(nameStart + mpReleaseName.length);
+
+    // Wraps instead of overflowing when the window is narrow.
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: <Widget>[
+        if (before.isNotEmpty) Text(before),
+        const MPURLTextWidget(url: mpReleaseURL, label: mpReleaseName),
+        if (after.isNotEmpty) Text(after),
+      ],
+    );
+  }
+
   /// Shows the _About Mapiah_ dialog: the version, the release, the
   /// changelog and license links and, when there is one, the newer version.
   /// It always shows the platform, package, window mode, build mode and the
@@ -2705,21 +2768,8 @@ class MPDialogAux {
                 ),
                 // Optional release information (handle name-only, url-only, and both)
                 if (mpReleaseName.isNotEmpty && mpReleaseURL.isNotEmpty) ...[
-                  // Show localized release name and a clickable URL in parentheses
-                  // Wraps instead of overflowing when the window is narrow.
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
-                      Text(
-                        appLocalizations.aboutMapiahDialogReleaseNoUrl(
-                          mpReleaseName,
-                        ),
-                      ),
-                      Text(' ('),
-                      MPURLTextWidget(url: mpReleaseURL, label: mpReleaseURL),
-                      Text(')'),
-                    ],
-                  ),
+                  // The release name, inside its localized text, is the link.
+                  _releaseNameLink(appLocalizations),
                   SizedBox(height: mpButtonSpace),
                 ] else if (mpReleaseName.isNotEmpty) ...[
                   Text(

@@ -92,6 +92,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String get appTitle => 'Mapiah';
 
   @override
+  String get appTitleMultiWindow => 'Mapiah Multiwindow (experimental)';
+
+  @override
+  String get appTitleMultiWindowMain =>
+      'Janela principal — Mapiah Multiwindow (experimental)';
+
+  @override
+  String appTitleMultiWindowMainWithFile(String fileName) {
+    return '$fileName — Janela principal — Mapiah Multiwindow (experimental)';
+  }
+
+  @override
+  String appTitleMultiWindowWithFile(String fileName) {
+    return '$fileName — Mapiah Multiwindow (experimental)';
+  }
+
+  @override
   String autosaveRecoveryBackupTime(Object time) {
     return 'Backup de $time';
   }
@@ -572,6 +589,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get mapiahHomeAboutMapiahDialog => 'Sobre o Mapiah';
+
+  @override
+  String get mapiahHomeHelpDialogTitle => 'Ajuda da página principal';
 
   @override
   String get mapiahKeyboardShortcutsTitle => 'Atalhos de teclado';
@@ -1226,6 +1246,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get mpLineSegmentTypeTypesTitle => 'Tipo de segmento de linha';
 
   @override
+  String get mpMainWindow => 'Janela principal';
+
+  @override
   String get mpMarkTextLabel => 'Identificador';
 
   @override
@@ -1233,6 +1256,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get mpMoreActionsTooltip => 'Mais ações';
+
+  @override
+  String get mpMoveToMainWindow => 'Mover para a janela principal';
+
+  @override
+  String get mpMoveToNewWindow => 'Mover para nova janela';
+
+  @override
+  String get mpMoveToWindow => 'Mover para a janela';
 
   @override
   String get mpMovingBezierCurveStateBarMessage => 'Movendo curva Bézier';
@@ -2048,6 +2080,14 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get mpZoomPercentageTooltip =>
       'Clique para digitar uma porcentagem de zoom';
+
+  @override
+  String get multiWindowSingleWindowDialogTitle =>
+      'Várias janelas não disponíveis';
+
+  @override
+  String get multiWindowSingleWindowNotice =>
+      'O Mapiah Multiwindow funciona aqui com uma só janela: várias janelas precisam de uma sessão Wayland.';
 
   @override
   String get noCoincidingLineExtremitiesFound =>
@@ -2981,7 +3021,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get th2BrokenFileExplanation =>
-      'Este arquivo tem erros de estrutura ou de leitura, então o Mapiah não pode exibi-lo no canvas. Corrija-o com Editar como texto, ou em outro editor de texto e recarregue.';
+      'Este arquivo tem erros de estrutura ou de leitura, então o Mapiah não pode exibi-lo na área de desenho. Corrija-o com Editar como texto, ou em outro editor de texto e recarregue.';
 
   @override
   String th2BrokenFileTextInvalidEncodingMessage(
@@ -3016,7 +3056,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get th2EditModeCanvasTooltip => 'Canvas (F2)';
+  String get th2EditModeCanvasTooltip => 'Área de desenho (F2)';
 
   @override
   String get th2EditModeTextTooltip => 'Texto (F2)';
@@ -3309,7 +3349,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get th2FileEditPageInteractiveSimplifyLinesCanvasToleranceLabel =>
-      'Tolerância no canvas';
+      'Tolerância na área de desenho';
 
   @override
   String get th2FileEditPageInteractiveSimplifyLinesDescription =>
@@ -3843,7 +3883,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get th2TextEditorReopenFailedMessage =>
-      'Não foi possível reabrir o editor de texto, então o Mapiah voltou ao canvas. Nada foi perdido; pressione F2 para editar o texto novamente.';
+      'Não foi possível reabrir o editor de texto, então o Mapiah voltou à área de desenho. Nada foi perdido; pressione F2 para editar o texto novamente.';
 
   @override
   String get th2TextKeepEditingButton => 'Continuar editando';

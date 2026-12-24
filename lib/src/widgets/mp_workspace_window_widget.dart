@@ -2,6 +2,7 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -27,10 +28,23 @@ import 'package:mapiah/src/widgets/th2_file_edit_body_widget.dart';
 import 'package:mapiah/src/widgets/th_missing_file_view_widget.dart';
 import 'package:mapiah/src/widgets/th_project_search_widget.dart';
 import 'package:mapiah/src/widgets/th_project_tree_resize_divider_widget.dart';
+import 'package:mapiah/src/widgets/th_project_tree_row_context_menu_widget.dart';
 import 'package:mapiah/src/widgets/th_project_tree_widget.dart';
 import 'package:mapiah/src/widgets/th_text_editor_tab_body_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobx/mobx.dart' hide Listener;
+import 'package:path/path.dart' as p;
+
+/// The look of a tab's context menu and of its _Move to window_ submenu.
+const MenuStyle _tabContextMenuStyle = MenuStyle(
+  shape: WidgetStatePropertyAll<OutlinedBorder>(
+    RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(
+        Radius.circular(mpTabContextMenuCornerRadius),
+      ),
+    ),
+  ),
+);
 
 enum _MPWorkspaceWindowAction {
   save,
@@ -296,17 +310,21 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
             },
             tooltip: appLocalizations.mpSettingsPageTitle,
           ),
-          MPHelpButtonWidget(
-            context,
-            mpHelpPageKeyboardShortcutsEdit,
-            appLocalizations.mapiahKeyboardShortcutsTitle,
-            iconData: Icons.keyboard_alt_outlined,
-            tooltip: appLocalizations.mapiahKeyboardShortcutsTooltip,
+          Observer(
+            builder: (_) => MPHelpButtonWidget(
+              context,
+              _keyboardShortcutsPage,
+              appLocalizations.mapiahKeyboardShortcutsTitle,
+              iconData: Icons.keyboard_alt_outlined,
+              tooltip: appLocalizations.mapiahKeyboardShortcutsTooltip,
+            ),
           ),
-          MPHelpButtonWidget(
-            context,
-            mpHelpPageTh2FileEdit,
-            appLocalizations.th2FileEditPageHelpDialogTitle,
+          Observer(
+            builder: (_) => MPHelpButtonWidget(
+              context,
+              _helpPage,
+              _helpPageTitle(appLocalizations),
+            ),
           ),
           IconButton(
             key: const ValueKey('TH2FileTabsPageAboutButton'),
@@ -323,8 +341,8 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
               final List<String> openFileOrder = widget.window.openFileOrder;
               final int activeTabIndex = widget.window.activeTabIndex;
 
-              return SizedBox(
-                width: double.infinity,
+              return _buildTabBarEndDropTarget(
+                openFileOrder: openFileOrder,
                 child: Align(
                   alignment: Alignment.topLeft,
                   child: MouseRegion(
@@ -369,6 +387,9 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
                                   openFileOrder: openFileOrder,
                                   activeTabIndex: activeTabIndex,
                                 ),
+                              if (openFileOrder.isNotEmpty &&
+                                  (_dragOverTabIndex == openFileOrder.length))
+                                _buildTabDropMarker(),
                             ],
                           ),
                         ),
@@ -742,17 +763,9 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
           ),
         );
       case _MPWorkspaceWindowAction.keyboardShortcuts:
-        MPDialogAux.showHelpDialog(
-          context,
-          mpHelpPageKeyboardShortcutsEdit,
-          appLocalizations.mapiahKeyboardShortcutsTitle,
-        );
+        _showKeyboardShortcuts(appLocalizations);
       case _MPWorkspaceWindowAction.help:
-        MPDialogAux.showHelpDialog(
-          context,
-          mpHelpPageTh2FileEdit,
-          appLocalizations.th2FileEditPageHelpDialogTitle,
-        );
+        _showHelp(appLocalizations);
       case _MPWorkspaceWindowAction.about:
         MPDialogAux.showAboutDialog(context);
     }
@@ -854,6 +867,191 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
     }
   }
 
+  /// A tab released outside this window's view, where no tab bar took it,
+  /// moves into a new window (phase 3A, step 6). Not with
+  /// `MPSingleWindowHost`, nor for the only tab of a secondary window,
+  /// which already has a window of its own.
+  void _detachIfReleasedOutside(String filename, Offset globalPosition) {
+    final MPWorkspaceWindowController window = widget.window;
+
+    if (!mounted ||
+        !mpLocator.mpWindowHost.supportsMultipleWindows ||
+        (!window.isMainWindow && (window.openFileOrder.length <= 1))) {
+      return;
+    }
+
+    final ui.FlutterView view = View.of(context);
+    final Rect viewRect =
+        Offset.zero & (view.physicalSize / view.devicePixelRatio);
+
+    if (viewRect.contains(globalPosition)) {
+      return;
+    }
+
+    unawaited(mpLocator.mpGeneralController.detachFileTab(filename));
+  }
+
+  /// The items of the tab context menu, which moves [filename]'s tab between
+  /// windows (phase 3A, step 5). Only where several windows can show: none,
+  /// so no menu, with `MPSingleWindowHost`.
+  List<Widget> _tabContextMenuChildren(String filename) {
+    if (!mpLocator.mpWindowHost.supportsMultipleWindows) {
+      return const <Widget>[];
+    }
+
+    final AppLocalizations appLocalizations = AppLocalizations.of(context);
+    final MPGeneralController general = mpLocator.mpGeneralController;
+    final MPWorkspaceWindowController window = widget.window;
+    final List<MPWorkspaceWindowController> otherWindows = general.windows
+        .where((MPWorkspaceWindowController other) => other != window)
+        .toList();
+
+    return <Widget>[
+      MenuItemButton(
+        onPressed: (window.isMainWindow || (window.openFileOrder.length > 1))
+            ? () => _runAfterFrame(
+                () => unawaited(general.detachFileTab(filename)),
+              )
+            : null,
+        child: Text(appLocalizations.mpMoveToNewWindow),
+      ),
+      if (!window.isMainWindow)
+        MenuItemButton(
+          onPressed: () => _runAfterFrame(
+            () => _moveTabToWindow(filename, general.mainWindow),
+          ),
+          child: Text(appLocalizations.mpMoveToMainWindow),
+        ),
+
+      /// With another secondary window to move to: _Move to main window_
+      /// already covers the main one. Hovering it opens the list.
+      if (otherWindows.any(
+        (MPWorkspaceWindowController other) => !other.isMainWindow,
+      ))
+        SubmenuButton(
+          menuStyle: _tabContextMenuStyle,
+          menuChildren: <Widget>[
+            for (final MPWorkspaceWindowController other in otherWindows)
+              MenuItemButton(
+                onPressed: () =>
+                    _runAfterFrame(() => _moveTabToWindow(filename, other)),
+                child: Text(_windowLabel(other, appLocalizations)),
+              ),
+          ],
+          child: Text(appLocalizations.mpMoveToWindow),
+        ),
+    ];
+  }
+
+  /// Runs a tab context menu's [action] once the current frame is over. A
+  /// menu item runs its action at the end of a frame, and the actions create,
+  /// close or activate native windows, which on Windows can start a frame at
+  /// once: one inside another fails.
+  void _runAfterFrame(VoidCallback action) {
+    Timer.run(action);
+  }
+
+  /// Moves [filename]'s tab to [target], unless it closed meanwhile.
+  void _moveTabToWindow(String filename, MPWorkspaceWindowController target) {
+    final MPGeneralController general = mpLocator.mpGeneralController;
+
+    if (general.windows.contains(target)) {
+      general.moveFileTab(filename: filename, targetWindow: target);
+    }
+  }
+
+  /// A window in the _Move to window_ list: the main window by that name,
+  /// the others by their active file, as their titles show them.
+  String _windowLabel(
+    MPWorkspaceWindowController window,
+    AppLocalizations appLocalizations,
+  ) {
+    final String? activeFilename = window.activeFilename;
+
+    if (window.isMainWindow || (activeFilename == null)) {
+      return appLocalizations.mpMainWindow;
+    }
+
+    return p.basename(activeFilename);
+  }
+
+  /// The tab bar as a drop target: a tab dropped on it off the other tabs,
+  /// which are targets of their own, moves to the end. Not the last tab,
+  /// already there.
+  Widget _buildTabBarEndDropTarget({
+    required List<String> openFileOrder,
+    required Widget child,
+  }) {
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (DragTargetDetails<String> details) {
+        if (!openFileOrder.contains(details.data) ||
+            (openFileOrder.last == details.data)) {
+          return false;
+        }
+
+        setState(() {
+          _dragOverTabIndex = openFileOrder.length;
+        });
+
+        return true;
+      },
+      onLeave: (_) {
+        setState(() {
+          _dragOverTabIndex = -1;
+        });
+      },
+      onAcceptWithDetails: (DragTargetDetails<String> details) {
+        setState(() {
+          _dragOverTabIndex = -1;
+        });
+        _moveTabTo(
+          filename: details.data,
+          newIndex: openFileOrder.length - 1,
+          openFileOrder: openFileOrder,
+        );
+      },
+      builder: (BuildContext _, List<String?> _, List<dynamic> _) =>
+          SizedBox(width: double.infinity, child: child),
+    );
+  }
+
+  /// Moves [filename]'s tab to [newIndex] of this window's tab bar.
+  void _moveTabTo({
+    required String filename,
+    required int newIndex,
+    required List<String> openFileOrder,
+  }) {
+    final int oldIndex = openFileOrder.indexOf(filename);
+
+    if ((oldIndex == -1) || (oldIndex == newIndex)) {
+      return;
+    }
+
+    final List<String> newOrder = List<String>.from(openFileOrder)
+      ..removeAt(oldIndex)
+      ..insert(newIndex, filename);
+
+    mpLocator.mpGeneralController.reorderFileTabs(
+      newOrder,
+      window: widget.window,
+    );
+  }
+
+  /// Shows where a dragged tab lands.
+  Widget _buildTabDropMarker() {
+    return SizedBox(
+      key: const ValueKey<String>('MPWorkspaceWindowTabDropMarker'),
+      width: mpTabDropMarkerSpace,
+      height: mpTabDropMarkerSpace,
+      child: Center(
+        child: Container(
+          width: mpTabDropMarkerWidth,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      ),
+    );
+  }
+
   Widget _buildDraggableTab({
     required String filename,
     required int tabIndex,
@@ -862,6 +1060,8 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
   }) {
     return Draggable<String>(
       data: filename,
+      onDraggableCanceled: (Velocity _, Offset offset) =>
+          _detachIfReleasedOutside(filename, offset),
       feedback: ClipRRect(
         borderRadius: BorderRadius.circular(24.0),
         child: Material(
@@ -898,85 +1098,115 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
             _dragOverTabIndex = -1;
           });
 
-          final String draggedFilename = details.data;
-          final int draggedIndex = openFileOrder.indexOf(draggedFilename);
-
-          if (draggedIndex != tabIndex && draggedIndex != -1) {
-            // Reorder the files
-            final List<String> newOrder = List<String>.from(openFileOrder);
-            newOrder.removeAt(draggedIndex);
-            newOrder.insert(tabIndex, draggedFilename);
-
-            // Update the controller with the new order
-            mpLocator.mpGeneralController.reorderFileTabs(
-              newOrder,
-              window: widget.window,
-            );
-          }
+          _moveTabTo(
+            filename: details.data,
+            newIndex: tabIndex,
+            openFileOrder: openFileOrder,
+          );
         },
         builder: (context, candidateData, rejectedData) {
+          /// Not over itself: it would stay where it is.
+          final bool isDragOver =
+              (_dragOverTabIndex == tabIndex) &&
+              !candidateData.contains(filename);
+
+          /// A tab coming from the left takes this one's place, which moves
+          /// to the left: it lands after it.
+          final bool landsAfter =
+              candidateData.isNotEmpty &&
+              openFileOrder.take(tabIndex).contains(candidateData.first);
+
           return Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              if (_dragOverTabIndex == tabIndex)
-                SizedBox(
-                  width: 40.0,
-                  height: 40.0,
-                  child: Center(
-                    child: Container(
-                      width: 2.0,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ),
-              GestureDetector(
-                onTap: () {
-                  mpLocator.mpGeneralController.setActiveTab(
-                    tabIndex,
-                    window: widget.window,
-                  );
-                },
-                child: Observer(
-                  builder: (_) => MPFileTabWidget(
-                    filename: filename,
-                    propertiesEnabled:
-                        !isTH2Tab(filename) ||
-                        (mpLocator.mpGeneralController
-                                .getTH2FileEditControllerIfExists(filename)
-                                ?.editMode !=
-                            TH2EditMode.text),
-                    isActive:
-                        (activeTabIndex < openFileOrder.length) &&
-                        (openFileOrder[activeTabIndex] == filename),
-                    onClose: () => unawaited(
-                      mpLocator.mpUnsavedChangesGuard.closeFileTab(filename),
-                    ),
-                    onProperties: isTH2Tab(filename)
-                        ? () {
-                            final TH2FileEditController? controller = mpLocator
-                                .mpGeneralController
-                                .getTH2FileEditControllerIfExists(filename);
+              if (isDragOver && !landsAfter) _buildTabDropMarker(),
+              THProjectTreeRowContextMenuWidget(
+                rowId: filename,
+                style: _tabContextMenuStyle,
+                menuChildrenBuilder: () => _tabContextMenuChildren(filename),
+                child: GestureDetector(
+                  onTap: () {
+                    mpLocator.mpGeneralController.setActiveTab(
+                      tabIndex,
+                      window: widget.window,
+                    );
+                  },
+                  child: Observer(
+                    builder: (_) => MPFileTabWidget(
+                      filename: filename,
+                      propertiesEnabled:
+                          !isTH2Tab(filename) ||
+                          (mpLocator.mpGeneralController
+                                  .getTH2FileEditControllerIfExists(filename)
+                                  ?.editMode !=
+                              TH2EditMode.text),
+                      isActive:
+                          (activeTabIndex < openFileOrder.length) &&
+                          (openFileOrder[activeTabIndex] == filename),
+                      onClose: () => unawaited(
+                        mpLocator.mpUnsavedChangesGuard.closeFileTab(filename),
+                      ),
+                      onProperties: isTH2Tab(filename)
+                          ? () {
+                              final TH2FileEditController? controller =
+                                  mpLocator.mpGeneralController
+                                      .getTH2FileEditControllerIfExists(
+                                        filename,
+                                      );
 
-                            if (controller == null) {
-                              return;
-                            }
+                              if (controller == null) {
+                                return;
+                              }
 
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => TH2FilePropertiesPage(
-                                  th2FileEditController: controller,
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => TH2FilePropertiesPage(
+                                    th2FileEditController: controller,
+                                  ),
                                 ),
-                              ),
-                            );
-                          }
-                        : null,
+                              );
+                            }
+                          : null,
+                    ),
                   ),
                 ),
               ),
+              if (isDragOver && landsAfter) _buildTabDropMarker(),
             ],
           );
         },
       ),
+    );
+  }
+
+  /// Whether this window has a file open: without one, the help and the
+  /// keyboard shortcuts are those of the main page.
+  bool get _hasOpenFile => widget.window.openFileOrder.isNotEmpty;
+
+  String get _helpPage =>
+      _hasOpenFile ? mpHelpPageTh2FileEdit : mpHelpPageMapiahHome;
+
+  String get _keyboardShortcutsPage => _hasOpenFile
+      ? mpHelpPageKeyboardShortcutsEdit
+      : mpHelpPageKeyboardShortcutsMain;
+
+  String _helpPageTitle(AppLocalizations appLocalizations) => _hasOpenFile
+      ? appLocalizations.th2FileEditPageHelpDialogTitle
+      : appLocalizations.mapiahHomeHelpDialogTitle;
+
+  void _showHelp(AppLocalizations appLocalizations) {
+    MPDialogAux.showHelpDialog(
+      context,
+      _helpPage,
+      _helpPageTitle(appLocalizations),
+    );
+  }
+
+  void _showKeyboardShortcuts(AppLocalizations appLocalizations) {
+    MPDialogAux.showHelpDialog(
+      context,
+      _keyboardShortcutsPage,
+      appLocalizations.mapiahKeyboardShortcutsTitle,
     );
   }
 
@@ -1039,18 +1269,12 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
           const SingleActivator(LogicalKeyboardKey.f2): () =>
               _toggleActiveTH2TabEditMode(generalController),
           const SingleActivator(LogicalKeyboardKey.f1): () =>
-              MPDialogAux.showHelpDialog(
-                context,
-                mpHelpPageTh2FileEdit,
-                appLocalizations.th2FileEditPageHelpDialogTitle,
-              ),
+              _showHelp(appLocalizations),
           // Keyboard shortcuts
           const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
-              MPDialogAux.showHelpDialog(
-                context,
-                mpHelpPageKeyboardShortcutsEdit,
-                appLocalizations.mapiahKeyboardShortcutsTitle,
-              ),
+              _showKeyboardShortcuts(appLocalizations),
+          const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+              _showKeyboardShortcuts(appLocalizations),
           // Multi-file search: Ctrl/Cmd+Shift+F (single-file Ctrl/Cmd+F stays
           // editor-local in THTextEditorWidget).
           const SingleActivator(

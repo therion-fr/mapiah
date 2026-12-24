@@ -93,6 +93,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appTitle => 'Mapiah';
 
   @override
+  String get appTitleMultiWindow => 'Mapiah Multiwindow (experimental)';
+
+  @override
+  String get appTitleMultiWindowMain =>
+      'Main window — Mapiah Multiwindow (experimental)';
+
+  @override
+  String appTitleMultiWindowMainWithFile(String fileName) {
+    return '$fileName — Main window — Mapiah Multiwindow (experimental)';
+  }
+
+  @override
+  String appTitleMultiWindowWithFile(String fileName) {
+    return '$fileName — Mapiah Multiwindow (experimental)';
+  }
+
+  @override
   String autosaveRecoveryBackupTime(Object time) {
     return 'Sauvegarde de $time';
   }
@@ -576,6 +593,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get mapiahHomeAboutMapiahDialog => 'À propos de Mapiah';
+
+  @override
+  String get mapiahHomeHelpDialogTitle => 'Main Page Help';
 
   @override
   String get mapiahKeyboardShortcutsTitle => 'Raccourcis clavier';
@@ -1247,6 +1267,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mpLineSegmentTypeTypesTitle => 'Type de segment de ligne';
 
   @override
+  String get mpMainWindow => 'Main window';
+
+  @override
   String get mpMarkTextLabel => 'Repère';
 
   @override
@@ -1254,6 +1277,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get mpMoreActionsTooltip => 'Plus d\'actions';
+
+  @override
+  String get mpMoveToMainWindow => 'Move to main window';
+
+  @override
+  String get mpMoveToNewWindow => 'Move to new window';
+
+  @override
+  String get mpMoveToWindow => 'Move to window';
 
   @override
   String get mpMovingBezierCurveStateBarMessage =>
@@ -2076,6 +2108,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get mpZoomPercentageTooltip =>
       'Cliquez pour entrer un pourcentage de zoom';
+
+  @override
+  String get multiWindowSingleWindowDialogTitle =>
+      'Multiple windows not available';
+
+  @override
+  String get multiWindowSingleWindowNotice =>
+      'Mapiah Multiwindow runs as a single window here: multiple windows need a Wayland session.';
 
   @override
   String get noCoincidingLineExtremitiesFound =>

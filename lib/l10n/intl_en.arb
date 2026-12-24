@@ -125,6 +125,38 @@
     "description": "The title of the application. Used on: MapiahApp.build, TH2FileTabsPage.build",
     "type": "text"
   },
+  "appTitleMultiWindow": "Mapiah Multiwindow (experimental)",
+  "@appTitleMultiWindow": {
+    "description": "The title of a secondary window of the experimental Mapiah Multiwindow build with no file tab active. Used on: MPFlutterWindowHost",
+    "type": "text"
+  },
+  "appTitleMultiWindowMain": "Main window — Mapiah Multiwindow (experimental)",
+  "@appTitleMultiWindowMain": {
+    "description": "The title of the main window of the experimental Mapiah Multiwindow build with no file tab active. Its first words are the same as in mpMainWindow. Used on: MPFlutterWindowHost, TH2FileTabsPage.build",
+    "type": "text"
+  },
+  "appTitleMultiWindowMainWithFile": "{fileName} — Main window — Mapiah Multiwindow (experimental)",
+  "@appTitleMultiWindowMainWithFile": {
+    "description": "The title of the main window of the experimental Mapiah Multiwindow build with a file tab active: the active file's name, that it is the main window, then the build's name. Used on: MPFlutterWindowHost",
+    "type": "text",
+    "placeholders": {
+      "fileName": {
+        "type": "String",
+        "example": "cave.th2"
+      }
+    }
+  },
+  "appTitleMultiWindowWithFile": "{fileName} — Mapiah Multiwindow (experimental)",
+  "@appTitleMultiWindowWithFile": {
+    "description": "The title of a secondary window of the experimental Mapiah Multiwindow build with a file tab active: the active file's name, then the build's name. Used on: MPFlutterWindowHost",
+    "type": "text",
+    "placeholders": {
+      "fileName": {
+        "type": "String",
+        "example": "cave.th2"
+      }
+    }
+  },
   "autosaveRecoveryBackupTime": "Backup from {time}",
   "@autosaveRecoveryBackupTime": {
     "description": "When a file's backup was taken, in the recovery dialog. Used on: lib/src/widgets/mp_autosave_recovery_dialog.dart",
@@ -828,6 +860,11 @@
   "mapiahHomeAboutMapiahDialog": "About Mapiah",
   "@mapiahHomeAboutMapiahDialog": {
     "description": "The label for the about Mapiah dialog. Used on: TH2FileTabsPage.build",
+    "type": "text"
+  },
+  "mapiahHomeHelpDialogTitle": "Main Page Help",
+  "@mapiahHomeHelpDialogTitle": {
+    "description": "Title of the help dialog when no file is open. Used on: lib/src/widgets/mp_workspace_window_widget.dart",
     "type": "text"
   },
   "mapiahKeyboardShortcutsTitle": "Keyboard Shortcuts",
@@ -1854,6 +1891,11 @@
     "description": "The title for the line segment type. Used on: MPLineSegmentTypeOptionsOverlayWindowWidget.build",
     "type": "text"
   },
+  "mpMainWindow": "Main window",
+  "@mpMainWindow": {
+    "description": "The main window of the Mapiah Multiwindow build, in the list of windows a file tab can move to. Used on: lib/src/widgets/mp_workspace_window_widget.dart",
+    "type": "text"
+  },
   "mpMarkTextLabel": "Mark",
   "@mpMarkTextLabel": {
     "description": "The label for the mark text type. Used on: lib/src/widgets/options/mp_text_type_option_widget.dart",
@@ -1867,6 +1909,21 @@
   "mpMoreActionsTooltip": "More actions",
   "@mpMoreActionsTooltip": {
     "description": "Tooltip for collapsed app bar action menus. Used on: TH2FileTabsPage.build",
+    "type": "text"
+  },
+  "mpMoveToMainWindow": "Move to main window",
+  "@mpMoveToMainWindow": {
+    "description": "File tab context menu item, in a secondary window: moves the tab back into the main window. Used on: lib/src/widgets/mp_workspace_window_widget.dart",
+    "type": "text"
+  },
+  "mpMoveToNewWindow": "Move to new window",
+  "@mpMoveToNewWindow": {
+    "description": "File tab context menu item: moves the tab into a new window of its own. Used on: lib/src/widgets/mp_workspace_window_widget.dart",
+    "type": "text"
+  },
+  "mpMoveToWindow": "Move to window",
+  "@mpMoveToWindow": {
+    "description": "File tab context menu item, with more than two windows: opens the list of the other windows the tab can move to. Used on: lib/src/widgets/mp_workspace_window_widget.dart",
     "type": "text"
   },
   "mpMovingBezierCurveStateBarMessage": "Moving Bézier curve",
@@ -3070,6 +3127,16 @@
   "mpZoomPercentageTooltip": "Click to type a zoom percentage",
   "@mpZoomPercentageTooltip": {
     "description": "The tooltip of the zoom percentage in the TH2 edit status bar, which the user clicks to type a new zoom. Used on: lib/src/widgets/mp_zoom_percentage_widget.dart",
+    "type": "text"
+  },
+  "multiWindowSingleWindowDialogTitle": "Multiple windows not available",
+  "@multiWindowSingleWindowDialogTitle": {
+    "description": "The title of the dialog that says, at startup, that the Mapiah Multiwindow build runs as a single window, under Linux X11. Used on: MPDialogAux.showSingleWindowNotice",
+    "type": "text"
+  },
+  "multiWindowSingleWindowNotice": "Mapiah Multiwindow runs as a single window here: multiple windows need a Wayland session.",
+  "@multiWindowSingleWindowNotice": {
+    "description": "Shown at startup when the Mapiah Multiwindow build runs as a single window, under Linux X11: in a dialog at most once every 24 hours, and otherwise at the bottom of the window. Used on: MPDialogAux.showSingleWindowNotice",
     "type": "text"
   },
   "noCoincidingLineExtremitiesFound": "No coinciding extremities found between selected lines",
