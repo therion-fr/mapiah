@@ -182,7 +182,8 @@ class _MPWebBrowser implements MPUnderockBrowser {
   static const int _mainButton = 0;
   static const int _rightButton = 2;
 
-  /// The right button, as in `buttons` of an event.
+  /// The same buttons, as in `buttons` of an event.
+  static const int _mainButtonPressed = 1;
   static const int _rightButtonPressed = 2;
 
   @override
@@ -310,27 +311,37 @@ class _MPWebBrowser implements MPUnderockBrowser {
       );
     }
 
+    /// Firefox tells the right button in `button` for a click with the Control
+    /// key, but the main one in `buttons`, which is what Flutter reads.
+    bool isMainPress(_PointerEvent event) =>
+        (event.button == _mainButton) ||
+        (event.ctrlKey &&
+            (event.button == _rightButton) &&
+            (event.buttons == _mainButtonPressed));
+
     void onDown(_PointerEvent event) {
       /// Not the press sent again, which comes here too.
-      if (event.button == _mainButton) {
+      if (isMainPress(event)) {
         pressedPointerId = null;
         isClickOver = true;
       }
 
-      if ((event.button == _mainButton) &&
+      if (isMainPress(event) &&
           event.ctrlKey &&
           opensMenuAt(
             Offset(event.clientX.toDouble(), event.clientY.toDouble()),
           )) {
         pressedPointerId = event.pointerId;
-        isClickOver = false;
+
+        /// No click follows the right button that Firefox tells.
+        isClickOver = event.button != _mainButton;
         sendAgain(event, 'pointerdown', buttons: _rightButtonPressed);
       }
     }
 
     void onUp(_PointerEvent event) {
-      if ((event.pointerId == pressedPointerId) &&
-          (event.button == _mainButton)) {
+      /// Its button depends on the browser, and on the Control key still down.
+      if (event.pointerId == pressedPointerId) {
         pressedPointerId = null;
         sendAgain(event, 'pointerup', buttons: 0);
       }

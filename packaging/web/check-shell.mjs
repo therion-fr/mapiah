@@ -92,8 +92,10 @@ async function capture(page, name) {
 
 // A browser window on the test shell, or on Mapiah alone, with a draft of its own.
 // With `frameDelay`, each frame of the pages comes that many milliseconds late. With `isMac`, the
-// pages take the system for macOS.
-async function openWindow(browser, problems, path = '/', { frameDelay = 0, isMac = false } = {}) {
+// pages take the system for macOS. With `isMacFirefox` too, a click with the Control key has the
+// events of Firefox there: `button` tells the right button and `buttons` the left one, and no `click`
+// follows (`mouseDown` of its `nsCocoaWindow.mm`). Else they are those of Chrome.
+async function openWindow(browser, problems, path = '/', { frameDelay = 0, isMac = false, isMacFirefox = false } = {}) {
   const draft = {
     files: { ...DRAFT }, images: {}, settings: {}, settingsChanges: [], isSessionOpen: true, gate: undefined,
   };
@@ -127,6 +129,24 @@ async function openWindow(browser, problems, path = '/', { frameDelay = 0, isMac
       window.addEventListener('pointerup', (event) => {
         if (window.losesRelease) event.stopImmediatePropagation();
       }, true);
+    });
+  }
+  if (isMacFirefox) {
+    await page.addInitScript(() => {
+      const change = (event) => {
+        if (!event.isTrusted || !event.ctrlKey) return;
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        if (event.type === 'click') return;
+        const { clientX, clientY, screenX, screenY, pointerId, pointerType, buttons } = event;
+        event.target.dispatchEvent(new PointerEvent(event.type, {
+          bubbles: true, cancelable: true, composed: true, isPrimary: true, ctrlKey: true,
+          clientX, clientY, screenX, screenY, pointerId, pointerType, buttons, button: 2,
+        }));
+      };
+      for (const type of ['pointerdown', 'pointerup', 'click']) {
+        window.addEventListener(type, change, true);
+      }
     });
   }
   if (frameDelay > 0) {
@@ -223,6 +243,39 @@ async function writesNothingUnderVeil(opened, name) {
   assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] },
     'texts that wait after the veil');
   assert.match(draft.files['a.th'], /# yes/, 'text typed after the veil');
+}
+
+async function opensMenusWithControl(open, name, options) {
+  const { page, mapiah, shell, waitFor } = await open('/', options);
+  await waitFor('document/shown');
+  await page.waitForTimeout(START_SETTLE_MS);
+  await mapiah().locator('flt-semantics[aria-label="a.th"]').first()
+    .click({ modifiers: ['Control'] });
+  const manage = mapiah().getByText('Renommer, déplacer ou supprimer…');
+  await manage.waitFor({ timeout: FOCUS_TIMEOUT_MS });
+  await capture(page, `${name}-mac-tree`);
+  await manage.click();
+  await waitFor('file/manage');
+
+  await shell('request', 'document/open', { file: 'a.th', focus: true });
+  await page.waitForTimeout(START_SETTLE_MS);
+  await mapiah().locator('textarea').first()
+    .click({ modifiers: ['Control'], position: { x: 12, y: 12 } });
+  await mapiah().getByRole('button', { name: /^Paste.*Command\+V/ }).first()
+    .waitFor({ timeout: FOCUS_TIMEOUT_MS });
+  await capture(page, `${name}-mac-text`);
+  await page.keyboard.press('Escape');
+
+  // A release that never comes: the next move ends the press, and the mouse goes on as usual.
+  await mapiah().evaluate(() => { window.losesRelease = true; });
+  const row = mapiah().locator('flt-semantics[aria-label="a.th"]').first();
+  await row.click({ modifiers: ['Control'] });
+  await mapiah().evaluate(() => { window.losesRelease = false; });
+  const { x, y, width, height } = await row.boundingBox();
+  await page.mouse.move(x + width / 2 + 2, y + height / 2);
+  await manage.waitFor({ timeout: FOCUS_TIMEOUT_MS });
+  await manage.click();
+  await waitFor('file/manage', 2);
 }
 
 const steps = {
@@ -605,38 +658,11 @@ const steps = {
     assert.ok(await countPoints(page, colour) >= 2_000, 'the far corner of the image shows');
   },
 
-  'opens its menus with Control and a click on a Mac': async (open, name) => {
-    const { page, mapiah, shell, waitFor } = await open('/', { isMac: true });
-    await waitFor('document/shown');
-    await page.waitForTimeout(START_SETTLE_MS);
-    await mapiah().locator('flt-semantics[aria-label="a.th"]').first()
-      .click({ modifiers: ['Control'] });
-    const manage = mapiah().getByText('Renommer, déplacer ou supprimer…');
-    await manage.waitFor({ timeout: FOCUS_TIMEOUT_MS });
-    await capture(page, `${name}-mac-tree`);
-    await manage.click();
-    await waitFor('file/manage');
+  'opens its menus with Control and a click on a Mac': (open, name) =>
+    opensMenusWithControl(open, name, { isMac: true }),
 
-    await shell('request', 'document/open', { file: 'a.th', focus: true });
-    await page.waitForTimeout(START_SETTLE_MS);
-    await mapiah().locator('textarea').first()
-      .click({ modifiers: ['Control'], position: { x: 12, y: 12 } });
-    await mapiah().getByRole('button', { name: /^Paste.*Command\+V/ }).first()
-      .waitFor({ timeout: FOCUS_TIMEOUT_MS });
-    await capture(page, `${name}-mac-text`);
-    await page.keyboard.press('Escape');
-
-    // A release that never comes: the next move ends the press, and the mouse goes on as usual.
-    await mapiah().evaluate(() => { window.losesRelease = true; });
-    const row = mapiah().locator('flt-semantics[aria-label="a.th"]').first();
-    await row.click({ modifiers: ['Control'] });
-    await mapiah().evaluate(() => { window.losesRelease = false; });
-    const { x, y, width, height } = await row.boundingBox();
-    await page.mouse.move(x + width / 2 + 2, y + height / 2);
-    await manage.waitFor({ timeout: FOCUS_TIMEOUT_MS });
-    await manage.click();
-    await waitFor('file/manage', 2);
-  },
+  'opens its menus with Control and a click in Firefox on a Mac': (open, name) =>
+    opensMenusWithControl(open, `${name}-firefox`, { isMac: true, isMacFirefox: true }),
 
   'shows only the menu of Mapiah': async (open, name) => {
     const { draft, context, page, mapiah, shell, received, waitFor, where } = await open();
