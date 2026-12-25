@@ -9,6 +9,7 @@ import 'package:mapiah/src/auxiliary/mp_open_file_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_recent_projects_aux.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
+import 'package:mapiah/src/widgets/th_project_tree_row_shell_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -84,17 +85,22 @@ class _RecentProjectLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations appLocalizations = AppLocalizations.of(context);
     final TextTheme textTheme = Theme.of(context).textTheme;
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        Text(
+          entry.name,
+          maxLines: metrics.nameMaxLines,
+          overflow: metrics.nameOverflow,
+        ),
         Text(
           entry.folderText(appLocalizations),
           style: textTheme.bodySmall,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          maxLines: metrics.nameMaxLines,
+          overflow: metrics.nameOverflow,
         ),
       ],
     );
@@ -139,6 +145,7 @@ class _THProjectTreeRecentProjectsButtonState
   @override
   Widget build(BuildContext context) {
     final AppLocalizations appLocalizations = AppLocalizations.of(context);
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
 
     return Observer(
       builder: (_) {
@@ -157,7 +164,7 @@ class _THProjectTreeRecentProjectsButtonState
                   ),
                   leadingIcon: Icon(
                     entry.isOpen ? Icons.check : entry.kindIconData,
-                    size: mpSmallIconSize,
+                    size: metrics.iconSize,
                   ),
                   onPressed: entry.isEnabled
                       ? () => unawaited(
@@ -181,12 +188,12 @@ class _THProjectTreeRecentProjectsButtonState
           child: IconButton(
             key: const ValueKey<String>('THProjectTreeRecentProjectsButton'),
             icon: const Icon(Icons.history),
-            iconSize: mpSmallIconSize,
+            iconSize: metrics.iconSize,
             padding: EdgeInsets.zero,
             style: mpProjectTreeHeaderIconButtonStyle,
-            constraints: const BoxConstraints(
-              minWidth: mpProjectTreeRowHeight,
-              minHeight: mpProjectTreeRowHeight,
+            constraints: BoxConstraints(
+              minWidth: metrics.rowHeight,
+              minHeight: metrics.rowHeight,
             ),
             onPressed: hasRecentProjects ? _toggleMenu : null,
             tooltip: appLocalizations.projectTreeRecentProjectsTooltip,
@@ -207,6 +214,7 @@ class THProjectTreeRecentProjectsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations appLocalizations = AppLocalizations.of(context);
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
 
     return Observer(
       builder: (_) {
@@ -238,16 +246,16 @@ class THProjectTreeRecentProjectsList extends StatelessWidget {
                   ),
                   dense: true,
                   enabled: entry.isEnabled,
-                  leading: Icon(entry.kindIconData, size: mpSmallIconSize),
+                  leading: Icon(entry.kindIconData, size: metrics.iconSize),
                   title: Text(
                     entry.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: metrics.nameMaxLines,
+                    overflow: metrics.nameOverflow,
                   ),
                   subtitle: Text(
                     entry.folderText(appLocalizations),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: metrics.nameMaxLines,
+                    overflow: metrics.nameOverflow,
                   ),
                   onTap: () => unawaited(
                     (openRecentProject ?? MPDialogAux.openRecentProject)(

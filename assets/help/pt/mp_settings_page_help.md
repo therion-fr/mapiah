@@ -334,3 +334,5 @@ Você também pode mudá-las no diálogo _Executar Therion_, ou com a opção `-
 A largura da árvore do projeto, em pixels, de 180 a 560. O padrão é 240. Um novo valor é usado na próxima vez que você abre o Mapiah.
 
 É mais fácil arrastar a borda da árvore do projeto. A largura é então salva aqui.
+
+Essa largura vale para um texto de tamanho normal. Com um texto maior, nas configurações do computador ou da página, a árvore do projeto se alarga na mesma proporção: a 200 %, ela tem o dobro da largura. Ela fica mais estreita quando falta espaço na janela. O valor da configuração não muda.

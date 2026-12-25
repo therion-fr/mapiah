@@ -5,10 +5,10 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_file_manager.dart';
-import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/elements/th_project/th_project_file_node.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/widgets/th_project_tree_node_icon_widget.dart';
+import 'package:mapiah/src/widgets/th_project_tree_row_shell_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -152,77 +152,82 @@ class _THProjectTreeRenameFieldWidgetState
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.escape): _close,
       },
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: widget.depth * mpProjectTreeIndent + _gap,
-          top: _gap,
-          right: _gap,
-          bottom: _gap,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                THProjectTreeNodeIconWidget(node: widget.node),
-                const SizedBox(width: _gap),
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    style: textStyle,
-                    decoration: InputDecoration(
-                      labelText: widget.fileManager.renameFieldLabel,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (_) {
-                      if (_problem != null) {
-                        setState(() => _problem = null);
-                      }
-                    },
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) => Padding(
+          padding: EdgeInsets.only(
+            left:
+                THProjectTreeMetrics.of(context)
+                    .indentFor(widget.depth, constraints.maxWidth) +
+                _gap,
+            top: _gap,
+            right: _gap,
+            bottom: _gap,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  THProjectTreeNodeIconWidget(node: widget.node),
+                  const SizedBox(width: _gap),
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      focusNode: _focusNode,
+                      style: textStyle,
+                      decoration: InputDecoration(
+                        labelText: widget.fileManager.renameFieldLabel,
+                        border: const OutlineInputBorder(),
+                      ),
+                      onChanged: (_) {
+                        if (_problem != null) {
+                          setState(() => _problem = null);
+                        }
+                      },
 
-                    /// Without it, Enter also takes the focus away.
-                    onEditingComplete: () => unawaited(_rename()),
+                      /// Without it, Enter also takes the focus away.
+                      onEditingComplete: () => unawaited(_rename()),
+                    ),
                   ),
-                ),
-                const SizedBox(width: _gap),
-                Text(_extension, style: textStyle),
-              ],
-            ),
-            if (_problem != null)
-              Padding(
-                padding: const EdgeInsets.only(top: _gap),
-                child: Semantics(
-                  container: true,
-                  liveRegion: true,
-                  child: Text(
-                    _problem!,
-                    maxLines: _maxErrorLines,
-                    overflow: TextOverflow.ellipsis,
-                    style: textStyle.copyWith(
-                      color: Theme.of(context).colorScheme.error,
+                  const SizedBox(width: _gap),
+                  Text(_extension, style: textStyle),
+                ],
+              ),
+              if (_problem != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: _gap),
+                  child: Semantics(
+                    container: true,
+                    liveRegion: true,
+                    child: Text(
+                      _problem!,
+                      maxLines: _maxErrorLines,
+                      overflow: TextOverflow.ellipsis,
+                      style: textStyle.copyWith(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                   ),
                 ),
+              const SizedBox(height: _gap),
+              Wrap(
+                spacing: _gap,
+                runSpacing: _gap,
+                children: <Widget>[
+                  FilledButton(
+                    style: buttonStyle,
+                    onPressed: () => unawaited(_rename()),
+                    child: Text(widget.fileManager.renameButtonLabel),
+                  ),
+                  OutlinedButton(
+                    style: buttonStyle,
+                    onPressed: _close,
+                    child: Text(AppLocalizations.of(context).mpButtonCancel),
+                  ),
+                ],
               ),
-            const SizedBox(height: _gap),
-            Wrap(
-              spacing: _gap,
-              runSpacing: _gap,
-              children: <Widget>[
-                FilledButton(
-                  style: buttonStyle,
-                  onPressed: () => unawaited(_rename()),
-                  child: Text(widget.fileManager.renameButtonLabel),
-                ),
-                OutlinedButton(
-                  style: buttonStyle,
-                  onPressed: _close,
-                  child: Text(AppLocalizations.of(context).mpButtonCancel),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

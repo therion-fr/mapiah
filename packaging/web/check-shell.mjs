@@ -1052,12 +1052,16 @@ const steps = {
     const { page, mapiah, shell, waitFor } = await open();
     await waitFor('document/shown');
     await page.waitForTimeout(START_SETTLE_MS);
+    // The project tree then has the rows of a drawing.
+    await shell('request', 'document/open', { file: 'plan.th2' });
+    await page.waitForTimeout(START_SETTLE_MS);
     await shell('request', 'document/open', { file: 'a.th' });
     // The height of the tab of the file follows its text.
     const height = () => mapiah().evaluate(() =>
       document.querySelector('flt-semantics[aria-label*="/a.th"]').getBoundingClientRect().height);
     await page.waitForTimeout(START_SETTLE_MS);
     const before = await height();
+    await capture(page, `${name}-100`);
     await shell('notify', 'appearance/changed', { textScale: 2, theme: 'dark' });
     await page.waitForTimeout(START_SETTLE_MS);
     assert.equal(await mapiah().evaluate(() =>

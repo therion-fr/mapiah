@@ -31,6 +31,7 @@ import 'package:mapiah/src/state_machine/mp_th2_file_edit_state_machine/types/mp
 import 'package:mapiah/src/widgets/th2_element_type_icon_widget.dart';
 import 'package:mapiah/src/widgets/th_project_tree_row_context_menu_widget.dart';
 import 'package:mapiah/src/widgets/types/mp_widget_position_type.dart';
+import 'package:mapiah/src/widgets/th_project_tree_row_shell_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mapiah/src/widgets/mp_workspace_window_scope.dart';
 
@@ -184,25 +185,21 @@ class _TH2ElementRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final Widget shell = SizedBox(
-      height: mpProjectTreeRowHeight,
-      child: Row(
-        children: <Widget>[
-          SizedBox(width: row.depth * mpProjectTreeIndent),
-          _buildExpandControl(colorScheme),
-          ExcludeSemantics(child: _buildIcon()),
-          const SizedBox(width: 4),
-          Expanded(
-            child: row.isScrap
-                ? Observer(builder: (_) => _buildLabel(colorScheme))
-                : _buildLabel(colorScheme),
-          ),
-          if (row.isScrap && !row.isExpanded)
-            _buildContainsSelectionMark(context),
-          if (row.isScrap) _buildScrapVisibilityButton(context),
-          const SizedBox(width: 4),
-        ],
-      ),
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
+    final Widget shell = THProjectTreeRowShellWidget(
+      depth: row.depth,
+      leading: <Widget>[
+        _buildExpandControl(metrics, colorScheme),
+        ExcludeSemantics(child: _buildIcon(metrics)),
+      ],
+      name: row.isScrap
+          ? Observer(builder: (_) => _buildLabel(metrics, colorScheme))
+          : _buildLabel(metrics, colorScheme),
+      trailing: <Widget>[
+        if (row.isScrap && !row.isExpanded)
+          _buildContainsSelectionMark(context, metrics),
+        if (row.isScrap) _buildScrapVisibilityButton(context, metrics),
+      ],
     );
     Offset tapPosition = Offset.zero;
     int? dragPointerId;
@@ -372,9 +369,12 @@ class _TH2ElementRow extends StatelessWidget {
     );
   }
 
-  Widget _buildExpandControl(ColorScheme colorScheme) {
+  Widget _buildExpandControl(
+    THProjectTreeMetrics metrics,
+    ColorScheme colorScheme,
+  ) {
     if (!row.isExpandable) {
-      return const SizedBox(width: mpSmallIconSize);
+      return SizedBox(width: metrics.iconSize);
     }
 
     return GestureDetector(
@@ -384,11 +384,11 @@ class _TH2ElementRow extends StatelessWidget {
         mpLocator.thProjectTreeUIController.toggleTH2ScrapCollapsed(row.rowId);
       },
       child: SizedBox(
-        width: mpSmallIconSize,
-        height: mpProjectTreeRowHeight,
+        width: metrics.iconSize,
+        height: metrics.rowHeight,
         child: Icon(
           row.isExpanded ? Icons.expand_more : Icons.chevron_right,
-          size: mpSmallIconSize,
+          size: metrics.iconSize,
           color: colorScheme.onSurfaceVariant,
         ),
       ),
@@ -396,14 +396,14 @@ class _TH2ElementRow extends StatelessWidget {
   }
 
   /// The scrap icon, or the type preview of a point, line or area row.
-  Widget _buildIcon() {
+  Widget _buildIcon(THProjectTreeMetrics metrics) {
     final bool isPreviewed =
         (row.elementType == THElementType.point) ||
         (row.elementType == THElementType.line) ||
         (row.elementType == THElementType.area);
 
     if (!isPreviewed) {
-      return const Icon(Icons.map_outlined, size: mpSmallIconSize);
+      return Icon(Icons.map_outlined, size: metrics.iconSize);
     }
 
     final TH2FileEditController? controller = _validControllerFor(
@@ -411,7 +411,9 @@ class _TH2ElementRow extends StatelessWidget {
     );
 
     if (controller == null) {
-      return const SizedBox.square(dimension: mpTH2ElementTypeIconSize);
+      return SizedBox.square(
+        dimension: mpTH2ElementTypeIconSize * metrics.scale,
+      );
     }
 
     return TH2ElementTypeIconWidget(
@@ -420,7 +422,7 @@ class _TH2ElementRow extends StatelessWidget {
     );
   }
 
-  Widget _buildLabel(ColorScheme colorScheme) {
+  Widget _buildLabel(THProjectTreeMetrics metrics, ColorScheme colorScheme) {
     final String? thID = row.label.thID;
     final bool hasTHID = (thID != null) && thID.isNotEmpty;
     final String? detail = row.label.detail;
@@ -459,8 +461,8 @@ class _TH2ElementRow extends StatelessWidget {
             ? FontWeight.bold
             : null,
       ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+      maxLines: metrics.nameMaxLines,
+      overflow: metrics.nameOverflow,
       semanticsLabel: row.label.plainText,
     );
 
@@ -479,7 +481,10 @@ class _TH2ElementRow extends StatelessWidget {
     );
   }
 
-  Widget _buildScrapVisibilityButton(BuildContext context) {
+  Widget _buildScrapVisibilityButton(
+    BuildContext context,
+    THProjectTreeMetrics metrics,
+  ) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     return Observer(
       builder: (_) {
@@ -498,10 +503,10 @@ class _TH2ElementRow extends StatelessWidget {
         final bool canToggle = !isActiveAndVisible;
         return IconButton(
           key: ValueKey('TH2ElementTreeVisibility|${row.rowId}'),
-          iconSize: mpSmallIconSize,
-          constraints: const BoxConstraints.tightFor(
-            width: mpProjectTreeRowHeight,
-            height: mpProjectTreeRowHeight,
+          iconSize: metrics.iconSize,
+          constraints: BoxConstraints.tightFor(
+            width: metrics.rowHeight,
+            height: metrics.rowHeight,
           ),
           padding: EdgeInsets.zero,
           tooltip: isActiveAndVisible
@@ -521,7 +526,10 @@ class _TH2ElementRow extends StatelessWidget {
   /// The mark a collapsed scrap shows while one of its children is selected.
   ///
   /// An icon, not a dot, so it is not mistaken for the red problem dot.
-  Widget _buildContainsSelectionMark(BuildContext context) {
+  Widget _buildContainsSelectionMark(
+    BuildContext context,
+    THProjectTreeMetrics metrics,
+  ) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final String message = AppLocalizations.of(context)
         .th2ElementTreeScrapContainsSelection;
@@ -541,7 +549,7 @@ class _TH2ElementRow extends StatelessWidget {
             label: message,
             child: Icon(
               Icons.select_all,
-              size: mpSmallIconSize,
+              size: metrics.iconSize,
               color: colorScheme.primary,
             ),
           ),
@@ -1289,40 +1297,32 @@ class _TH2JoinRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
 
     return Material(
       key: ValueKey('TH2JoinTreeRow|${row.rowId}'),
       color: Colors.transparent,
       child: InkWell(
         onTap: _onTap,
-        child: SizedBox(
-          height: mpProjectTreeRowHeight,
-          child: Row(
-            children: <Widget>[
-              SizedBox(width: row.depth * mpProjectTreeIndent),
-              const SizedBox(width: mpSmallIconSize),
-              const ExcludeSemantics(
-                child: Icon(Icons.link, size: mpSmallIconSize),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: <InlineSpan>[
-                      TextSpan(text: row.label.primaryText),
-                      TextSpan(
-                        text: ' ${row.label.thID ?? ''}',
-                        style: TextStyle(color: colorScheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  semanticsLabel: row.label.plainText,
+        child: THProjectTreeRowShellWidget(
+          depth: row.depth,
+          leading: <Widget>[
+            SizedBox(width: metrics.iconSize),
+            ExcludeSemantics(child: Icon(Icons.link, size: metrics.iconSize)),
+          ],
+          name: Text.rich(
+            TextSpan(
+              children: <InlineSpan>[
+                TextSpan(text: row.label.primaryText),
+                TextSpan(
+                  text: ' ${row.label.thID ?? ''}',
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
                 ),
-              ),
-              const SizedBox(width: 4),
-            ],
+              ],
+            ),
+            maxLines: metrics.nameMaxLines,
+            overflow: metrics.nameOverflow,
+            semanticsLabel: row.label.plainText,
           ),
         ),
       ),
@@ -1342,30 +1342,24 @@ class _TH2FileStatusRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final AppLocalizations appLocalizations = AppLocalizations.of(context);
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
     final bool offersReload = row.kind != TH2FileStatusTreeRowKind.loading;
     final Widget content = Material(
       key: ValueKey('TH2FileStatusTreeRow|${row.rowId}'),
       color: Colors.transparent,
       child: InkWell(
         onTap: offersReload ? _openTab : null,
-        child: SizedBox(
-          height: mpProjectTreeRowHeight,
-          child: Row(
-            children: <Widget>[
-              SizedBox(width: row.depth * mpProjectTreeIndent),
-              const SizedBox(width: mpSmallIconSize),
-              ExcludeSemantics(child: _buildIcon(colorScheme)),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  _statusText(appLocalizations),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: _statusColor(colorScheme)),
-                ),
-              ),
-              const SizedBox(width: 4),
-            ],
+        child: THProjectTreeRowShellWidget(
+          depth: row.depth,
+          leading: <Widget>[
+            SizedBox(width: metrics.iconSize),
+            ExcludeSemantics(child: _buildIcon(metrics, colorScheme)),
+          ],
+          name: Text(
+            _statusText(appLocalizations),
+            maxLines: metrics.nameMaxLines,
+            overflow: metrics.nameOverflow,
+            style: TextStyle(color: _statusColor(colorScheme)),
           ),
         ),
       ),
@@ -1406,14 +1400,14 @@ class _TH2FileStatusRow extends StatelessWidget {
         : colorScheme.error;
   }
 
-  Widget _buildIcon(ColorScheme colorScheme) {
+  Widget _buildIcon(THProjectTreeMetrics metrics, ColorScheme colorScheme) {
     final IconData icon = switch (row.kind) {
       TH2FileStatusTreeRowKind.loading => Icons.hourglass_empty,
       TH2FileStatusTreeRowKind.loadError => Icons.error_outline,
       TH2FileStatusTreeRowKind.broken => Icons.report_problem_outlined,
     };
 
-    return Icon(icon, size: mpSmallIconSize, color: _statusColor(colorScheme));
+    return Icon(icon, size: metrics.iconSize, color: _statusColor(colorScheme));
   }
 
   /// Opens the file's tab, whose body shows the broken-file panel or the

@@ -67,6 +67,33 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   });
 
+  testWidgets('at 200 %, the edge follows the pointer: the width of the '
+      'sidebar changes by half of the drag', (WidgetTester tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(buildTestApp());
+
+    final TestGesture gesture = await tester.startGesture(
+      tester.getCenter(
+        find.byKey(const ValueKey('THProjectTreeResizeDivider')),
+      ),
+    );
+
+    // The first move only starts the drag.
+    await gesture.moveBy(const Offset(40, 0));
+
+    final double before = mpLocator.mpGeneralController.mainWindow.sidebarWidth;
+
+    await gesture.moveBy(const Offset(40, 0));
+
+    expect(
+      mpLocator.mpGeneralController.mainWindow.sidebarWidth,
+      closeTo(before + 20, 0.01),
+    );
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+  });
+
   testWidgets('double tap toggles the collapsed state', (
     WidgetTester tester,
   ) async {

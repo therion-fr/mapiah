@@ -120,6 +120,8 @@ The width of the project tree, in pixels, from 180 to 560. The default is 240. A
 
 It is easier to drag the edge of the project tree. The width is then saved here.
 
+This width is for a text of normal size. With a larger text, in the settings of your computer or of the page, the project tree widens as much: at 200 %, it is twice as wide. It stays narrower when the window lacks room. The value of the setting doesn't change.
+
 ## Text editor section
 
 These settings are for the text of configuration files, `.th` files and `.th2` files.

@@ -13,6 +13,8 @@ _Note : pour Mapiah, les touches Ctrl et Meta (Commande sous macOS) sont équiv
   - [Sauvegarde automatique (minutes)](#sauvegarde-automatique-minutes)
   - [Langue](#langue)
   - [Projets/fichiers récents](#projetsfichiers-récents)
+- [Section Arbre du projet](#section-arbre-du-projet)
+  - [Largeur du panneau de l'arbre du projet](#largeur-du-panneau-de-larbre-du-projet)
 - [Section Éditeur de texte](#section-éditeur-de-texte)
   - [Complétion automatique](#complétion-automatique)
   - [La complétion ajoute la fin des blocs](#la-complétion-ajoute-la-fin-des-blocs)
@@ -69,6 +71,15 @@ Choisit la langue de toute l'interface. Par défaut, Mapiah suit la langue du sy
 
 ### Projets/fichiers récents
 Indique combien de projets et de fichiers la liste des projets/fichiers récents conserve, de 1 à 20 ; la valeur par défaut est 5. Entrez le nombre, ou changez-le de un en un avec les boutons du champ, ou, quand le champ est actif, avec les flèches haut et bas ou la molette de la souris. Si vous le diminuez, les entrées les plus anciennes disparaissent de la liste quand les réglages s'appliquent ; l'augmenter ensuite ne les fait pas revenir. Voir **Projets/fichiers récents** dans l'aide de la page principale.
+
+## Section Arbre du projet
+
+### Largeur du panneau de l'arbre du projet
+Règle la largeur du panneau de l'arbre du projet, en pixels, de 180 à 560. La valeur par défaut est 240. Une nouvelle valeur sert à la prochaine ouverture de Mapiah.
+
+Il est plus simple de faire glisser le bord du panneau. Sa largeur est alors enregistrée ici.
+
+Cette largeur vaut pour un texte de taille normale. Avec un texte agrandi, dans les réglages de l'ordinateur ou de la page, le panneau s'élargit d'autant : à 200 %, il est deux fois plus large. Il reste plus étroit quand la place manque dans la fenêtre. La valeur du réglage ne change pas.
 
 ## Section Éditeur de texte
 

@@ -29,6 +29,7 @@ import 'package:mapiah/src/widgets/th_missing_file_view_widget.dart';
 import 'package:mapiah/src/widgets/th_project_search_widget.dart';
 import 'package:mapiah/src/widgets/th_project_tree_resize_divider_widget.dart';
 import 'package:mapiah/src/widgets/th_project_tree_row_context_menu_widget.dart';
+import 'package:mapiah/src/widgets/th_project_tree_row_shell_widget.dart';
 import 'package:mapiah/src/widgets/th_project_tree_widget.dart';
 import 'package:mapiah/src/widgets/th_text_editor_tab_body_widget.dart';
 import 'package:material_ui/material_ui.dart';
@@ -414,10 +415,13 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
                       (mpProjectTreeSidebarMinWidth +
                           mpProjectTreeMinimumWorkspaceWidth));
 
-              /// A wide sidebar gives way in a narrow window, without
-              /// changing its own width, which comes back with the room.
+              /// The sidebar's own width is for a text of 100 %: a larger text
+              /// widens it as much. A wide sidebar gives way in a narrow
+              /// window, without changing its own width, which comes back
+              /// with the room.
               final double sidebarWidth = math.min(
-                widget.window.sidebarWidth,
+                widget.window.sidebarWidth *
+                    THProjectTreeMetrics.of(context).scale,
                 math.max(
                   mpProjectTreeSidebarMinWidth,
                   constraints.maxWidth -

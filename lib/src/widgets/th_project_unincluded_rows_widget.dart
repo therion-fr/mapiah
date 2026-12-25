@@ -15,6 +15,7 @@ import 'package:mapiah/src/elements/th_project/th_project_node.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/widgets/mp_workspace_window_scope.dart';
 import 'package:mapiah/src/widgets/th_project_tree_row_context_menu_widget.dart';
+import 'package:mapiah/src/widgets/th_project_tree_row_shell_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The heading of the _Not included in the project_ section: tap to
@@ -29,6 +30,7 @@ class THProjectUnincludedHeaderWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations appLocalizations = AppLocalizations.of(context);
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
 
     return THProjectTreeRowContextMenuWidget(
       rowId: row.rowId,
@@ -45,25 +47,27 @@ class THProjectUnincludedHeaderWidget extends StatelessWidget {
         key: const ValueKey('THProjectUnincludedHeaderRow'),
         onTap:
             mpLocator.thProjectUnincludedFilesController.toggleSectionCollapsed,
-        child: SizedBox(
-          height: row.extent,
+        child: THProjectTreeRowBoxWidget(
+          minHeight: row.extent,
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: mpProjectTreeOutsideProjectHeaderPadding,
-            ),
+            padding:
+                const EdgeInsets.symmetric(
+                  horizontal: mpProjectTreeOutsideProjectHeaderPadding,
+                ) +
+                metrics.namePadding,
             child: Row(
               children: <Widget>[
                 Icon(
                   row.isExpanded ? Icons.expand_more : Icons.chevron_right,
-                  size: mpSmallIconSize,
+                  size: metrics.iconSize,
                   color: colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     appLocalizations.projectTreeUnincludedHeader(row.count),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: metrics.nameMaxLines,
+                    overflow: metrics.nameOverflow,
                   ),
                 ),
               ],
@@ -83,19 +87,23 @@ class THProjectUnincludedTruncatedWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
+
+    return THProjectTreeRowBoxWidget(
       key: const ValueKey('THProjectUnincludedTruncatedRow'),
-      height: row.extent,
+      minHeight: row.extent,
       child: Padding(
-        padding: const EdgeInsets.only(
-          left: (mpProjectTreeIndent * 2) + mpSmallIconSize,
-        ),
+        padding:
+            EdgeInsets.only(
+              left: (mpProjectTreeIndent * 2) + metrics.iconSize,
+            ) +
+            metrics.namePadding,
         child: Align(
           alignment: Alignment.centerLeft,
           child: Text(
             AppLocalizations.of(context).projectTreeUnincludedTruncated,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            maxLines: metrics.nameMaxLines,
+            overflow: metrics.nameOverflow,
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -182,7 +190,11 @@ class _THProjectUnincludedFileRowWidgetState
     );
     final bool isTH2 =
         MPNewProjectFileAux.typeOfPath(row.path) == MPNewProjectFileType.th2;
-    final bool showsButton = _isHovered || _isSelected;
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
+
+    /// With an enlarged text, a button that comes and goes would change the
+    /// lines of the name, and the height of the row under the pointer.
+    final bool showsButton = _isHovered || _isSelected || metrics.isEnlarged;
 
     return THProjectTreeRowContextMenuWidget(
       key: ValueKey('THProjectTreeRowContextMenu|${row.rowId}'),
@@ -200,33 +212,26 @@ class _THProjectUnincludedFileRowWidgetState
             onTap: () => _onTap(context),
             child: Tooltip(
               message: appLocalizations.projectTreeUnincludedTooltip,
-              child: SizedBox(
-                height: mpProjectTreeRowHeight,
-                child: Row(
-                  children: <Widget>[
-                    const SizedBox(width: mpProjectTreeIndent),
-                    _buildExpandControl(colorScheme),
-                    Icon(
-                      isTH2 ? Icons.draw_outlined : Icons.description_outlined,
-                      size: mpSmallIconSize,
-                      color: dimmed,
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        row.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: dimmed,
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                    ),
-                    if (showsButton) _buildIncludeButton(appLocalizations),
-                    const SizedBox(width: 4),
-                  ],
+              child: THProjectTreeRowShellWidget(
+                depth: row.depth,
+                leading: <Widget>[
+                  _buildExpandControl(metrics, colorScheme),
+                  Icon(
+                    isTH2 ? Icons.draw_outlined : Icons.description_outlined,
+                    size: metrics.iconSize,
+                    color: dimmed,
+                  ),
+                ],
+                name: Text(
+                  row.label,
+                  maxLines: metrics.nameMaxLines,
+                  overflow: metrics.nameOverflow,
+                  style: TextStyle(color: dimmed, fontStyle: FontStyle.italic),
                 ),
+                trailing: <Widget>[
+                  if (showsButton)
+                    _buildIncludeButton(metrics, appLocalizations),
+                ],
               ),
             ),
           ),
@@ -235,9 +240,12 @@ class _THProjectUnincludedFileRowWidgetState
     );
   }
 
-  Widget _buildExpandControl(ColorScheme colorScheme) {
+  Widget _buildExpandControl(
+    THProjectTreeMetrics metrics,
+    ColorScheme colorScheme,
+  ) {
     if (!row.isExpandable) {
-      return const SizedBox(width: mpSmallIconSize);
+      return SizedBox(width: metrics.iconSize);
     }
 
     return GestureDetector(
@@ -246,18 +254,21 @@ class _THProjectUnincludedFileRowWidgetState
       onTap: () =>
           mpLocator.thProjectTreeUIController.toggleExpanded(row.rowId),
       child: SizedBox(
-        width: mpSmallIconSize,
-        height: mpProjectTreeRowHeight,
+        width: metrics.iconSize,
+        height: metrics.rowHeight,
         child: Icon(
           row.isExpanded ? Icons.expand_more : Icons.chevron_right,
-          size: mpSmallIconSize,
+          size: metrics.iconSize,
           color: colorScheme.onSurfaceVariant,
         ),
       ),
     );
   }
 
-  Widget _buildIncludeButton(AppLocalizations appLocalizations) {
+  Widget _buildIncludeButton(
+    THProjectTreeMetrics metrics,
+    AppLocalizations appLocalizations,
+  ) {
     final _THProjectUnincludedDefaultInclude? include =
         mpLocator.thProjectController.isParsing
         ? null
@@ -267,11 +278,11 @@ class _THProjectUnincludedFileRowWidgetState
     return IconButton(
       key: ValueKey('THProjectUnincludedIncludeButton|${row.path}'),
       icon: const Icon(Icons.add),
-      iconSize: mpSmallIconSize,
+      iconSize: metrics.iconSize,
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(
-        minWidth: mpProjectTreeRowHeight,
-        minHeight: mpProjectTreeRowHeight,
+      constraints: BoxConstraints(
+        minWidth: metrics.rowHeight,
+        minHeight: metrics.rowHeight,
       ),
       tooltip: label,
       onPressed: (label == null) ? null : () => _includeAtDefault(include!),

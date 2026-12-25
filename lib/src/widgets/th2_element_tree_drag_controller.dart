@@ -13,6 +13,7 @@ import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/auxiliary/th_project_tree_visible_row.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/types/th2_edit_mode.dart';
+import 'package:mapiah/src/widgets/th_project_tree_row_shell_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 class TH2ElementTreeDragController extends ChangeNotifier {
@@ -540,7 +541,7 @@ class _TH2ElementTreeDropTargetState extends State<TH2ElementTreeDropTarget> {
                               widget.controller.hoverUpper == true
                                   ? Icons.first_page
                                   : Icons.last_page,
-                              size: mpSmallIconSize,
+                              size: THProjectTreeMetrics.of(context).iconSize,
                               color: colors.primary,
                             ),
                           ),

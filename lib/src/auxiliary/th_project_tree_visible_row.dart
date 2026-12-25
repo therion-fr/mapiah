@@ -6,12 +6,14 @@ import 'package:mapiah/src/elements/th_project/th_project_node.dart';
 
 /// One visible row of the project sidebar tree.
 ///
-/// Every row has a fixed height, [extent], so the tree can scroll to rows
-/// it hasn't built yet. A new row kind must keep its widget at that height.
+/// Up to a text of 100 %, every row has a fixed height, [extent], so the tree
+/// can scroll to rows it hasn't built yet. A new row kind must keep its widget
+/// at that height. Above 100 %, a row is at least [extent] times the scale of
+/// the text.
 sealed class THProjectTreeVisibleRow {
   const THProjectTreeVisibleRow();
 
-  /// The height of the row's widget.
+  /// The height of the row's widget at 100 %.
   double get extent => mpProjectTreeRowHeight;
 
   /// Indentation level of the row.
@@ -111,7 +113,7 @@ final class THProjectUnincludedTruncatedRow extends THProjectTreeVisibleRow {
 }
 
 /// The top of the row at [index] of [rows], below [leadingExtent] of other
-/// content at the start of the list.
+/// content at the start of the list, for a text up to 100 %.
 double projectTreeRowTopOffset(
   List<THProjectTreeVisibleRow> rows,
   int index, {

@@ -9,10 +9,12 @@ import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/painters/th2_element_type_icon_painter.dart';
+import 'package:mapiah/src/widgets/th_project_tree_row_shell_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The type preview of a point, line or area row of the element tree: its
-/// type and subtype drawn as on the canvas, at a fixed scale.
+/// type and subtype drawn as on the canvas, at a fixed scale that only the
+/// size of the text enlarges.
 ///
 /// It rebuilds when the file's structure revision (which type and subtype
 /// edits, undo and redo bump) or the visualization method changes; theme
@@ -30,7 +32,12 @@ class TH2ElementTypeIconWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final double devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
+    final double iconSize = mpTH2ElementTypeIconSize * metrics.scale;
+
+    /// An enlarged preview has as many more pixels: it stays sharp.
+    final double devicePixelRatio =
+        MediaQuery.devicePixelRatioOf(context) * metrics.scale;
 
     return Observer(
       builder: (_) {
@@ -49,10 +56,10 @@ class TH2ElementTypeIconWidget extends StatelessWidget {
         );
 
         if (previewKey == null) {
-          return const SizedBox.square(dimension: mpTH2ElementTypeIconSize);
+          return SizedBox.square(dimension: iconSize);
         }
 
-        return CustomPaint(
+        final Widget preview = CustomPaint(
           size: const Size.square(mpTH2ElementTypeIconSize),
           painter: TH2ElementTypeIconPainter(
             previewKey: previewKey,
@@ -60,6 +67,13 @@ class TH2ElementTypeIconWidget extends StatelessWidget {
             cache: mpLocator.th2ElementTypePreviewCache,
           ),
         );
+
+        return metrics.isEnlarged
+            ? SizedBox.square(
+                dimension: iconSize,
+                child: FittedBox(child: preview),
+              )
+            : preview;
       },
     );
   }

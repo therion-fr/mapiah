@@ -206,6 +206,61 @@ void main() {
     expect(shownSidebarWidth(), mpProjectTreeSidebarMaxWidth);
   });
 
+  testWidgets('the sidebar widens with the text, within the room of the '
+      'window, and keeps its own width', (WidgetTester tester) async {
+    double shownSidebarWidth() =>
+        tester.getTopLeft(find.byType(THProjectTreeResizeDividerWidget)).dx;
+
+    const double narrowWidth =
+        600 -
+        mpProjectTreeMinimumWorkspaceWidth -
+        mpProjectTreeResizeDividerWidth;
+
+    general.addFileTab(textFile('alpha.th'), window: second);
+    second.setSidebarWidth(mpProjectTreeSidebarDefaultWidth);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpWindow(tester, second);
+
+    for (final (double scale, double windowWidth, double shown)
+        in <(double, double, double)>[
+          (1, 1200, mpProjectTreeSidebarDefaultWidth),
+          (0.5, 1200, mpProjectTreeSidebarDefaultWidth),
+          (2, 1200, mpProjectTreeSidebarDefaultWidth * 2),
+          (2, 600, narrowWidth),
+          (1, 600, mpProjectTreeSidebarDefaultWidth),
+        ]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      tester.view.physicalSize = Size(windowWidth, 700);
+      await tester.pumpAndSettle();
+
+      expect(shownSidebarWidth(), shown, reason: '$scale, $windowWidth');
+      expect(second.sidebarWidth, mpProjectTreeSidebarDefaultWidth);
+    }
+
+    // The edge stays under the pointer.
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    tester.view.physicalSize = const Size(1200, 700);
+    await tester.pumpAndSettle();
+
+    final TestGesture gesture = await tester.startGesture(
+      tester.getCenter(find.byType(THProjectTreeResizeDividerWidget)),
+    );
+
+    await gesture.moveBy(const Offset(40, 0));
+    await tester.pump();
+
+    final double before = shownSidebarWidth();
+
+    await gesture.moveBy(const Offset(50, 0));
+    await tester.pump();
+
+    expect(shownSidebarWidth(), closeTo(before + 50, 0.01));
+    expect(second.sidebarWidth, closeTo((before + 50) / 2, 0.01));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Ctrl+S saves its own active tab, not the main window\'s', (
     WidgetTester tester,
   ) async {

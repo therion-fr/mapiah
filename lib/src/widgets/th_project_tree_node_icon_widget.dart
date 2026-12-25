@@ -2,7 +2,6 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:mapiah/src/auxiliary/mp_file_kind_icon_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_open_file_aux.dart';
-import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/elements/th_project/th2_file_node.dart';
 import 'package:mapiah/src/elements/th_project/th_centreline_node.dart';
 import 'package:mapiah/src/elements/th_project/th_config_file_node.dart';
@@ -12,6 +11,7 @@ import 'package:mapiah/src/elements/th_project/th_missing_file_node.dart';
 import 'package:mapiah/src/elements/th_project/th_project_node.dart';
 import 'package:mapiah/src/elements/th_project/th_scrap_node.dart';
 import 'package:mapiah/src/elements/th_project/th_survey_node.dart';
+import 'package:mapiah/src/widgets/th_project_tree_row_shell_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Selects the icon used for a project-tree node based on its runtime type.
@@ -30,7 +30,7 @@ class THProjectTreeNodeIconWidget extends StatelessWidget {
 
     return Icon(
       iconData,
-      size: mpSmallIconSize,
+      size: THProjectTreeMetrics.of(context).iconSize,
       color: color,
       key: const ValueKey('THProjectTreeNodeIconWidget'),
     );

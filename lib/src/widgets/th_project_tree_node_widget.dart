@@ -44,6 +44,7 @@ import 'package:mapiah/src/widgets/th2_element_tree_drag_controller.dart';
 import 'package:mapiah/src/widgets/th2_element_tree_row_widget.dart';
 import 'package:mapiah/src/state_machine/mp_th2_file_edit_state_machine/types/mp_button_type.dart';
 import 'package:mapiah/src/widgets/th_text_editor_diagnostic_marker_widget.dart';
+import 'package:mapiah/src/widgets/th_project_tree_row_shell_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mapiah/src/widgets/mp_workspace_window_scope.dart';
 
@@ -75,6 +76,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
     final bool isExpanded = mpLocator.thProjectTreeUIController.isExpanded(
       node.id,
     );
@@ -97,28 +99,24 @@ class THProjectTreeNodeWidget extends StatelessWidget {
       color: isSelected ? colorScheme.secondaryContainer : Colors.transparent,
       child: InkWell(
         onTap: () => _onTap(context),
-        child: SizedBox(
-          height: mpProjectTreeRowHeight,
-          child: Row(
-            children: <Widget>[
-              SizedBox(width: depth * mpProjectTreeIndent),
-              _buildExpandControl(context, isExpanded),
-              THProjectTreeNodeIconWidget(node: node),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  node.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (currentNode is TH2FileNode)
-                _buildTH2StatusBadge(context, currentNode),
-              if (isDirty) _buildStatusDot(colorScheme.tertiary),
-              if (nodeErrors.isNotEmpty) _buildErrorDot(context, nodeErrors),
-              const SizedBox(width: 4),
-            ],
+        child: THProjectTreeRowShellWidget(
+          depth: depth,
+          leading: <Widget>[
+            _buildExpandControl(metrics, colorScheme, isExpanded),
+            THProjectTreeNodeIconWidget(node: node),
+          ],
+          name: Text(
+            node.label,
+            maxLines: metrics.nameMaxLines,
+            overflow: metrics.nameOverflow,
           ),
+          trailing: <Widget>[
+            if (currentNode is TH2FileNode)
+              _buildTH2StatusBadge(context, metrics, currentNode),
+            if (isDirty) _buildStatusDot(metrics, colorScheme.tertiary),
+            if (nodeErrors.isNotEmpty)
+              _buildErrorDot(context, metrics, nodeErrors),
+          ],
         ),
       ),
     );
@@ -805,7 +803,11 @@ class THProjectTreeNodeWidget extends StatelessWidget {
   /// (count of lines Therion reads differently) of a `.th2` file row. It
   /// observes the file's controller on its own, so it also updates while the
   /// row is collapsed.
-  Widget _buildTH2StatusBadge(BuildContext context, TH2FileNode th2Node) {
+  Widget _buildTH2StatusBadge(
+    BuildContext context,
+    THProjectTreeMetrics metrics,
+    TH2FileNode th2Node,
+  ) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final AppLocalizations appLocalizations = AppLocalizations.of(context);
 
@@ -824,7 +826,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
             message: appLocalizations.th2ElementTreeLoadError,
             child: Icon(
               Icons.error_outline,
-              size: mpSmallIconSize,
+              size: metrics.iconSize,
               color: colorScheme.error,
             ),
           );
@@ -836,6 +838,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
 
         if (!controller.isBroken) {
           return _buildTH2WarningBadge(
+            metrics,
             colorScheme,
             appLocalizations,
             controller,
@@ -851,7 +854,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4),
             decoration: BoxDecoration(
               color: colorScheme.error,
-              borderRadius: BorderRadius.circular(mpProjectTreeRowHeight),
+              borderRadius: BorderRadius.circular(metrics.rowHeight),
             ),
             child: Text(
               '${problems.length}',
@@ -867,6 +870,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
   /// differently, or nothing when there are none. Recomputed after every
   /// change of the model.
   Widget _buildTH2WarningBadge(
+    THProjectTreeMetrics metrics,
     ColorScheme colorScheme,
     AppLocalizations appLocalizations,
     TH2FileEditController controller,
@@ -896,7 +900,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
           color: badgeColor,
-          borderRadius: BorderRadius.circular(mpProjectTreeRowHeight),
+          borderRadius: BorderRadius.circular(metrics.rowHeight),
         ),
         child: Text(
           '${warnings.length}',
@@ -1151,9 +1155,13 @@ class THProjectTreeNodeWidget extends StatelessWidget {
 
   /// A `.th2` file row always has a chevron: expanding it is what loads the
   /// file's elements.
-  Widget _buildExpandControl(BuildContext context, bool isExpanded) {
+  Widget _buildExpandControl(
+    THProjectTreeMetrics metrics,
+    ColorScheme colorScheme,
+    bool isExpanded,
+  ) {
     if (node.children.isEmpty && (node is! TH2FileNode)) {
-      return const SizedBox(width: mpSmallIconSize);
+      return SizedBox(width: metrics.iconSize);
     }
 
     return GestureDetector(
@@ -1161,22 +1169,22 @@ class THProjectTreeNodeWidget extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: _onChevronTap,
       child: SizedBox(
-        width: mpSmallIconSize,
-        height: mpProjectTreeRowHeight,
+        width: metrics.iconSize,
+        height: metrics.rowHeight,
         child: Icon(
           isExpanded ? Icons.expand_more : Icons.chevron_right,
-          size: mpSmallIconSize,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          size: metrics.iconSize,
+          color: colorScheme.onSurfaceVariant,
         ),
       ),
     );
   }
 
-  Widget _buildStatusDot(Color color) {
+  Widget _buildStatusDot(THProjectTreeMetrics metrics, Color color) {
     return Container(
       key: ValueKey('THProjectTreeNodeDirtyDot|${node.id}'),
-      width: mpProjectTreeStatusDotSize,
-      height: mpProjectTreeStatusDotSize,
+      width: metrics.statusDotSize,
+      height: metrics.statusDotSize,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
@@ -1233,6 +1241,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
 
   Widget _buildErrorDot(
     BuildContext context,
+    THProjectTreeMetrics metrics,
     List<THProjectParseError> nodeErrors,
   ) {
     return GestureDetector(
@@ -1241,8 +1250,8 @@ class THProjectTreeNodeWidget extends StatelessWidget {
       child: Tooltip(
         message: _errorDotTooltip(AppLocalizations.of(context), nodeErrors),
         child: Container(
-          width: mpProjectTreeStatusDotSize,
-          height: mpProjectTreeStatusDotSize,
+          width: metrics.statusDotSize,
+          height: metrics.statusDotSize,
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.error,
             shape: BoxShape.circle,

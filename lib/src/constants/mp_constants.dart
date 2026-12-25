@@ -1464,6 +1464,28 @@ const int mpProjectTreeDragHoverExpandDelayMilliseconds = 700;
 const double mpProjectTreeDragAutoScrollEdgeExtent = 24.0;
 const double mpProjectTreeDragAutoScrollVelocityScalar = 20.0;
 const double mpProjectTreeRowHeight = 28.0;
+const double mpProjectTreeRowGap = 4.0;
+
+/// The size of the text of the project tree at 100 %, that of Material's
+/// body text: its scale is the scale of the tree.
+const double mpProjectTreeBaseFontSize = 14.0;
+
+/// With a text above 100 %, the largest shares of the width of the project
+/// tree for the indent of a row, and for its arrow and icon.
+const double mpProjectTreeMaxIndentShare = 0.25;
+const double mpProjectTreeMaxLeadingShare = 0.45;
+
+/// With a text above 100 %, the marks and buttons of a row go below its name
+/// when both have less than this width, multiplied by the text's scale.
+const double mpProjectTreeMinNameWidth = 100.0;
+
+/// With a text above 100 %, the project tree goes to a row by several jumps,
+/// one per frame: the heights of far rows are not known. Each jump leaves only
+/// the error of an estimate, so a tree of thousands of rows needs a few.
+const int mpProjectTreeMaxScrollJumps = 20;
+
+/// Below it, in pixels, a row is where the scroll wants it.
+const double mpProjectTreeScrollOffsetTolerance = 0.5;
 
 /// The project tree header's icon buttons keep their 28-pixel size on every
 /// platform, instead of the 48-pixel tap target Material gives them on

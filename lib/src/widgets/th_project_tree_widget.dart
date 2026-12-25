@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mapiah/main.dart';
@@ -27,6 +28,8 @@ import 'package:mapiah/src/widgets/th2_element_tree_drag_controller.dart';
 import 'package:mapiah/src/widgets/th_project_tree_node_widget.dart';
 import 'package:mapiah/src/widgets/th_project_tree_recent_projects_widget.dart';
 import 'package:mapiah/src/widgets/th_project_unincluded_rows_widget.dart';
+import 'package:mapiah/src/widgets/th_project_tree_row_scroller.dart';
+import 'package:mapiah/src/widgets/th_project_tree_row_shell_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobx/mobx.dart';
 import 'package:path/path.dart' as p;
@@ -59,6 +62,19 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _scrollViewportKey = GlobalKey();
   final GlobalKey _emptyStateKey = GlobalKey();
+  late final THProjectTreeRowScroller _rowScroller = THProjectTreeRowScroller(
+    scrollController: _scrollController,
+    viewportKey: _scrollViewportKey,
+    renewList: () => setState(() => _listGeneration++),
+  );
+
+  /// The sizes of the last build; null before the first one.
+  THProjectTreeMetrics? _metrics;
+
+  /// Its change puts a new list in place of the old one, which keeps the
+  /// offsets of rows of other heights, as after a change of the size of the
+  /// text.
+  int _listGeneration = 0;
 
   /// The rows of the last build, for scrolling to a row.
   List<THProjectTreeVisibleRow> _visibleRows = <THProjectTreeVisibleRow>[];
@@ -90,7 +106,22 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
+    final THProjectTreeMetrics? oldMetrics = _metrics;
+
+    _metrics = metrics;
+
+    if ((oldMetrics != null) && (oldMetrics.scale != metrics.scale)) {
+      _renewList();
+    }
+  }
+
+  @override
   void dispose() {
+    _rowScroller.stop();
     _revealReaction();
     _dragController.dispose();
     _scrollController.dispose();
@@ -179,6 +210,7 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
                 child: SizedBox(
                   key: _scrollViewportKey,
                   child: ListView.builder(
+                    key: ValueKey<int>(_listGeneration),
                     controller: _scrollController,
                     itemCount: visibleRows.length + (root == null ? 1 : 0),
                     itemBuilder: (BuildContext context, int index) {
@@ -215,6 +247,8 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
     required List<String> unincludedSelection,
     required List<String> shownUnincludedPaths,
   }) {
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
+
     return switch (row) {
       THProjectTreeNodeRow nodeRow => THProjectTreeNodeWidget(
         node: nodeRow.node,
@@ -244,19 +278,21 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
       ),
       THProjectUnincludedTruncatedRow truncatedRow =>
         THProjectUnincludedTruncatedWidget(row: truncatedRow),
-      TH2OutsideProjectHeaderRow _ => SizedBox(
+      TH2OutsideProjectHeaderRow _ => THProjectTreeRowBoxWidget(
         key: const ValueKey('TH2OutsideProjectHeaderRow'),
-        height: row.extent,
+        minHeight: row.extent,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: mpProjectTreeOutsideProjectHeaderPadding,
-          ),
+          padding:
+              const EdgeInsets.symmetric(
+                horizontal: mpProjectTreeOutsideProjectHeaderPadding,
+              ) +
+              metrics.namePadding,
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
               AppLocalizations.of(context).th2ElementTreeOutsideProjectHeader,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              maxLines: metrics.nameMaxLines,
+              overflow: metrics.nameOverflow,
             ),
           ),
         ),
@@ -462,6 +498,58 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
     WidgetsBinding.instance.scheduleFrame();
   }
 
+  /// Makes the next build use a new list, for rows of other heights, and
+  /// scrolls it to the row that was the first one shown.
+  void _renewList() {
+    final int? listIndex = _rowScroller.firstVisibleIndex();
+    final int rowIndex = (listIndex ?? 0) - (_hasLeadingEmptyState ? 1 : 0);
+
+    _rowScroller.stop();
+    _listGeneration++;
+
+    if ((listIndex == null) ||
+        (listIndex == 0) ||
+        (rowIndex >= _visibleRows.length)) {
+      return;
+    }
+
+    final Set<String> rowIds = <String>{_visibleRows[rowIndex].rowId};
+    final int listGeneration = _listGeneration;
+
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      if (mounted && (listGeneration == _listGeneration)) {
+        _rowScroller.scrollTo(
+          indexOf: () => _listIndexOf(rowIds),
+          minimumExtentOf: _minimumExtentOf,
+          canContinue: () => mounted && (_dragController.activePayload == null),
+          isAlignedToTop: true,
+        );
+      }
+    });
+  }
+
+  /// The index in the list of the first shown row of [rowIds], or -1.
+  int _listIndexOf(Set<String> rowIds) {
+    final int index = _visibleRows.indexWhere(
+      (THProjectTreeVisibleRow row) => rowIds.contains(row.rowId),
+    );
+
+    return ((index >= 0) && _hasLeadingEmptyState) ? index + 1 : index;
+  }
+
+  /// The least height of the items of the list from [from] to [to], without
+  /// the latter.
+  double _minimumExtentOf(int from, int to) {
+    final int leadingCount = _hasLeadingEmptyState ? 1 : 0;
+    double extent = 0;
+
+    for (int i = math.max(from, leadingCount); i < to; i++) {
+      extent += _visibleRows[i - leadingCount].extent;
+    }
+
+    return extent * _metrics!.scale;
+  }
+
   /// Scrolls as little as needed to show the first requested row the tree
   /// shows: to the top of the viewport when it is above, to the bottom when
   /// below. A row the filter hides is not shown.
@@ -477,8 +565,27 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
     }
 
     _handledRevealGeneration = request.generation;
+    _rowScroller.stop();
 
     final Set<String> requested = request.rowIds.toSet();
+
+    if (_metrics!.isEnlarged) {
+      _rowScroller.scrollTo(
+        indexOf: () => _listIndexOf(requested),
+        minimumExtentOf: _minimumExtentOf,
+        canContinue: () =>
+            mounted &&
+            (_dragController.activePayload == null) &&
+            (mpLocator
+                    .thProjectTreeUIController
+                    .treeRevealRequest
+                    ?.generation ==
+                request.generation),
+      );
+
+      return;
+    }
+
     final int index = _visibleRows.indexWhere(
       (THProjectTreeVisibleRow row) => requested.contains(row.rowId),
     );
@@ -558,91 +665,114 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
     AppLocalizations appLocalizations, {
     required bool hasProject,
   }) {
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
+    final Widget collapseButton = _buildHeaderButton(
+      metrics,
+      key: 'THProjectTreeCollapseButton',
+      icon: Icons.chevron_left,
+      onPressed: () {
+        MPWorkspaceWindowScope.of(
+          context,
+          listen: false,
+        ).setSidebarCollapsed(true);
+      },
+      tooltip: appLocalizations.projectTreeCollapseSidebarTooltip,
+    );
+    final Widget title = Tooltip(
+      key: const ValueKey('THProjectTreeHeaderDrawingOrderTooltip'),
+      message: appLocalizations.th2ElementTreeDrawingOrderTooltip,
+      child: Text(
+        appLocalizations.projectTreeTitle,
+        maxLines: metrics.nameMaxLines,
+        overflow: metrics.nameOverflow,
+      ),
+    );
+    final List<Widget> buttons = <Widget>[
+      THProjectTreeRecentProjectsButton(
+        openRecentProject: widget.openRecentProject,
+      ),
+      _buildHeaderButton(
+        metrics,
+        key: 'THProjectTreeSearchButton',
+        icon: Icons.search,
+        onPressed: () => MPWorkspaceWindowScope.of(
+          context,
+          listen: false,
+        ).showProjectSearch(),
+        tooltip: appLocalizations.projectSearchOpenTooltip,
+      ),
+      if (hasProject)
+        _buildHeaderButton(
+          metrics,
+          key: 'THProjectTreeRefreshProjectButton',
+          icon: Icons.refresh,
+          onPressed: () => unawaited(MPDialogAux.reloadOpenProject(context)),
+          tooltip: appLocalizations.projectTreeRefreshProjectTooltip,
+        ),
+      if (hasProject)
+        _buildHeaderButton(
+          metrics,
+          key: 'THProjectTreeCloseProjectButton',
+          icon: Icons.close,
+          onPressed: () => unawaited(MPDialogAux.closeOpenProject(context)),
+          tooltip: appLocalizations.projectTreeCloseProjectTooltip,
+        ),
+    ];
+
+    /// With an enlarged text, the buttons go below the title when both do
+    /// not fit side by side.
+    if (metrics.isEnlarged) {
+      return Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              collapseButton,
+              const SizedBox(width: mpProjectTreeRowGap),
+              Flexible(child: title),
+              const SizedBox(width: mpProjectTreeRowGap),
+            ],
+          ),
+          Wrap(children: buttons),
+        ],
+      );
+    }
+
     return SizedBox(
       height: mpProjectTreeRowHeight,
       child: Row(
         children: <Widget>[
-          IconButton(
-            key: const ValueKey('THProjectTreeCollapseButton'),
-            icon: const Icon(Icons.chevron_left),
-            iconSize: mpSmallIconSize,
-            padding: EdgeInsets.zero,
-            style: mpProjectTreeHeaderIconButtonStyle,
-            constraints: const BoxConstraints(
-              minWidth: mpProjectTreeRowHeight,
-              minHeight: mpProjectTreeRowHeight,
-            ),
-            onPressed: () {
-              MPWorkspaceWindowScope.of(
-                context,
-                listen: false,
-              ).setSidebarCollapsed(true);
-            },
-            tooltip: appLocalizations.projectTreeCollapseSidebarTooltip,
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Tooltip(
-              key: const ValueKey('THProjectTreeHeaderDrawingOrderTooltip'),
-              message: appLocalizations.th2ElementTreeDrawingOrderTooltip,
-              child: Text(
-                appLocalizations.projectTreeTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          THProjectTreeRecentProjectsButton(
-            openRecentProject: widget.openRecentProject,
-          ),
-          IconButton(
-            key: const ValueKey('THProjectTreeSearchButton'),
-            icon: const Icon(Icons.search),
-            iconSize: mpSmallIconSize,
-            padding: EdgeInsets.zero,
-            style: mpProjectTreeHeaderIconButtonStyle,
-            constraints: const BoxConstraints(
-              minWidth: mpProjectTreeRowHeight,
-              minHeight: mpProjectTreeRowHeight,
-            ),
-            onPressed: () => MPWorkspaceWindowScope.of(
-              context,
-              listen: false,
-            ).showProjectSearch(),
-            tooltip: appLocalizations.projectSearchOpenTooltip,
-          ),
-          if (hasProject)
-            IconButton(
-              key: const ValueKey('THProjectTreeRefreshProjectButton'),
-              icon: const Icon(Icons.refresh),
-              iconSize: mpSmallIconSize,
-              padding: EdgeInsets.zero,
-              style: mpProjectTreeHeaderIconButtonStyle,
-              constraints: const BoxConstraints(
-                minWidth: mpProjectTreeRowHeight,
-                minHeight: mpProjectTreeRowHeight,
-              ),
-              onPressed: () =>
-                  unawaited(MPDialogAux.reloadOpenProject(context)),
-              tooltip: appLocalizations.projectTreeRefreshProjectTooltip,
-            ),
-          if (hasProject)
-            IconButton(
-              key: const ValueKey('THProjectTreeCloseProjectButton'),
-              icon: const Icon(Icons.close),
-              iconSize: mpSmallIconSize,
-              padding: EdgeInsets.zero,
-              style: mpProjectTreeHeaderIconButtonStyle,
-              constraints: const BoxConstraints(
-                minWidth: mpProjectTreeRowHeight,
-                minHeight: mpProjectTreeRowHeight,
-              ),
-              onPressed: () => unawaited(MPDialogAux.closeOpenProject(context)),
-              tooltip: appLocalizations.projectTreeCloseProjectTooltip,
-            ),
+          collapseButton,
+          const SizedBox(width: mpProjectTreeRowGap),
+          Expanded(child: title),
+          const SizedBox(width: mpProjectTreeRowGap),
+          ...buttons,
         ],
       ),
+    );
+  }
+
+  Widget _buildHeaderButton(
+    THProjectTreeMetrics metrics, {
+    required String key,
+    required IconData icon,
+    required VoidCallback onPressed,
+    required String tooltip,
+  }) {
+    return IconButton(
+      key: ValueKey(key),
+      icon: Icon(icon),
+      iconSize: metrics.iconSize,
+      padding: EdgeInsets.zero,
+      style: mpProjectTreeHeaderIconButtonStyle,
+      constraints: BoxConstraints(
+        minWidth: metrics.rowHeight,
+        minHeight: metrics.rowHeight,
+      ),
+      onPressed: onPressed,
+      tooltip: tooltip,
     );
   }
 
@@ -769,6 +899,7 @@ class _THProjectTreeErrorSummaryState
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final double iconSize = THProjectTreeMetrics.of(context).iconSize;
 
     return Material(
       color: colorScheme.errorContainer,
@@ -788,7 +919,7 @@ class _THProjectTreeErrorSummaryState
                 children: <Widget>[
                   Icon(
                     Icons.error_outline,
-                    size: mpSmallIconSize,
+                    size: iconSize,
                     color: colorScheme.onErrorContainer,
                   ),
                   const SizedBox(width: 4),
@@ -802,7 +933,7 @@ class _THProjectTreeErrorSummaryState
                   ),
                   Icon(
                     _isExpanded ? Icons.expand_less : Icons.expand_more,
-                    size: mpSmallIconSize,
+                    size: iconSize,
                     color: colorScheme.onErrorContainer,
                   ),
                 ],
