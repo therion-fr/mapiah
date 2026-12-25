@@ -468,7 +468,7 @@ Outros marcadores aparecem enquanto você edita. Eles não impedem que o texto s
 
 **Marcadores informativos** mostram o que salvar vai mudar:
 
-* linhas que serão reescritas ou removidas, como pontos de linha repetidos, linhas com menos de dois pontos e áreas sem borda;
+* linhas que serão reescritas;
 * configurações que vão subir para o início do arquivo, e para qual linha;
 * linhas ou fins de linha que serão adicionados.
 
@@ -789,15 +789,16 @@ O Mapiah mantém o texto original do arquivo o máximo possível. As linhas que 
 
 Mesmo assim, algumas coisas são corrigidas quando o arquivo é lido, e as correções são salvas com ele:
 
-* **Pontos de linha repetidos**: pontos de linha seguidos no mesmo lugar viram um só.
-* **Linhas com menos de dois pontos de linha** são removidas.
 * **Bordas de área que não existem** são removidas: aquelas cujo ID nenhuma linha do arquivo tem.
-* **Áreas sem borda** são removidas.
 * **Opções da linha entre os pontos de linha** vão para a primeira linha do comando `line`. As opções dos pontos de linha ficam onde estão.
 * **Um subtipo definido antes do primeiro ponto de linha, ou nele**, se torna o subtipo da linha.
 * **Configurações encontradas mais abaixo** sobem para junto das que estão no início do arquivo.
 
 As configurações do início vão da linha `encoding` até o primeiro elemento que não é uma configuração, um comentário ou uma linha vazia. Comentários e linhas vazias entre configurações são mantidos. As configurações que sobem ficam antes das últimas linhas vazias dessa parte. Nada mais é movido.
+
+Alguns elementos não podem ser desenhados: linhas com menos de dois pontos de linha e áreas sem borda. O Mapiah mantém o texto deles no arquivo, no mesmo lugar. Eles não aparecem na área de desenho e não podem ser selecionados nela. Para vê-los ou alterá-los, use o [modo texto](#modo-texto).
+
+Pontos de linha seguidos no mesmo lugar também são mantidos. Normalmente, o Mapiah os mostra como um só ponto. Se você mover ou apagar esse ponto, os pontos repetidos são apagados do arquivo.
 
 ## Imagens
 

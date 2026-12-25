@@ -16,14 +16,16 @@ import 'mp_underock_host_test_aux.dart';
 import 'th2_text_mode_test_aux.dart';
 import 'th_test_aux.dart';
 
-/// A drawing Mapiah does not write as it reads it: it has a line of one
-/// point.
+/// A drawing Mapiah does not write as it reads it: an option of its line is
+/// between the points.
 const String _untidy =
     'encoding  utf-8\n'
     'scrap s1\n'
     '  point 1 1   station -id p1\n'
     '  line wall\n'
     '    5 5\n'
+    '    close on\n'
+    '    6 6\n'
     '  endline\n'
     'endscrap\n';
 
@@ -116,7 +118,7 @@ void main() {
 
     drawing.redo();
     await writer.write(drawing);
-    expect(inMemory('plan.th2'), isNot(contains('5 5')));
+    expect(inMemory('plan.th2'), isNot(contains('    close on')));
     expect(writer.writeOriginal(drawing), isFalse);
 
     drawing.undo();

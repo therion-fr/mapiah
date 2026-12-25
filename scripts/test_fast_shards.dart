@@ -222,7 +222,10 @@ String _shardSource(List<String> files) {
       '    ..setOperationsForTesting(THProjectControllerOperations.defaults())',
     )
     ..writeln('    ..closeProject();')
-    ..writeln('  locator.mpGeneralController.reset();')
+    ..writeln('  locator.mpGeneralController')
+    ..writeln('    ..reset()')
+    ..writeln('    ..mainWindow.showTree()')
+    ..writeln('    ..mainWindow.setSidebarCollapsed(false);')
     ..writeln('  locator.thProjectUnincludedFilesController.resetForTesting();')
     ..writeln('}')
     ..writeln()
