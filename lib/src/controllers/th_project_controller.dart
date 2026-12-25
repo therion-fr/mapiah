@@ -11,6 +11,9 @@ import 'package:mapiah/src/auxiliary/mp_create_thids_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_text_undo_history.dart';
 import 'package:mapiah/src/auxiliary/th_join_aux.dart';
 import 'package:mapiah/src/auxiliary/th_join_index_aux.dart';
+import 'package:mapiah/src/auxiliary/th_object_ids_aux.dart';
+import 'package:mapiah/src/auxiliary/th_scrap_references_aux.dart';
+import 'package:mapiah/src/auxiliary/th_scrap_rename_aux.dart';
 import 'package:mapiah/src/auxiliary/th_station_references_aux.dart';
 import 'package:mapiah/src/auxiliary/th_station_rename_aux.dart';
 import 'package:mapiah/src/auxiliary/th_survey_references_aux.dart';
@@ -22,12 +25,18 @@ import 'package:mapiah/src/controllers/types/th2_edit_mode.dart';
 import 'package:mapiah/src/elements/command_options/th_command_option.dart';
 import 'package:mapiah/src/elements/th2_file.dart';
 import 'package:mapiah/src/elements/th_element.dart';
+import 'package:mapiah/src/elements/th_project/th_scrap_node.dart';
 import 'package:mapiah/src/elements/th_station_index/th_join_edit_plan.dart';
 import 'package:mapiah/src/elements/th_station_index/th_join_entry.dart';
 import 'package:mapiah/src/elements/th_station_index/th_join_index.dart';
+import 'package:mapiah/src/elements/th_station_index/th_scrap_entry.dart';
 import 'package:mapiah/src/elements/th_station_index/th_station_reference.dart';
 import 'package:mapiah/src/elements/th_station_index/th_station_rename_plan.dart';
+import 'package:mapiah/src/elements/th_station_index/th_name_reference.dart';
 import 'package:mapiah/src/elements/th_station_index/th_survey_reference.dart';
+import 'package:mapiah/src/elements/th_station_index/th_name_rename_edit.dart';
+import 'package:mapiah/src/elements/th_station_index/th_name_rename_status.dart';
+import 'package:mapiah/src/elements/th_station_index/th_scrap_rename_plan.dart';
 import 'package:mapiah/src/elements/th_station_index/th_survey_rename_plan.dart';
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_new_project_aux.dart';
@@ -63,6 +72,7 @@ import 'package:mapiah/src/elements/th_station_index/th_project_command_place.da
 import 'package:mapiah/src/elements/th_station_index/th_fix_plan.dart';
 import 'package:mapiah/src/elements/th_station_index/th_station_index.dart';
 import 'package:mapiah/src/elements/th_station_index/th_written_join.dart';
+import 'package:mapiah/src/mp_file_read_write/grammar_utils.dart';
 import 'package:mapiah/src/mp_file_read_write/th_config_file_writer.dart';
 import 'package:mapiah/src/mp_file_read_write/th_directive_rewrite_aux.dart';
 import 'package:mapiah/src/mp_file_read_write/th_file_writer.dart';
@@ -2825,7 +2835,20 @@ abstract class THProjectControllerBase with Store {
         final THCommandOptionType? optionType = option.key.$2;
 
         if (optionType == null) {
-          if (element is TH2Join) {
+          if (element is THScrap) {
+            commands.add(
+              MPEditScrapTHIDCommand(
+                scrapMPID: element.mpID,
+                newTHID: option.value.single.newWord,
+                newEndscrapTHID: _newEndscrapTHID(
+                  element,
+                  edits: file.value,
+                  th2File: controller.th2File,
+                ),
+                descriptionType: descriptionType,
+              ),
+            );
+          } else if (element is TH2Join) {
             commands.addAll(
               _renamedJoinCommands(
                 element,
@@ -2875,6 +2898,22 @@ abstract class THProjectControllerBase with Store {
               ),
       );
     }
+  }
+
+  /// The new ID of the `endscrap` of [scrap] in the [edits] of its file;
+  /// null when it stays as it is. It is changed together with the scrap.
+  String? _newEndscrapTHID(
+    THScrap scrap, {
+    required Map<(int, THCommandOptionType?), List<_TH2OptionRename>> edits,
+    required TH2File th2File,
+  }) {
+    for (final int childMPID in scrap.childrenMPIDs) {
+      if (th2File.elementByMPID(childMPID) is THEndscrap) {
+        return edits[(childMPID, null)]?.single.newWord;
+      }
+    }
+
+    return null;
   }
 
   /// The commands that put the `join` line [join] with the words of [edits]
@@ -3000,10 +3039,8 @@ abstract class THProjectControllerBase with Store {
   /// The project's `.th` files ([configFiles] false) or thconfig files
   /// ([configFiles] true), each once, with their current content (pending
   /// edits included) and the surveys around them.
-  List<THSurveyReferenceFile> _surveyReferenceFiles({
-    required bool configFiles,
-  }) {
-    final List<THSurveyReferenceFile> files = <THSurveyReferenceFile>[];
+  List<THNameReferenceFile> _nameReferenceFiles({required bool configFiles}) {
+    final List<THNameReferenceFile> files = <THNameReferenceFile>[];
 
     for (final MapEntry<String, THProjectFileNode> entry
         in _nodesByCanonicalPath.entries) {
@@ -3024,7 +3061,7 @@ abstract class THProjectControllerBase with Store {
       }
 
       files.add(
-        THSurveyReferenceFile(
+        THNameReferenceFile(
           filePath: snapshot.canonicalPath,
           content: snapshot.content,
           surveyPath: configFiles
@@ -3037,10 +3074,22 @@ abstract class THProjectControllerBase with Store {
     return files;
   }
 
+  /// The loaded `.th2` [files], with the surveys around them.
+  List<TH2NameReferenceFile> _th2NameReferenceFiles(
+    List<(TH2FileNode, TH2FileEditController)> files,
+  ) => <TH2NameReferenceFile>[
+    for (final (TH2FileNode node, TH2FileEditController controller) in files)
+      TH2NameReferenceFile(
+        filePath: node.absolutePath,
+        th2File: controller.th2File,
+        surveyPath: THStationIndexAux.surveyPathOf(node),
+      ),
+  ];
+
   /// Every place of the project that names the survey [surveyFullPath], in
   /// `.th`, thconfig and `.th2` files. Loads the `.th2` files not loaded
   /// yet; null when one of them can't be read.
-  Future<THSurveyReferences?> surveyReferences(
+  Future<THNameReferences?> surveyReferences(
     List<String> surveyFullPath,
   ) async {
     final ({
@@ -3055,17 +3104,9 @@ abstract class THProjectControllerBase with Store {
 
     return THSurveyReferencesAux.findAll(
       surveyFullPath: surveyFullPath,
-      thFiles: _surveyReferenceFiles(configFiles: false),
-      configFiles: _surveyReferenceFiles(configFiles: true),
-      th2Files: <TH2SurveyReferenceFile>[
-        for (final (TH2FileNode node, TH2FileEditController controller)
-            in th2.files)
-          TH2SurveyReferenceFile(
-            filePath: node.absolutePath,
-            th2File: controller.th2File,
-            surveyPath: THStationIndexAux.surveyPathOf(node),
-          ),
-      ],
+      thFiles: _nameReferenceFiles(configFiles: false),
+      configFiles: _nameReferenceFiles(configFiles: true),
+      th2Files: _th2NameReferenceFiles(th2.files),
     );
   }
 
@@ -3076,9 +3117,7 @@ abstract class THProjectControllerBase with Store {
     required List<String> surveyFullPath,
     required String newName,
   }) async {
-    final THSurveyReferences? references = await surveyReferences(
-      surveyFullPath,
-    );
+    final THNameReferences? references = await surveyReferences(surveyFullPath);
 
     if (references == null) {
       return const THSurveyRenamePlan.failed(
@@ -3091,9 +3130,9 @@ abstract class THProjectControllerBase with Store {
       newName: newName,
       references: references,
       contents: <String, String>{
-        for (final THSurveyReferenceFile file in <THSurveyReferenceFile>[
-          ..._surveyReferenceFiles(configFiles: false),
-          ..._surveyReferenceFiles(configFiles: true),
+        for (final THNameReferenceFile file in <THNameReferenceFile>[
+          ..._nameReferenceFiles(configFiles: false),
+          ..._nameReferenceFiles(configFiles: true),
         ])
           file.filePath: file.content,
       },
@@ -3109,6 +3148,43 @@ abstract class THProjectControllerBase with Store {
     required List<String> surveyFullPath,
     required String newName,
   }) async {
+    THSurveyRenameProblem? problem;
+
+    final ({THNameRenameStatus status, String? filePath}) result =
+        await _applyNameRename(
+          descriptionType: MPCommandDescriptionType.renameSurvey,
+          planOf: () async {
+            final THSurveyRenamePlan plan = await planSurveyRename(
+              surveyFullPath: surveyFullPath,
+              newName: newName,
+            );
+
+            problem = plan.problem;
+
+            return plan.canRename
+                ? (newContents: plan.newContents, th2Edits: plan.th2Edits)
+                : null;
+          },
+        );
+
+    return THSurveyRenameResult(
+      result.status,
+      filePath: result.filePath,
+      problem: problem,
+    );
+  }
+
+  /// Applies to every file of the project the rename [planOf] gives, null
+  /// when it can't be done. The plan is made once the `.th2` files are
+  /// loaded and out of text mode, where they go back at the end.
+  Future<({THNameRenameStatus status, String? filePath})> _applyNameRename({
+    required MPCommandDescriptionType descriptionType,
+    required Future<
+      ({Map<String, String> newContents, List<TH2NameRenameEdit> th2Edits})?
+    >
+    Function()
+    planOf,
+  }) async {
     final int epoch = _projectEpoch;
     final String rootPath = rootConfigPath;
     final ({
@@ -3118,8 +3194,8 @@ abstract class THProjectControllerBase with Store {
     th2 = await _loadedTH2Files();
 
     if (th2.failedPath != null) {
-      return THSurveyRenameResult(
-        THSurveyRenameStatus.th2NotLoaded,
+      return (
+        status: THNameRenameStatus.th2NotLoaded,
         filePath: th2.failedPath,
       );
     }
@@ -3128,23 +3204,21 @@ abstract class THProjectControllerBase with Store {
         await _leaveTH2TextMode(th2.files);
 
     if (textMode.failedPath != null) {
-      return THSurveyRenameResult(
-        THSurveyRenameStatus.th2TextHasProblems,
+      return (
+        status: THNameRenameStatus.th2TextHasProblems,
         filePath: textMode.failedPath,
       );
     }
 
     try {
-      final THSurveyRenamePlan plan = await planSurveyRename(
-        surveyFullPath: surveyFullPath,
-        newName: newName,
-      );
+      final ({
+        Map<String, String> newContents,
+        List<TH2NameRenameEdit> th2Edits,
+      })?
+      plan = await planOf();
 
-      if (!plan.canRename) {
-        return THSurveyRenameResult(
-          THSurveyRenameStatus.failed,
-          problem: plan.problem,
-        );
+      if (plan == null) {
+        return (status: THNameRenameStatus.failed, filePath: null);
       }
 
       final int undoGroupID = nextUndoGroupID();
@@ -3157,15 +3231,13 @@ abstract class THProjectControllerBase with Store {
           rootPath: rootPath,
           undoGroupID: undoGroupID,
         )) {
-          return const THSurveyRenameResult(
-            THSurveyRenameStatus.projectChanged,
-          );
+          return (status: THNameRenameStatus.projectChanged, filePath: null);
         }
       }
 
       _applyTH2Renames(
         <_TH2OptionRename>[
-          for (final TH2SurveyRenameEdit edit in plan.th2Edits)
+          for (final TH2NameRenameEdit edit in plan.th2Edits)
             (
               filePath: edit.reference.filePath,
               elementMPID: edit.reference.elementMPID,
@@ -3175,13 +3247,209 @@ abstract class THProjectControllerBase with Store {
             ),
         ],
         th2.files,
-        MPCommandDescriptionType.renameSurvey,
+        descriptionType,
       );
 
-      return const THSurveyRenameResult(THSurveyRenameStatus.renamed);
+      return (status: THNameRenameStatus.renamed, filePath: null);
     } finally {
       await _reenterTextMode(textMode.left);
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Rename scrap (docs/plans/2026-12-25-rename-scrap.md)
+  // ---------------------------------------------------------------------------
+
+  /// The full names (`off.cave`) of the project's surveys with
+  /// `-namespace off`, whose objects are in the namespace around them.
+  Set<String> _surveysWithoutNamespace() {
+    final Set<String> fullNames = <String>{};
+    final Set<THProjectNode> visited = Set<THProjectNode>.identity();
+    final List<THProjectNode> pending = <THProjectNode>[?projectRootNode];
+
+    while (pending.isNotEmpty) {
+      final THProjectNode node = pending.removeLast();
+
+      if (!visited.add(node)) {
+        continue;
+      }
+      if ((node is THSurveyNode) && !node.survey.createsNamespace) {
+        fullNames.add(THSurveyRenameAux.fullNameOf(surveyFullPathOf(node)));
+      }
+      pending.addAll(node.children);
+    }
+
+    return fullNames;
+  }
+
+  /// The scraps of the project, by full name, in `.th` and `.th2` files.
+  /// Loads the `.th2` files not loaded yet, and leaves out those that can't
+  /// be read.
+  Future<List<THScrapEntry>> projectScraps() async {
+    final Set<String> surveysWithoutNamespace = _surveysWithoutNamespace();
+    final List<THScrapEntry> scraps = <THScrapEntry>[];
+
+    void add({
+      required String id,
+      required THProjectNode node,
+      required String filePath,
+      required int? lineNumber,
+      int? elementMPID,
+    }) {
+      final List<String> surveyPath = THStationIndexAux.surveyPathOf(node);
+
+      scraps.add(
+        THScrapEntry(
+          id: id,
+          surveyPath: surveyPath,
+          namespace: THScrapReferencesAux.namespaceOf(
+            surveyPath,
+            surveysWithoutNamespace,
+          ),
+          filePath: filePath,
+          lineNumber: lineNumber,
+          elementMPID: elementMPID,
+        ),
+      );
+    }
+
+    final Set<THProjectNode> visited = Set<THProjectNode>.identity();
+    final List<THProjectNode> pending = <THProjectNode>[?projectRootNode];
+
+    while (pending.isNotEmpty) {
+      final THProjectNode node = pending.removeLast();
+
+      if (!visited.add(node)) {
+        continue;
+      }
+      if ((node is THScrapNode) && !node.isFromTH2File) {
+        add(
+          id: GrammarUtils.argumentValue(node.scrapId),
+          node: node,
+          filePath: node.sourceFilePath,
+          lineNumber: node.lineNumber,
+        );
+      }
+      pending.addAll(node.children);
+    }
+
+    for (final TH2FileNode node
+        in _nodesByCanonicalPath.values.whereType<TH2FileNode>().toList()) {
+      final TH2FileEditController? controller = await _loadedTH2File(node);
+
+      if (controller == null) {
+        continue;
+      }
+
+      final TH2TextLineMap? lineMap = controller.savedLineMap();
+
+      for (final THScrap scrap in controller.th2File.getScraps()) {
+        final int? line = lineMap?.firstOwnLineOf(scrap.mpID);
+
+        add(
+          id: scrap.thID,
+          node: node,
+          filePath: node.absolutePath,
+          lineNumber: (line == null) ? null : line + 1,
+          elementMPID: scrap.mpID,
+        );
+      }
+    }
+
+    return scraps..sort(
+      (THScrapEntry a, THScrapEntry b) => a.fullName.compareTo(b.fullName),
+    );
+  }
+
+  /// What renaming the scrap [scrapID], written inside the surveys
+  /// [surveyPath] (nearest first), to [newID] changes, on the current
+  /// content of the project's files.
+  Future<THScrapRenamePlan> planScrapRename({
+    required String scrapID,
+    required List<String> surveyPath,
+    required String newID,
+  }) async {
+    final ({
+      List<(TH2FileNode, TH2FileEditController)> files,
+      String? failedPath,
+    })
+    th2 = await _loadedTH2Files();
+
+    if (th2.failedPath != null) {
+      return THScrapRenamePlan.failed(
+        THScrapRenameProblem.th2NotLoaded,
+        filePath: th2.failedPath,
+      );
+    }
+
+    final List<THNameReferenceFile> thFiles = _nameReferenceFiles(
+      configFiles: false,
+    );
+    final List<THNameReferenceFile> configFiles = _nameReferenceFiles(
+      configFiles: true,
+    );
+    final List<TH2NameReferenceFile> th2Files = _th2NameReferenceFiles(
+      th2.files,
+    );
+    final Set<String> surveysWithoutNamespace = _surveysWithoutNamespace();
+    final THObjectIDsAux objectIDs = THObjectIDsAux(
+      thFiles: thFiles,
+      th2Files: th2Files,
+      stationIndex: stationIndex,
+      surveysWithoutNamespace: surveysWithoutNamespace,
+    );
+
+    return THScrapRenameAux.plan(
+      scrapID: scrapID,
+      newID: newID,
+      references: THScrapReferencesAux(
+        scrapID: scrapID,
+        surveyPath: surveyPath,
+        surveysWithoutNamespace: surveysWithoutNamespace,
+      ).findAll(thFiles: thFiles, configFiles: configFiles, th2Files: th2Files),
+      contents: <String, String>{
+        for (final THNameReferenceFile file in <THNameReferenceFile>[
+          ...thFiles,
+          ...configFiles,
+        ])
+          file.filePath: file.content,
+      },
+      objectWithID: (String id) => objectIDs.objectWithID(id, surveyPath),
+    );
+  }
+
+  /// Renames the scrap [scrapID], written inside the surveys [surveyPath],
+  /// to [newID] in every file of the project, as [renameSurvey] does.
+  Future<THScrapRenameResult> renameScrap({
+    required String scrapID,
+    required List<String> surveyPath,
+    required String newID,
+  }) async {
+    THScrapRenameProblem? problem;
+
+    final ({THNameRenameStatus status, String? filePath}) result =
+        await _applyNameRename(
+          descriptionType: MPCommandDescriptionType.renameScrap,
+          planOf: () async {
+            final THScrapRenamePlan plan = await planScrapRename(
+              scrapID: scrapID,
+              surveyPath: surveyPath,
+              newID: newID,
+            );
+
+            problem = plan.problem;
+
+            return plan.canRename
+                ? (newContents: plan.newContents, th2Edits: plan.th2Edits)
+                : null;
+          },
+        );
+
+    return THScrapRenameResult(
+      result.status,
+      filePath: result.filePath,
+      problem: problem,
+    );
   }
 
   // ---------------------------------------------------------------------------

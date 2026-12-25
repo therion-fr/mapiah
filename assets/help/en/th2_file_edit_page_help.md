@@ -438,6 +438,7 @@ These lines get a warning:
 * **A `#` where a value should be**, as in `-text #b`. For Therion, it starts a comment, so `-text` has no value.
 * **A non-breaking space**, or another special space, between two words. Therion reads them as one word.
 * **A double quote in the name of a station or scrap**, as in `-name "c""d"`. Therion refuses it.
+* **An ID on `endscrap` that isn't its scrap's**, or that has other characters than letters without accents, digits, `_`, `/` and `-`, as in `endscrap x.s`. Therion refuses it, even when `scrap x.s` is right. The ID can be left out: `endscrap`.
 * **A command or an option that isn't in lowercase**, as in `POINT 1 2 station`, `-Text` or `Smooth off`. The same goes for the values of options such as `-align`, `-clip` or `smooth`, as in `-align TOP`.
 
 ## Text mode
@@ -729,6 +730,8 @@ Two options also have buttons and shortcuts of their own:
 
 To edit the options of a scrap, right-click its row in the project tree and choose _Options…_.
 
+In a project, _Rename scrap…_, in the same window, changes the ID of the scrap and every reference to it.
+
 ### Sketches of a scrap
 
 The _Sketch_ option of a scrap sets the images that Therion draws under it. They are drawn when the layout has `sketches on`.
@@ -930,7 +933,7 @@ Files that are open but aren't in the project are listed under _Open files outsi
 
 **To add a scrap**, press K, or right-click the row of the file and choose _Add scrap_.
 
-**For other actions**, right-click the row of a scrap. You can copy, cut, duplicate, delete, hide or show it, open its options, and change its place. If several scraps are selected, the action applies to all of them. Ctrl+click selects several.
+**For other actions**, right-click the row of a scrap. You can copy, cut, duplicate, delete, hide or show it, open its options, change its place, and, in a project, rename it. If several scraps are selected, the action applies to all of them. Ctrl+click selects several.
 
 Copied and cut scraps are pasted with Ctrl+V. Ctrl+Z undoes these changes.
 
