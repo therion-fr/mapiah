@@ -116,6 +116,9 @@ enum MPUnderockImageProblemKind {
   /// Underock takes no file with this extension.
   wrongFormat,
 
+  /// Therion does not draw a sketch of its own under a scrap.
+  xviUnderScrap,
+
   /// The content has another format than the name says.
   wrongContent,
 
@@ -485,6 +488,8 @@ class MPUnderockMessages {
         "Le navigateur n'arrive pas à lire ce fichier sur votre ordinateur.",
       MPUnderockImageProblemKind.wrongFormat =>
         "Underock n'accepte pas les fichiers comme $name.",
+      MPUnderockImageProblemKind.xviUnderScrap =>
+        'Therion ne dessine pas un croquis XVI sous un scrap.',
       MPUnderockImageProblemKind.wrongContent =>
         "Le contenu de $name n'a pas le format que son nom annonce.",
       MPUnderockImageProblemKind.unreadable =>
@@ -533,6 +538,8 @@ class MPUnderockMessages {
         MPUnderockImageProblemKind.wrongFormat =>
           "Enregistrez l'image au format PNG ou JPEG avec un logiciel de "
               'dessin, puis choisissez ce nouveau fichier.',
+        MPUnderockImageProblemKind.xviUnderScrap =>
+          'Choisissez une image PNG ou JPEG.',
         MPUnderockImageProblemKind.wrongContent ||
         MPUnderockImageProblemKind.unreadable =>
           "Ouvrez l'image avec un logiciel de dessin, enregistrez-la au format "

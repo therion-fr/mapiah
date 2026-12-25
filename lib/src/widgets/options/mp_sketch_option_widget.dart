@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
-import 'dart:async';
-
-import 'package:file_picker/file_picker.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/services.dart';
 import 'package:mapiah/main.dart';
-import 'package:mapiah/src/auxiliary/mp_dialog_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_directory_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_numeric_aux.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
@@ -28,7 +24,6 @@ import 'package:mapiah/src/widgets/types/mp_overlay_window_block_type.dart';
 import 'package:mapiah/src/widgets/types/mp_overlay_window_type.dart';
 import 'package:mapiah/src/widgets/types/mp_widget_position_type.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
 class MPSketchOptionWidget extends StatefulWidget {
   final TH2FileEditController th2FileEditController;
@@ -244,40 +239,16 @@ class _MPSketchOptionWidgetState extends State<MPSketchOptionWidget>
     );
   }
 
-  /// Adds a sketch from an image file. Its lower left corner coordinates have
-  /// to be typed in, as the file isn't placed on the canvas.
+  /// Adds a sketch from an image file, as a gated operation: dropped while
+  /// another operation of the drawing runs. Its lower left corner coordinates
+  /// have to be typed in, as the file isn't placed on the canvas.
   Future<void> _addSketchFromFile() async {
-    final String? pickedFile;
+    final TH2FileEditController drawing = widget.th2FileEditController;
+    final String? pickedFile = await drawing.runGatedOperation<String?>(
+      () => mpLocator.mpImagePicker.pickSketch(context, drawing: drawing),
+    );
 
-    try {
-      final PlatformFile? picked = await FilePicker.pickFile(
-        dialogTitle: mpLocator.appLocalizations.th2FilePickSelectImageFile,
-        type: FileType.image,
-        linuxOptions: const LinuxOptions(lockParentWindow: true),
-        windowsOptions: const WindowsOptions(lockParentWindow: true),
-        initialDirectory: await MPDialogAux.pickerInitialDirectory(),
-      );
-
-      pickedFile = picked?.path;
-    } catch (e, st) {
-      unawaited(
-        MPDialogAux.showFilePickerErrorDialog(
-          'Error picking sketch file',
-          e,
-          st,
-        ),
-      );
-
-      return;
-    }
-
-    if (pickedFile == null) {
-      return;
-    }
-
-    mpLocator.mpGeneralController.lastAccessedDirectory = p.dirname(pickedFile);
-
-    if (!mounted) {
+    if (!mounted || (pickedFile == null)) {
       return;
     }
 

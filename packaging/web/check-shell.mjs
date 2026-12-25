@@ -3,7 +3,7 @@
 // Drives a web build of Mapiah in the frame of a test shell, `shell.html`, on an invented draft:
 // the link, the files, the saves, the focus of the keyboard, the lines, the errors, the files that
 // change on the server, the read-only state, the settings of the account, the images added to a
-// drawing and the menus. No server of Underock is needed.
+// drawing or a scrap and the menus. No server of Underock is needed.
 // Usage: node packaging/web/check-shell.mjs <folder of the build> [chromium|firefox…]
 // CAPTURES=<folder> also writes images of the window there. STEP=<text> runs only the steps that have
 // this text in their title.
@@ -691,6 +691,78 @@ const steps = {
     await shell('request', 'document/open', { file: 'plan.th2' });
     await page.waitForTimeout(START_SETTLE_MS * 2);
     assert.ok(await countPoints(page, [0, 0, 255]) > 2_000, 'the image shows after a reload');
+  },
+
+  'sends the sketch of a scrap': async (open, name) => {
+    const { draft, page, mapiah, shell, waitFor, arrives, press } = await open();
+    const button = (label) => mapiah().getByRole('button', { name: label, exact: true });
+    const openSketches = async () => {
+      await mapiah().locator('flt-semantics[aria-label="Scrap s1"]').first().click({ button: 'right' });
+      await mapiah().getByText('Options…').click({ timeout: FOCUS_TIMEOUT_MS });
+      await mapiah().getByText('Sketch', { exact: true }).click({ timeout: FOCUS_TIMEOUT_MS });
+    };
+    await waitFor('document/shown');
+    await shell('request', 'document/open', { file: 'plan.th2', focus: true });
+    await page.waitForTimeout(START_SETTLE_MS);
+    page.on('filechooser', () => {});
+    await mapiah().evaluate(() => window.addEventListener('cancel', (event) =>
+      event.stopImmediatePropagation(), true));
+    await openSketches();
+    await mapiah().getByRole('radio', { name: 'Set', exact: true }).click();
+    const add = async (file) => {
+      const [chooser] = await Promise.all([
+        page.waitForEvent('filechooser'), button('Add from file…').click(),
+      ]);
+      await chooser.setFiles(file);
+    };
+
+    // Therion does not draw its own sketches there.
+    await add({ name: 'plan.xvi', mimeType: 'text/plain', buffer: Buffer.from('set XVIgrids {1.0 m}') });
+    await mapiah().getByText('Therion ne dessine pas un croquis XVI').first().waitFor();
+    await button('Fermer').click();
+    await button('Fermer').waitFor({ state: 'detached' });
+    assert.deepEqual([Object.keys(draft.images), draft.files['img/plan.xvi']], [[], undefined]);
+
+    // The dialog is above the windows of the options, which get no click, even with a large text.
+    const image = { name: 'Relevé 1.png', mimeType: 'image/png', buffer: pngOf(300, 200, [230, 0, 200]) };
+    await shell('notify', 'appearance/changed', { textScale: 2, theme: 'light' });
+    await page.waitForTimeout(START_SETTLE_MS);
+    const cancel = await button('Cancel').boundingBox();
+    let release;
+    draft.gate = new Promise((resolve) => { release = resolve; });
+    await add(image);
+    await button("Annuler l'envoi").waitFor();
+    await page.waitForTimeout(START_SETTLE_MS);
+    await capture(page, `${name}-sketch-sending-200`);
+    await page.mouse.click(cancel.x + cancel.width / 2, cancel.y + cancel.height / 2);
+    release();
+    await button("Annuler l'envoi").waitFor({ state: 'detached' });
+    await shell('notify', 'appearance/changed', { textScale: 1, theme: 'light' });
+    assert.ok(draft.images['img/Releve-1.png'].equals(image.buffer), 'image of the draft');
+
+    // The first coordinate has the focus.
+    await arrives(/^mapiah input X/, 'focus after the sending');
+    await page.keyboard.type('10');
+    await press('Tab');
+    await page.keyboard.type('20');
+    // The option has grown out of the frame: the right button moves it by its title.
+    const title = await mapiah().getByText('Sketch', { exact: true }).last().boundingBox();
+    await page.mouse.move(title.x + 5, title.y + title.height / 2);
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(title.x + 5, title.y - 300, { steps: 5 });
+    await page.mouse.up({ button: 'right' });
+    await capture(page, `${name}-sketch`);
+    await button('OK').click();
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    assert.match(draft.files['plan.th2'], /^scrap s1 .*-sketch \.\/img\/Releve-1\.png 10 20$/m);
+
+    // The page reads the sketch again from the server.
+    await mapiah().evaluate(() => window.location.reload());
+    await waitFor('initialize', 2);
+    await shell('request', 'document/open', { file: 'plan.th2' });
+    await page.waitForTimeout(START_SETTLE_MS * 2);
+    await openSketches();
+    await button('Remove sketch').waitFor();
   },
 
   'shows an image much bigger than the drawing': async (open, name) => {

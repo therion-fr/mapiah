@@ -16,67 +16,10 @@ import 'package:mapiah/src/underock/mp_underock_image_name.dart';
 import 'package:mapiah/src/controllers/types/mp_global_key_widget_type.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'mp_fake_platform_file.dart';
 import 'mp_underock_fake_server.dart';
 import 'mp_underock_host_test_aux.dart';
+import 'mp_underock_image_picker_test_aux.dart';
 import 'th_test_aux.dart';
-
-/// A PNG of one point.
-final Uint8List _png = base64Decode(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGA'
-  'WjR9awAAAABJRU5ErkJggg==',
-);
-
-const String _sketch =
-    'set XVIgrids {1.0 m}\n'
-    'set XVIstations {\n}\n'
-    'set XVIshots {\n}\n'
-    'set XVIsketchlines {\n}\n'
-    'set XVIgrid {0.0 0.0 10.0 0.0 0.0 10.0 4 5}\n';
-
-/// A file on the computer of the person.
-final class _PickedFile extends MPFakePlatformFile {
-  final Uint8List bytes;
-
-  final int? size;
-
-  _PickedFile(super.path, this.bytes, {this.size});
-
-  @override
-  Future<int> length() async => size ?? bytes.length;
-
-  @override
-  Future<Uint8List> readAsBytes() async => bytes;
-}
-
-class _FakeFilePicker extends FilePickerPlatform {
-  PlatformFile? file;
-
-  List<String>? offered;
-
-  /// The person takes the time it takes to choose, `null` for none.
-  Future<void>? choice;
-
-  @override
-  Future<PlatformFile?> pickFile({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    int compressionQuality = 0,
-    AndroidOptions androidOptions = const AndroidOptions(),
-    DarwinOptions darwinOptions = const DarwinOptions(),
-    WindowsOptions windowsOptions = const WindowsOptions(),
-    LinuxOptions linuxOptions = const LinuxOptions(),
-    WebOptions webOptions = const WebOptions(),
-  }) async {
-    offered = allowedExtensions;
-    await choice;
-
-    return file;
-  }
-}
 
 /// A PNG of [width] by [width] points.
 Future<Uint8List> _pngOf(int width) async {
@@ -131,7 +74,7 @@ void main() {
 
     late MPUnderockHostTestAux aux;
     late MPUnderockFakeServer server;
-    late _FakeFilePicker picker;
+    late MPFakeFilePicker picker;
     late FilePickerPlatform originalPicker;
     late MPImagePicker originalImagePicker;
     late TH2FileEditController drawing;
@@ -139,7 +82,7 @@ void main() {
     setUp(() {
       originalPicker = FilePickerPlatform.instance;
       originalImagePicker = locator.mpImagePicker;
-      picker = _FakeFilePicker();
+      picker = MPFakeFilePicker();
       FilePickerPlatform.instance = picker;
       aux = MPUnderockHostTestAux();
       server = aux.server..addText('plans/salle.th2', mpUnderockTestDrawing);
@@ -231,9 +174,9 @@ void main() {
       WidgetTester tester,
     ) async {
       await start(tester, path: 'plans/salle.th2');
-      await add(tester, _PickedFile('/home/x/Relevé 1.png', _png));
+      await add(tester, MPFakeBrowserFile('/home/x/Relevé 1.png', mpTestPNG));
 
-      expect(server.files['plans/img/Releve-1.png']!.bytes, _png);
+      expect(server.files['plans/img/Releve-1.png']!.bytes, mpTestPNG);
       expect(imagesOf(drawing), <String>['./img/Releve-1.png']);
 
       final MPRuntimeRasterImageInsertConfigMixin image = drawing.th2File
@@ -269,7 +212,7 @@ void main() {
 
       final Uint8List bigImage = (await tester.runAsync(() => _pngOf(3000)))!;
 
-      await add(tester, _PickedFile('/home/x/big.png', bigImage));
+      await add(tester, MPFakeBrowserFile('/home/x/big.png', bigImage));
 
       final Rect bounds = drawing.th2File.getImages().single.getBoundingBox(
         drawing,
@@ -285,7 +228,7 @@ void main() {
       /// One inside the drawing leaves the whole file, and so the zoom, as is.
       final double scale = drawing.canvasScale;
 
-      await add(tester, _PickedFile('/home/x/small.png', _png));
+      await add(tester, MPFakeBrowserFile('/home/x/small.png', mpTestPNG));
       expect(drawing.th2File.getImages(), hasLength(2));
       expect(drawing.canvasScale, scale);
     });
@@ -294,7 +237,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await start(tester);
-      await add(tester, _PickedFile('/home/x/a.png', _png));
+      await add(tester, MPFakeBrowserFile('/home/x/a.png', mpTestPNG));
 
       final int mpID = drawing.th2File.getImages().single.mpID;
 
@@ -313,15 +256,15 @@ void main() {
     testWidgets('sends a sketch as a text', (WidgetTester tester) async {
       await start(tester);
 
-      final Uint8List bytes = utf8.encode(_sketch);
+      final Uint8List bytes = utf8.encode(mpTestXVI);
 
-      await add(tester, _PickedFile('/home/x/salle.xvi', bytes));
-      expect(server.textOf('img/salle.xvi'), _sketch);
+      await add(tester, MPFakeBrowserFile('/home/x/salle.xvi', bytes));
+      expect(server.textOf('img/salle.xvi'), mpTestXVI);
       expect(imagesOf(drawing), <String>['./img/salle.xvi']);
 
       /// The same one again: the server already has it.
       server.requests.clear();
-      await add(tester, _PickedFile('/home/x/salle.xvi', bytes));
+      await add(tester, MPFakeBrowserFile('/home/x/salle.xvi', bytes));
       expect(server.requests, <String>[
         'PUT img/salle.xvi',
         'GET img/salle.xvi',
@@ -341,31 +284,34 @@ void main() {
     final Map<String, (PlatformFile, String)> refusedFiles =
         <String, (PlatformFile, String)>{
           'an SVG image': (
-            _PickedFile('/home/x/plan.svg', utf8.encode('<svg/>')),
+            MPFakeBrowserFile('/home/x/plan.svg', utf8.encode('<svg/>')),
             "n'accepte pas les fichiers comme plan.svg",
           ),
           'an image too big': (
-            _PickedFile(
+            MPFakeBrowserFile(
               '/home/x/plan.png',
-              _png,
+              mpTestPNG,
               size: mpUnderockMaxImageBytes + 1,
             ),
             'trop grosse',
           ),
           'a sketch too big': (
-            _PickedFile(
+            MPFakeBrowserFile(
               '/home/x/plan.xvi',
-              _png,
+              mpTestPNG,
               size: mpUnderockMaxTextBytes + 1,
             ),
             'trop gros',
           ),
           'a file that is no image': (
-            _PickedFile('/home/x/plan.png', utf8.encode('no')),
+            MPFakeBrowserFile('/home/x/plan.png', utf8.encode('no')),
             "n'est pas une image",
           ),
           'a file that is no sketch': (
-            _PickedFile('/home/x/plan.xvi', utf8.encode('set XVIgrids {')),
+            MPFakeBrowserFile(
+              '/home/x/plan.xvi',
+              utf8.encode('set XVIgrids {'),
+            ),
             "n'arrive pas à lire ce croquis",
           ),
         };
@@ -403,14 +349,14 @@ void main() {
         server.writeFaults.add(fault);
         await add(
           tester,
-          _PickedFile('/home/x/plan.png', _png),
+          MPFakeBrowserFile('/home/x/plan.png', mpTestPNG),
           isDone: shows(cause),
         );
         expect(imagesOf(drawing), isEmpty);
         await tester.tap(find.text('Réessayer'));
         await pumpUntil(tester, () => !drawing.isOperationBusy);
         expect(imagesOf(drawing), <String>['./img/plan.png']);
-        expect(server.files['img/plan.png']!.bytes, _png);
+        expect(server.files['img/plan.png']!.bytes, mpTestPNG);
       });
     });
 
@@ -435,7 +381,7 @@ void main() {
         server.writeFaults.add(answer);
         await add(
           tester,
-          _PickedFile('/home/x/plan.png', _png),
+          MPFakeBrowserFile('/home/x/plan.png', mpTestPNG),
           isDone: shows(cause),
         );
         expect(find.text('Réessayer'), findsNothing);
@@ -450,23 +396,23 @@ void main() {
       WidgetTester tester,
     ) async {
       await start(tester);
-      server.files['img/plan.png'] = MPUnderockFakeFile(_png);
+      server.files['img/plan.png'] = MPUnderockFakeFile(mpTestPNG);
       server.files['img/coupe.png'] = MPUnderockFakeFile(
         Uint8List.fromList(<int>[1]),
       );
-      await add(tester, _PickedFile('/home/x/plan.png', _png));
+      await add(tester, MPFakeBrowserFile('/home/x/plan.png', mpTestPNG));
       expect(imagesOf(drawing), <String>['./img/plan.png']);
 
       await add(
         tester,
-        _PickedFile('/home/x/coupe.png', _png),
+        MPFakeBrowserFile('/home/x/coupe.png', mpTestPNG),
         isDone: shows('porte déjà le nom coupe.png'),
       );
       await tester.tap(find.text('Ajouter sous un autre nom'));
       await pumpUntil(tester, () => !drawing.isOperationBusy);
       expect(imagesOf(drawing).last, './img/coupe-2.png');
       expect(server.files['img/coupe.png']!.bytes, <int>[1]);
-      expect(server.files['img/coupe-2.png']!.bytes, _png);
+      expect(server.files['img/coupe-2.png']!.bytes, mpTestPNG);
     });
 
     testWidgets('says that it is on its way, and asks before the page closes', (
@@ -476,7 +422,7 @@ void main() {
       server.gate = Completer<void>();
       await add(
         tester,
-        _PickedFile('/home/x/plan.png', _png),
+        MPFakeBrowserFile('/home/x/plan.png', mpTestPNG),
         isDone: shows('0,1 Mo'),
       );
       expect(dialogText('plusieurs minutes'), findsOne);
@@ -501,7 +447,7 @@ void main() {
       server.gate = Completer<void>();
       await add(
         tester,
-        _PickedFile('/home/x/plan.png', _png),
+        MPFakeBrowserFile('/home/x/plan.png', mpTestPNG),
         isDone: shows('Mo'),
       );
       aux.port.request('f', 'document/flush');
@@ -523,7 +469,7 @@ void main() {
       server.gate = Completer<void>();
       await add(
         tester,
-        _PickedFile('/home/x/plan.png', _png),
+        MPFakeBrowserFile('/home/x/plan.png', mpTestPNG),
         isDone: shows('Mo'),
       );
       await tester.tap(find.text("Annuler l'envoi"));
@@ -543,7 +489,7 @@ void main() {
       server.gate = Completer<void>();
       await add(
         tester,
-        _PickedFile('/home/x/plan.png', _png),
+        MPFakeBrowserFile('/home/x/plan.png', mpTestPNG),
         isDone: shows('Mo'),
       );
       server.addText('plan.th2', mpUnderockTestEditedDrawing);
@@ -569,7 +515,7 @@ void main() {
       server.gate = Completer<void>();
       await add(
         tester,
-        _PickedFile('/home/x/plan.png', _png),
+        MPFakeBrowserFile('/home/x/plan.png', mpTestPNG),
         isDone: shows('Mo'),
       );
       aux.port.notify('access/changed', <String, Object?>{'readOnly': true});
@@ -594,7 +540,7 @@ void main() {
       final Completer<void> choice = Completer<void>();
 
       await start(tester);
-      await add(tester, _PickedFile('/home/x/plan.png', _png));
+      await add(tester, MPFakeBrowserFile('/home/x/plan.png', mpTestPNG));
       picker.choice = choice.future;
       await add(tester, null, isDone: () => drawing.isOperationBusy);
       expect(aux.draft.imagePicker.isBusy, isFalse);
@@ -607,7 +553,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await start(tester);
-      await add(tester, _PickedFile('/home/x/plan.png', _png));
+      await add(tester, MPFakeBrowserFile('/home/x/plan.png', mpTestPNG));
       await saveAll(tester);
       aux.port.request('r', 'document/reload');
       await pumpUntil(tester, () => aux.port.answerTo('r') != null);

@@ -25,8 +25,9 @@ import 'package:mobx/mobx.dart';
 
 /// Picks an image of the computer of the person and sends it to the draft,
 /// in the folder [mpUnderockImageFolder] beside the drawing. The drawing gets
-/// its line only once the server has the image. Undoing takes the line away;
-/// the image stays in the draft, where another drawing may use it.
+/// its line, or the scrap its sketch, only once the server has the image.
+/// Undoing takes that away; the image stays in the draft, where another
+/// drawing may use it.
 class MPUnderockImagePicker implements MPImagePicker {
   static final PickImageFileReturn _nothing = PickImageFileReturn(
     type: PickImageFileReturnType.empty,
@@ -87,6 +88,18 @@ class MPUnderockImagePicker implements MPImagePicker {
   Future<PickImageFileReturn> pickImage(
     BuildContext context, {
     required TH2FileEditController drawing,
+  }) => _pickAndSend(drawing, takesXVI: true);
+
+  @override
+  Future<String?> pickSketch(
+    BuildContext context, {
+    required TH2FileEditController drawing,
+  }) async => (await _pickAndSend(drawing, takesXVI: false)).filename;
+
+  /// With [takesXVI], the image can be a sketch of Therion.
+  Future<PickImageFileReturn> _pickAndSend(
+    TH2FileEditController drawing, {
+    required bool takesXVI,
   }) async {
     if (drawing.th2File.isNewFile) {
       return _explain(MPUnderockImageProblemKind.unnamedDrawing);
@@ -100,7 +113,7 @@ class MPUnderockImagePicker implements MPImagePicker {
         type: FileType.custom,
         allowedExtensions: MPDialogAux.getMulticaseList(<String>[
           ...mpUnderockImageExtensions,
-          mpUnderockSketchExtension,
+          if (takesXVI) mpUnderockSketchExtension,
         ]).toList(),
       );
     } on Object catch (error, stackTrace) {
@@ -115,7 +128,9 @@ class MPUnderockImagePicker implements MPImagePicker {
       return _nothing;
     }
 
-    return (picked == null) ? _nothing : await _add(picked, drawing);
+    return (picked == null)
+        ? _nothing
+        : await _add(picked, drawing, takesXVI: takesXVI);
   }
 
   static Future<PickImageFileReturn> _explain(
@@ -132,10 +147,16 @@ class MPUnderockImagePicker implements MPImagePicker {
 
   Future<PickImageFileReturn> _add(
     PlatformFile picked,
-    TH2FileEditController drawing,
-  ) async {
+    TH2FileEditController drawing, {
+    required bool takesXVI,
+  }) async {
     final String extension = MPUnderockImageName.extensionOf(picked.name);
     final bool isSketch = extension == mpUnderockSketchExtension;
+
+    /// Some browsers let the person choose any file.
+    if (isSketch && !takesXVI) {
+      return _explain(MPUnderockImageProblemKind.xviUnderScrap);
+    }
 
     if (!isSketch && !mpUnderockImageExtensions.contains(extension)) {
       return _explain(

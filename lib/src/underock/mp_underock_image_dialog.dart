@@ -30,6 +30,9 @@ class MPUnderockImageDialog extends StatefulWidget {
   static const double _maxWidth = 560;
   static const Size _buttonSize = Size(96, 48);
 
+  /// How dark the window behind is, as for the other dialogs.
+  static const double _scrimShare = 0.32;
+
   /// The image to send, `null` when [problem] says why it can't be.
   final MPUnderockImageUpload? upload;
 
@@ -61,10 +64,19 @@ class MPUnderockImageDialog extends StatefulWidget {
       return null;
     }
 
-    return showDialog<MPUnderockImageOutcome>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext _) => dialog,
+    final NavigatorState navigator = Navigator.of(context, rootNavigator: true);
+
+    return navigator.push(
+      _TopDialogRoute<MPUnderockImageOutcome>(
+        context: context,
+        themes: InheritedTheme.capture(from: context, to: navigator.context),
+        barrierColor:
+            DialogTheme.of(context).barrierColor ??
+            Theme.of(context).colorScheme.scrim.withValues(alpha: _scrimShare),
+        barrierDismissible: false,
+        traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+        builder: (BuildContext _) => dialog,
+      ),
     );
   }
 
@@ -222,4 +234,58 @@ class _MPUnderockImageDialogState extends State<MPUnderockImageDialog> {
             child: text,
           );
   }
+}
+
+/// A dialog above the option windows of a drawing. These are in the overlay
+/// without a route, and [Navigator] puts such entries above its routes each
+/// time it arranges them: when a route comes, and again once its transition
+/// ends. The person could then close the option during the sending.
+class _TopDialogRoute<T> extends DialogRoute<T> {
+  _TopDialogRoute({
+    required super.context,
+    required super.builder,
+    super.themes,
+    super.barrierColor,
+    super.barrierDismissible,
+    super.traversalEdgeBehavior,
+  });
+
+  @override
+  TickerFuture didPush() {
+    final TickerFuture transition = super.didPush();
+
+    _raise();
+    transition.whenCompleteOrCancel(_raise);
+
+    return transition;
+  }
+
+  /// The route above left.
+  @override
+  void didPopNext(Route<dynamic> nextRoute) {
+    super.didPopNext(nextRoute);
+    _raise();
+  }
+
+  /// A route above left without a pop.
+  @override
+  void didChangeNext(Route<dynamic>? nextRoute) {
+    super.didChangeNext(nextRoute);
+    _raise();
+  }
+
+  /// Puts the dialog on top once [Navigator] has arranged its routes, before
+  /// the next frame.
+  void _raise() => scheduleMicrotask(() {
+    if (!isCurrent) {
+      return;
+    }
+
+    final OverlayState overlay = navigator!.overlay!;
+
+    for (final OverlayEntry entry in overlayEntries) {
+      entry.remove();
+      overlay.insert(entry);
+    }
+  });
 }
