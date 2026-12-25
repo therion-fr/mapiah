@@ -119,6 +119,8 @@ class MPUnderockFakeBrowser implements MPUnderockBrowser {
 
   bool Function() _isConfirmationNeeded = () => false;
 
+  bool Function() _isFocusRefused = () => false;
+
   void Function()? _onFocusArrival;
 
   void Function()? _onFocusLoss;
@@ -168,6 +170,25 @@ class MPUnderockFakeBrowser implements MPUnderockBrowser {
       giveFocus();
     }
   }
+
+  @override
+  void refuseFocus(bool Function() isRefused) => _isFocusRefused = isRefused;
+
+  /// The web engine asks for the focus of an element of the page. Returns
+  /// whether the browser gives it.
+  bool askFocusAsEngine() {
+    if (_isFocusRefused()) {
+      return false;
+    }
+
+    takeFocus();
+
+    return true;
+  }
+
+  /// The person presses a button of the pointer in the page: Mapiah knows it
+  /// before the page has the focus.
+  void pressPointer() => _onFocusArrival?.call();
 
   @override
   void listenFocusArrival(void Function() onArrival) =>

@@ -176,6 +176,8 @@ prototype qui la tranche.
   aucune touche n'atteint l'éditeur. L'enregistrement automatique n'écrit rien. `document/flush` écrit
   encore les textes en attente. À la fin, le contrôle qui avait le focus le reprend. Mapiah vérifie
   que le navigateur lui donne aussi les touches, même sur une machine lente. Sinon, il les redemande.
+  Si le focus était dans la coque, il y reste : ni le départ du voile, ni une relecture, ni la boîte
+  des fichiers fermés ne le prennent (T-PMW-34).
 - **T-MAP-18** Mapiah web ne demande aucune police absente de sa construction. « About Mapiah » ne
   cherche pas de nouvelle version : le serveur choisit celle qu'il sert.
 - **T-MAP-07** La construction web du fork n'envoie aucune télémétrie vers l'amont.

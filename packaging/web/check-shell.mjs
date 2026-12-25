@@ -248,6 +248,57 @@ async function writesNothingUnderVeil(opened, name) {
   assert.match(draft.files['a.th'], /# yes/, 'text typed after the veil');
 }
 
+// The shell has the files read again while the person is in the shell: the focus stays there, and
+// what the person types changes no file.
+async function leavesFocusInShell({ draft, page, shell, received, waitFor, where, arrives, press }) {
+  await waitFor('document/shown');
+  await page.waitForTimeout(START_SETTLE_MS);
+  await shell('request', 'document/open', { file: 'a.th', focus: true });
+  await arrives(/^mapiah textarea/, 'text opened by the shell');
+
+  // The person is on a button of the shell, then `change` happens. Mapiah gets the focus back with
+  // F6 only, at a place that matches `place`.
+  const stays = async (label, change, place) => {
+    await page.click('#before');
+    assert.equal(await where(), 'before', `${label}: click in the shell`);
+    await change();
+    await arrives(/^before$/, label);
+    const text = draft.files['a.th'];
+    await page.keyboard.type('# no');
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] }, label);
+    assert.equal(draft.files['a.th'], text, `${label}: text typed in the shell`);
+    await page.keyboard.press('F6');
+    await arrives(place, `${label}: F6`);
+  };
+  // As the shell does to give up the changes: it does not wait for the answer to `document/reload`.
+  const discard = async (change) => {
+    await shell('notify', 'access/changed', { readOnly: true, reason: 'Retour à une version.' });
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    await page.waitForTimeout(SETTLE_MS);
+    change();
+    await page.evaluate(() => {
+      window.shell.request('document/reload', { discard: true });
+      window.shell.notify('access/changed', { readOnly: false });
+    });
+  };
+
+  await stays('changes given up', () => discard(() => {
+    draft.files['a.th'] = `# version\n${DRAFT['a.th']}`;
+  }), /^mapiah textarea/);
+  await page.keyboard.type('# yes');
+  assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+  assert.match(draft.files['a.th'], /# yes/, 'text typed after F6');
+
+  await stays('files read again', async () => {
+    draft.files['a.th'] = `# other tab\n${DRAFT['a.th']}`;
+    assert.deepEqual(await shell('request', 'document/reload', { files: ['a.th'] }), {});
+  }, /^mapiah textarea/);
+
+  await stays('open file deleted', () => discard(() => { delete draft.files['a.th']; }), /^mapiah/);
+  assert.deepEqual((await received('document/shown')).at(-1), { file: null });
+  assert.match(await press('Shift+F6'), /^before$/, 'Shift+F6 from the box of the closed files');
+}
+
 async function opensMenusWithControl(open, name, options) {
   const { page, mapiah, shell, waitFor } = await open('/', options);
   await waitFor('document/shown');
@@ -504,6 +555,12 @@ const steps = {
   // The browser then moves the focus long after Mapiah gave it.
   'gives the text its focus again on a slow computer': async (open, name) =>
     writesNothingUnderVeil(await open('/', { frameDelay: SLOW_FRAME_MS }), `${name}-slow`),
+
+  'leaves the focus in the shell while the files are read again': async (open) =>
+    leavesFocusInShell(await open()),
+
+  'leaves the focus in the shell on a slow computer': async (open) =>
+    leavesFocusInShell(await open('/', { frameDelay: SLOW_FRAME_MS })),
 
   'keeps the settings in the account': async (open, name) => {
     const { draft, page, mapiah, waitFor } = await open();

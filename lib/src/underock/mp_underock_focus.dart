@@ -26,8 +26,9 @@ enum MPUnderockFocusCause {
 ///
 /// Mapiah never takes the focus by itself (T-PMW-34): while the page does not
 /// have it, [_gate] is shut and no control of Mapiah can ask for it, however
-/// late a file finishes to load. The gate opens when the person or the shell
-/// gives the focus to the frame.
+/// late a file finishes to load. The web engine asks the browser without a
+/// control, as when the veil leaves: the gate stops it too. The gate opens
+/// when the person or the shell gives the focus to the frame.
 class MPUnderockFocus {
   final MPUnderockBrowser _browser;
 
@@ -90,9 +91,13 @@ class MPUnderockFocus {
       );
 
     if (_browser.isInFrame) {
-      _browser.listenFocusLoss(_lose);
+      _browser
+        ..listenFocusLoss(_lose)
+        ..refuseFocus(() => _isShut && !_browser.hasFocus);
     }
   }
+
+  bool get _isShut => !_gate.descendantsAreFocusable;
 
   /// Starts to follow the focus, once Flutter is there.
   void attach() {
@@ -276,7 +281,7 @@ class MPUnderockFocus {
   /// the gate was shut did not get it: after the time the shell needs to name
   /// a control, the last one takes it.
   void _arrive() {
-    if (_gate.descendantsAreFocusable) {
+    if (!_isShut) {
       return;
     }
 

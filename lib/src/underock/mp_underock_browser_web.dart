@@ -139,8 +139,17 @@ extension type _MessagePort(JSObject _) implements JSObject {
   external void close();
 }
 
+extension type _ElementPrototype(JSObject _) implements JSObject {
+  external JSFunction get focus;
+
+  external set focus(JSFunction method);
+}
+
 @JS('window')
 external _Window get _window;
+
+@JS('HTMLElement.prototype')
+external _ElementPrototype get _elementPrototype;
 
 String? _textOf(JSAny? data) =>
     data.isA<JSString>() ? (data as JSString).toDart : null;
@@ -445,6 +454,19 @@ class _MPWebBrowser implements MPUnderockBrowser {
 
   @override
   void takeFocus() => _window.focus();
+
+  @override
+  void refuseFocus(bool Function() isRefused) {
+    final JSFunction giveFocus = _elementPrototype.focus;
+
+    void focusElement(JSObject element, [JSAny? options]) {
+      if (!isRefused()) {
+        giveFocus.callAsFunction(element, options);
+      }
+    }
+
+    _elementPrototype.focus = focusElement.toJSCaptureThis;
+  }
 
   @override
   void listenFocusArrival(void Function() onArrival) {

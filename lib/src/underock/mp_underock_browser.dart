@@ -86,6 +86,12 @@ abstract interface class MPUnderockBrowser {
   /// Gives the page the focus of the keyboard.
   void takeFocus();
 
+  /// Ignores what asks for the focus of an element of the page from its code
+  /// while [isRefused] says so at that time. The web engine of Flutter does it
+  /// by itself, and in a frame this takes the focus from the page around it.
+  /// The person and that page still give the focus. To call once.
+  void refuseFocus(bool Function() isRefused);
+
   /// Calls [onArrival] when the focus comes to the page, or when the person
   /// is about to give it with a pointer.
   void listenFocusArrival(void Function() onArrival);
