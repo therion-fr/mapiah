@@ -1015,6 +1015,7 @@
   "th2MoveRejectedScrapPlacement": "Vous pouvez placer un scrap seulement parmi d'autres scraps",
   "th2SaveAsTargetOpenEmptiedMessage": "{filename} est ouvert dans un autre onglet : il n'a pas été remplacé. Mais la fenêtre de choix de fichier l'a vidé, et Mapiah n'a pas pu le rétablir.",
   "th2SaveAsTargetOpenMessage": "{filename} est ouvert dans un autre onglet : il n'a pas été remplacé.",
+  "th2SaveFailedOther": "« {fileName} » n'est pas enregistré. Gardez son onglet ouvert, annulez votre dernière modification, puis enregistrez de nouveau.",
   "th2TextCantApplyBanner": "Le texte contient des problèmes et ne peut pas être appliqué. Corrigez les lignes signalées, ou abandonnez les modifications du texte.",
   "th2TextDiagnosticAddedEnding": "Un saut de ligne sera ajouté à la fin de cette ligne",
   "th2TextDiagnosticAddedLine": "Du texte sera ajouté près de cette ligne :\n{text}",

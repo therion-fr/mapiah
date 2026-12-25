@@ -11,6 +11,7 @@ import 'package:mapiah/src/commands/mp_command.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/mp_autosave_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
+import 'package:mapiah/src/controllers/th2_text_edit_controller.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:mapiah/src/elements/command_options/th_command_option.dart';
 import 'package:mapiah/src/elements/parts/th_position_part.dart';
@@ -268,6 +269,38 @@ void main() {
 
       expect(entry.kind, MPAutosaveEntryKind.th2Text);
       expect(backupText(entry.number), edited);
+    });
+
+    test('a text its encoding can\'t write doesn\'t keep the other files '
+        'from being backed up', () async {
+      final Directory directory = TH2TextModeTestAux.tempDirectory();
+      final TH2FileEditController first = await TH2TextModeTestAux.open(
+        _validTH2,
+        directory: directory,
+        name: 'first.th2',
+      );
+      final TH2FileEditController unencodable = await TH2TextModeTestAux.open(
+        _validTH2.replaceFirst('utf-8', 'ISO8859-1'),
+        directory: directory,
+      );
+      final TH2FileEditController last = await TH2TextModeTestAux.open(
+        _validTH2,
+        directory: directory,
+        name: 'last.th2',
+      );
+      final TH2TextEditController session = await TH2TextModeTestAux.enter(
+        unencodable,
+      );
+
+      TH2TextModeTestAux.edit(unencodable, '${session.content}# €\n');
+      addPoint(first);
+      addPoint(last);
+      await autosave.backupNow();
+
+      expect(
+        entries().values.map((MPAutosaveEntry entry) => entry.displayName),
+        unorderedEquals(<String>['first.th2', 'last.th2']),
+      );
     });
   });
 

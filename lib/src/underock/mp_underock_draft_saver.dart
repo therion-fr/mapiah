@@ -104,10 +104,10 @@ class MPUnderockDraftSaver {
 
   final MPUnderockDrawingWriter _drawingWriter;
 
-  /// The texts that [saveAll] could not save as they are, by the name of
-  /// their file.
-  final ObservableMap<String, String?> _invalidTexts =
-      ObservableMap<String, String?>();
+  /// The states of the files that [saveAll] could not save as they are, by
+  /// name: the text the person writes, or the state of a drawing.
+  final ObservableMap<String, Object?> _invalidTexts =
+      ObservableMap<String, Object?>();
 
   final Observable<bool> _isReadOnly = Observable<bool>(false);
 
@@ -138,19 +138,21 @@ class MPUnderockDraftSaver {
   /// The paths of the files whose text is still the one [saveAll] could not
   /// save as it is. Observable in a MobX reaction.
   Set<String> get invalidPaths => <String>{
-    for (final MapEntry<String, String?> entry in _invalidTexts.entries)
-      if (_textOf(entry.key) == entry.value)
+    for (final MapEntry<String, Object?> entry in _invalidTexts.entries)
+      if (_contentOf(entry.key) == entry.value)
         _fileSystem.serverPathOf(entry.key),
   };
 
-  /// The text of [filename] the person writes, `null` for a drawing out of
-  /// text mode.
-  String? _textOf(String filename) =>
-      _generalController
-          .getTH2FileEditControllerIfExists(filename)
-          ?.textEditController
-          ?.content ??
-      _generalController.getTextEditorControllerIfExists(filename)?.content;
+  /// The text of [filename] the person writes, or the state of a drawing: it
+  /// differs after each change.
+  Object? _contentOf(String filename) {
+    final TH2FileEditController? drawing = _generalController
+        .getTH2FileEditControllerIfExists(filename);
+
+    return (drawing == null)
+        ? _generalController.getTextEditorControllerIfExists(filename)?.content
+        : _drawingWriter.stateOf(drawing);
+  }
 
   TH2FileEditController? _drawingOf(MPUnsavedFile file) => file.isTH2
       ? _generalController.getTH2FileEditControllerIfExists(file.filename)
@@ -410,7 +412,7 @@ class MPUnderockDraftSaver {
 
       runInAction(() {
         if (failure == MPUnderockUnsavedReason.invalidText) {
-          _invalidTexts[file.filename] = _textOf(file.filename);
+          _invalidTexts[file.filename] = _contentOf(file.filename);
         } else {
           _invalidTexts.remove(file.filename);
         }

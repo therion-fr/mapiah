@@ -92,12 +92,24 @@ class MPUnderockDrawingWriter {
       stateOf(controller) != (_writtenOf(controller)?.state ?? _originalState);
 
   /// Writes the drawing of [controller] if [isUnsaved]. It throws when the
-  /// file can't be written.
+  /// file can't be written. The drawing then says why, in
+  /// [TH2FileEditController.saveFailure].
   ///
   /// It gives [TH2FileSaveStatus.textHasProblems], and writes nothing, for a
-  /// text Mapiah can't read, and [TH2FileSaveStatus.cancelled] when the text
-  /// changed meanwhile.
+  /// text Mapiah can't read or a character that the encoding of the file
+  /// lacks, and [TH2FileSaveStatus.cancelled] when the text changed meanwhile.
   Future<TH2FileSaveStatus> write(TH2FileEditController controller) async {
+    try {
+      return await _writeUnsaved(controller);
+    } catch (error) {
+      controller.noteSaveFailure(error);
+      rethrow;
+    }
+  }
+
+  Future<TH2FileSaveStatus> _writeUnsaved(
+    TH2FileEditController controller,
+  ) async {
     if (!isUnsaved(controller)) {
       return TH2FileSaveStatus.alreadySaved;
     }
@@ -125,7 +137,11 @@ class MPUnderockDrawingWriter {
     final Uint8List? bytes = controller.autosaveContent()?.bytes;
 
     if (bytes == null) {
-      return TH2FileSaveStatus.saveFailed;
+      controller.noteSaveFailure(null);
+
+      return controller.hasUnencodableCharacter
+          ? TH2FileSaveStatus.textHasProblems
+          : TH2FileSaveStatus.saveFailed;
     }
 
     _write(controller, bytes, lineMap: controller.savedLineMap());
@@ -174,6 +190,11 @@ class MPUnderockDrawingWriter {
     }
 
     if (!result.isValid) {
+      /// The markers of the text say its other problems.
+      if (controller.hasUnencodableCharacter) {
+        controller.noteSaveFailure(null);
+      }
+
       return TH2FileSaveStatus.textHasProblems;
     }
 
@@ -243,7 +264,9 @@ class MPUnderockDrawingWriter {
       _fileSystem.writeAsBytesSync(filename, bytes, flush: true);
     }
 
-    controller.setDiskLineMap(lineMap);
+    controller
+      ..setDiskLineMap(lineMap)
+      ..noteFileWritten();
 
     _written[controller] = _MPWrittenDrawing(
       original: original,

@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:convert';
+import 'dart:io' show FileSystemException;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mapiah/src/auxiliary/mp_memory_file_system.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th2_text_edit_controller.dart';
 import 'package:mapiah/src/controllers/th_text_file_save_result.dart';
+import 'package:mapiah/src/controllers/th_text_save_failure.dart';
 import 'package:mapiah/src/controllers/types/th2_edit_mode.dart';
 import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/underock/mp_underock_drawing_writer.dart';
@@ -29,6 +32,13 @@ const String _untidy =
     '  endline\n'
     'endscrap\n';
 
+/// Its encoding lacks characters.
+const String _latin1 =
+    'encoding iso8859-1\n'
+    'scrap s1\n'
+    '  point 1 1 label -text "a"\n'
+    'endscrap\n';
+
 const String _broken = 'encoding utf-8\nscrap s1\n  point\nendscrap\n';
 
 void main() {
@@ -44,7 +54,8 @@ void main() {
     aux = MPUnderockHostTestAux(isInFrame: false);
     server = aux.server
       ..addText('plan.th2', _untidy)
-      ..addText('casse.th2', _broken);
+      ..addText('casse.th2', _broken)
+      ..addText('latin.th2', _latin1);
     await aux.start();
     addTearDown(aux.dispose);
     writer = MPUnderockDrawingWriter(aux.fileSystem);
@@ -213,6 +224,73 @@ void main() {
     );
 
     expect(bytes, latin1.encode(typed));
+  });
+
+  for (final bool textMode in <bool>[false, true]) {
+    test('a character the encoding lacks is said, and nothing is written '
+        '(${textMode ? 'text' : 'canvas'})', () async {
+      final TH2FileEditController drawing = await aux.openDrawing('latin.th2');
+
+      Future<void> change(String text) async {
+        if (textMode) {
+          TH2TextModeTestAux.edit(
+            drawing,
+            _latin1.replaceFirst('"a"', '"$text"'),
+          );
+        } else {
+          TH2TextModeTestAux.setPointText(drawing, text);
+        }
+      }
+
+      if (textMode) {
+        await TH2TextModeTestAux.enter(drawing);
+      }
+      await change('3 €');
+      expect(await writer.write(drawing), TH2FileSaveStatus.textHasProblems);
+      expect(drawing.saveFailure!.cause, THTextSaveFailureCause.encoding);
+      expect(drawing.saveFailure!.unencodable!.character, '€');
+      expect(inMemory('latin.th2'), _latin1);
+      expect(writer.isUnsaved(drawing), isTrue);
+      expect(drawing.showTextApplyRejection, isFalse);
+
+      await change('3 e');
+      expect(await writer.write(drawing), TH2FileSaveStatus.saved);
+      expect(drawing.saveFailure, isNull);
+      expect(inMemory('latin.th2'), contains('3 e'));
+    });
+  }
+
+  test('another problem of the text only has its markers', () async {
+    final TH2FileEditController drawing = await enterText('latin.th2');
+
+    TH2TextModeTestAux.edit(drawing, _latin1.replaceFirst('1 1', ''));
+    expect(await writer.write(drawing), TH2FileSaveStatus.textHasProblems);
+    expect(drawing.saveFailure, isNull);
+  });
+
+  test('a file that can not be written is said', () async {
+    final TH2FileEditController drawing = await aux.openDrawing('plan.th2');
+
+    /// Something else has the path of the drawing.
+    final MPUnderockDrawingWriter failing = MPUnderockDrawingWriter(
+      MPMemoryFileSystem()
+        ..createDirectorySync(drawing.filename, recursive: true),
+    );
+
+    MPUnderockHostTestAux.movePoint(drawing, const Offset(7, 7));
+    await expectLater(
+      failing.write(drawing),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(drawing.saveFailure!.cause, THTextSaveFailureCause.write);
+
+    /// Once it is written, it is no longer damaged.
+    expect(await writer.write(drawing), TH2FileSaveStatus.saved);
+    expect(drawing.saveFailure, isNull);
+    expect(drawing.mustRewriteFile, isFalse);
+    drawing.undo();
+    await writer.write(drawing);
+    expect(inMemory('plan.th2'), _untidy);
   });
 
   test('a text that changes during its reading is not written', () async {

@@ -72,7 +72,10 @@ typedef THSaveAsFilePickerOperation = Future<Uri?> Function({
 
 abstract class THTextEditorControllerBase
     with Store
-    implements THTextEditorControllerHandle, THTextEditorBuffer {
+    implements
+        THTextEditorControllerHandle,
+        THTextEditorBuffer,
+        THTextSaveFailureOwner {
   final THProjectController _projectController;
 
   final THSaveAsFilePickerOperation _saveAsFilePicker;
@@ -168,6 +171,7 @@ abstract class THTextEditorControllerBase
 
   /// Why the last save failed, or `null`. It stays until the file is saved or
   /// its changes are dropped, so the user has the time to act on it.
+  @override
   @observable
   THTextSaveFailure? saveFailure;
 
@@ -912,10 +916,14 @@ abstract class THTextEditorControllerBase
     }
   }
 
+  @override
+  bool get canDismissSaveFailure => !isDirty;
+
   /// Selects the character that [saveFailure] is about, or the next one the
   /// encoding lacks when the text changed since. Only gives the focus to the
   /// text when there is none left. The text loses the focus first, for the
   /// reason [_focusTextAgain] gives: the selection brings it back.
+  @override
   @action
   void revealUnencodableCharacter() {
     final THTextSaveFailure? failure = saveFailure;
@@ -940,6 +948,7 @@ abstract class THTextEditorControllerBase
 
   /// Hides [saveFailure], for a text without unsaved changes: only another
   /// _Save as…_ would hide it otherwise.
+  @override
   @action
   void dismissSaveFailure() {
     saveFailure = null;

@@ -41,6 +41,13 @@ const String _invalid =
     '  point 2 2 station -id p1\n'
     'endscrap\n';
 
+/// A drawing whose encoding lacks characters, with one label.
+const String _latin1Text =
+    'encoding ISO8859-1\n'
+    'scrap s1\n'
+    '  point 1 1 label -text "a"\n'
+    'endscrap\n';
+
 String _edited(String text) => text.replaceFirst('point 1 1', 'point 7 7');
 
 void main() {
@@ -607,6 +614,177 @@ void main() {
         if (textMode) {
           expect(File(target).readAsStringSync(), contains('point 1 1'));
         }
+      });
+    }
+  });
+
+  group('a file that may be damaged', () {
+    /// Fails as a full disk does: the file is cut.
+    void failWrites(TH2FileEditController controller) {
+      TH2FileEditControllerBase.beforeWriteFileForTesting = () {
+        File(controller.th2File.filename).writeAsStringSync('encod');
+
+        throw const FileSystemException('forced');
+      };
+    }
+
+    test('Save As to the same file, emptied by the file dialog, then not '
+        'written, leaves the drawing modified', () async {
+      final TH2TextModeFakeFilePicker picker =
+          TH2TextModeTestAux.installPicker();
+      final TH2FileEditController controller = await TH2TextModeTestAux.open(
+        _text,
+      );
+      final String path = controller.th2File.filename;
+
+      picker.result = Uri.file(path);
+      picker.emptiesTarget = true;
+      TH2FileEditControllerBase.beforeWriteFileForTesting = () =>
+          throw const FileSystemException('forced');
+      expect(controller.hasUnsavedChanges, isFalse);
+
+      await expectLater(
+        controller.saveAsTH2File(),
+        throwsA(isA<FileSystemException>()),
+      );
+
+      expect(TH2TextModeTestAux.readFile(controller), isEmpty);
+      expect(controller.mustRewriteFile, isTrue);
+      expect(controller.hasUnsavedChanges, isTrue);
+      expect(controller.canSave, isTrue);
+      expect(controller.hasUnsavedBaseline, isFalse);
+      expect(
+        locator.thProjectController.dirtyFilePaths,
+        contains(canonical(path)),
+      );
+
+      TH2FileEditControllerBase.beforeWriteFileForTesting = null;
+      expect(await controller.saveTH2File(), TH2FileSaveStatus.saved);
+      expect(TH2TextModeTestAux.readFile(controller), _text);
+      expect(controller.mustRewriteFile, isFalse);
+      expect(controller.hasUnsavedChanges, isFalse);
+      expect(locator.thProjectController.dirtyFilePaths, isEmpty);
+    });
+
+    test('a file dialog that empties the same file, then fails, leaves the '
+        'drawing modified', () async {
+      final TH2TextModeFakeFilePicker picker =
+          TH2TextModeTestAux.installPicker();
+      final TH2FileEditController controller = await TH2TextModeTestAux.open(
+        _text,
+      );
+      final String path = controller.th2File.filename;
+
+      picker.error = FileSystemException('forced', path);
+
+      await expectLater(
+        controller.saveAsTH2File(),
+        throwsA(isA<FileSystemException>()),
+      );
+
+      expect(controller.hasUnsavedChanges, isTrue);
+    });
+
+    test('undoing the changes after a cut write leaves it modified', () async {
+      final TH2FileEditController controller = await TH2TextModeTestAux.open(
+        _text,
+      );
+
+      editOnCanvas(controller);
+      failWrites(controller);
+      await expectLater(
+        controller.saveTH2File(),
+        throwsA(isA<FileSystemException>()),
+      );
+
+      controller.undo();
+      expect(controller.hasUndo, isFalse);
+      expect(controller.hasUnsavedChanges, isTrue);
+      expect(controller.canSave, isTrue);
+
+      TH2FileEditControllerBase.beforeWriteFileForTesting = null;
+      expect(await controller.saveTH2File(), TH2FileSaveStatus.saved);
+      expect(TH2TextModeTestAux.readFile(controller), _text);
+      expect(controller.hasUnsavedChanges, isFalse);
+    });
+
+    test('Save As to another file that fails says nothing of the file of the '
+        'drawing', () async {
+      final TH2TextModeFakeFilePicker picker =
+          TH2TextModeTestAux.installPicker();
+      final Directory directory = TH2TextModeTestAux.tempDirectory();
+      final TH2FileEditController controller = await TH2TextModeTestAux.open(
+        _text,
+        directory: directory,
+      );
+
+      picker.result = Uri.file(p.join(directory.path, 'copy.th2'));
+      TH2FileEditControllerBase.beforeWriteFileForTesting = () =>
+          throw const FileSystemException('forced');
+
+      await expectLater(
+        controller.saveAsTH2File(),
+        throwsA(isA<FileSystemException>()),
+      );
+
+      expect(controller.mustRewriteFile, isFalse);
+      expect(controller.hasUnsavedChanges, isFalse);
+      expect(TH2TextModeTestAux.readFile(controller), _text);
+    });
+
+    test('another drawing that Save As emptied and could not write back is '
+        'modified', () async {
+      TH2TextModeTestAux.captureUserMessages();
+
+      final TH2TextModeFakeFilePicker picker =
+          TH2TextModeTestAux.installPicker();
+      final Directory directory = TH2TextModeTestAux.tempDirectory();
+      final TH2FileEditController controller = await TH2TextModeTestAux.open(
+        _text,
+        directory: directory,
+      );
+      final TH2FileEditController other = await TH2TextModeTestAux.open(
+        _text,
+        directory: directory,
+        name: 'other.th2',
+      );
+
+      picker.result = Uri.file(other.th2File.filename);
+      picker.emptiesTarget = true;
+      TH2FileEditControllerBase.beforeWriteFileForTesting = () =>
+          throw const FileSystemException('forced');
+
+      expect(await controller.saveAsTH2File(), TH2FileSaveStatus.cancelled);
+      expect(TH2TextModeTestAux.readFile(other), isEmpty);
+      expect(other.hasUnsavedChanges, isTrue);
+      expect(controller.hasUnsavedChanges, isFalse);
+    });
+
+    for (final bool textMode in <bool>[false, true]) {
+      test('Save As of a character the encoding lacks opens no file dialog '
+          '${textMode ? 'in text mode' : 'on the canvas'}', () async {
+        final TH2TextModeFakeFilePicker picker =
+            TH2TextModeTestAux.installPicker();
+        final TH2FileEditController controller = await TH2TextModeTestAux.open(
+          _latin1Text,
+        );
+
+        TH2TextModeTestAux.setPointText(controller, '3 €');
+
+        if (textMode) {
+          await TH2TextModeTestAux.enter(controller);
+        }
+
+        picker.result = Uri.file(controller.th2File.filename);
+        picker.emptiesTarget = true;
+
+        await expectLater(controller.saveAsTH2File(), throwsA(anything));
+
+        expect(picker.saveFileCalls, 0);
+        expect(TH2TextModeTestAux.readFile(controller), _latin1Text);
+        expect(controller.isBufferLocked, isFalse);
+        expect(controller.mustRewriteFile, isFalse);
+        expect(controller.hasUnsavedChanges, isTrue);
       });
     }
   });

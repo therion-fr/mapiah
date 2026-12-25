@@ -3944,6 +3944,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String th2SaveFailedOther(Object fileName) {
+    return '« $fileName » n\'est pas enregistré. Gardez son onglet ouvert, annulez votre dernière modification, puis enregistrez de nouveau.';
+  }
+
+  @override
   String get th2TextCantApplyBanner =>
       'Le texte contient des problèmes et ne peut pas être appliqué. Corrigez les lignes signalées, ou abandonnez les modifications du texte.';
 

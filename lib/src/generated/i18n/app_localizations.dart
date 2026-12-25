@@ -5057,7 +5057,7 @@ abstract class AppLocalizations {
   /// **'Detail: {error}'**
   String textSaveFailedDetail(Object error);
 
-  /// Banner above the text of a .th or thconfig tab when its encoding lacks one of its characters. {character} may be a code such as U+200B, for an invisible one. Used on: THTextSaveFailureBannerWidget
+  /// Banner above the text of a .th or thconfig tab, or above the drawing or the text of a .th2 tab, when its encoding lacks one of its characters. {character} may be a code such as U+200B, for an invisible one. Used on: THTextSaveFailureBannerWidget
   ///
   /// In en, this message translates to:
   /// **'\"{fileName}\" is not saved. The character \"{character}\", on line {line}, doesn\'t exist in the encoding {encoding}. Replace it, or change the line \"encoding {encoding}\" to \"encoding UTF-8\", then save.'**
@@ -5080,7 +5080,7 @@ abstract class AppLocalizations {
   /// **'\"{fileName}\" is not saved. Copy its text, then close its tab and open the file again.'**
   String textSaveFailedOther(Object fileName);
 
-  /// Banner above the text of a .th or thconfig tab when its file can't be written. Used on: THTextSaveFailureBannerWidget
+  /// Banner above the text of a .th or thconfig tab, or above the drawing or the text of a .th2 tab, when its file can't be written. Used on: THTextSaveFailureBannerWidget
   ///
   /// In en, this message translates to:
   /// **'\"{fileName}\" is not saved: Mapiah could not write the file. Check that the disk has free space and that you are allowed to write in the folder, then save again.'**
@@ -6387,6 +6387,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{filename} is open in another tab, so it wasn\'t overwritten.'**
   String th2SaveAsTargetOpenMessage(String filename);
+
+  /// Banner above the drawing or the text of a .th2 tab that can't be saved for a cause the user can't correct in the text. Its tab must stay open: closing it would lose the drawing. Used on: THTextSaveFailureBannerWidget
+  ///
+  /// In en, this message translates to:
+  /// **'\"{fileName}\" is not saved. Keep its tab open, undo your last change, then save again.'**
+  String th2SaveFailedOther(Object fileName);
 
   /// Banner shown when the TH2 text can't be applied. Used on: TH2TextEditBodyWidget
   ///

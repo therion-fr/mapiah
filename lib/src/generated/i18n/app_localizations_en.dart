@@ -3858,6 +3858,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String th2SaveFailedOther(Object fileName) {
+    return '\"$fileName\" is not saved. Keep its tab open, undo your last change, then save again.';
+  }
+
+  @override
   String get th2TextCantApplyBanner =>
       'The text has problems and can\'t be applied. Fix the marked lines, or discard the text changes.';
 

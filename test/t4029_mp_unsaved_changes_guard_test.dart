@@ -469,13 +469,13 @@ void main() {
   group('save failures', () {
     /// An edited file whose folder is deleted afterwards, so writing it
     /// throws on every platform.
-    Future<String> unwritable(String name) async {
+    Future<String> unwritable(String name, {bool openTab = true}) async {
       final Directory folder = Directory(p.join(tempDir.path, 'gone_$name'))
         ..createSync();
       final String path = canonical(p.join(folder.path, '$name.th2'));
 
       File(path).writeAsStringSync(_th2);
-      await editedTH2(path);
+      await editedTH2(path, openTab: openTab);
       folder.deleteSync(recursive: true);
 
       return path;
@@ -526,6 +526,51 @@ void main() {
         expect(activeFilename(), broken);
       },
     );
+
+    for (final bool openTab in <bool>[true, false]) {
+      test('_Save all_ shows the drawing that is not saved '
+          '(open tab: $openTab)', () async {
+        final String drawing = await unwritable('cave', openTab: openTab);
+        final String later = write('later.th2', _th2);
+
+        await editedTH2(later);
+        expect(activeFilename(), later);
+
+        expect(await guard.saveAll(), isFalse);
+
+        final TH2FileEditController controller = general
+            .getTH2FileEditControllerIfExists(drawing)!;
+
+        expect(messages.single, contains('cave'));
+        expect(activeFilename(), drawing);
+        expect(controller.saveFailure!.cause, THTextSaveFailureCause.write);
+        expect(controller.hasUnsavedChanges, isTrue);
+
+        /// The files without a tab come last.
+        expect(fileText(later), openTab ? _th2 : isNot(_th2));
+      });
+    }
+
+    test('_Save all_ shows the drawing whose text has problems', () async {
+      final String invalid = write('invalid.th2', _th2);
+      final String later = write('later.th2', _th2);
+      final TH2FileEditController controller = await editedTH2(invalid);
+
+      await TH2TextModeTestAux.enter(controller);
+      TH2TextModeTestAux.edit(
+        controller,
+        _th2.replaceFirst('point 1 1', 'point'),
+      );
+      await editedTH2(later);
+      expect(activeFilename(), later);
+
+      expect(await guard.saveAll(), isFalse);
+
+      expect(messages, isEmpty);
+      expect(activeFilename(), invalid);
+      expect(controller.showTextApplyRejection, isTrue);
+      expect(fileText(invalid), _th2);
+    });
 
     test('_Save all_ shows the text file that is not saved', () async {
       final String broken = write('broken.th', 'survey a\nendsurvey\n');

@@ -587,11 +587,13 @@ Click _Save all_ (Ctrl+Alt+S) to save every file with unsaved changes, without b
 
 It includes files without a tab, such as those changed by a project command. A new file is shown first, so that you can choose its name.
 
-If a file can't be saved, Mapiah says which one and stops. If it is a `.th` or configuration file, Mapiah also shows its tab.
+If a file can't be saved, Mapiah says which one and stops. Mapiah also shows the tab of the file, where a message says why.
 
 ### A text file that isn't saved
 
 When a `.th` or configuration file open in a tab can't be saved, a message above its text says why and what to do. Your text stays in the tab. The message goes away once the file is saved or you revert the changes.
+
+A `.th2` file has the same message, above its drawing (see _A drawing that isn't saved_ in the help of the drawing editor).
 
 The most common cause is a character that the encoding of the file doesn't have, such as `€` in a file that starts with `encoding ISO8859-1`. The message gives the character and its line, and the file on the disk doesn't change. To save the file:
 

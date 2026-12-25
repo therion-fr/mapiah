@@ -587,11 +587,13 @@ Clique em _Salvar todos_ (Ctrl+Alt+S) para salvar todos os arquivos com alteraç
 
 Isso inclui arquivos sem aba, como os alterados por um comando do projeto. Um arquivo novo é mostrado antes, para que você escolha o nome dele.
 
-Se um arquivo não puder ser salvo, o Mapiah diz qual e para. Se for um arquivo `.th` ou de configuração, o Mapiah também mostra a aba dele.
+Se um arquivo não puder ser salvo, o Mapiah diz qual e para. O Mapiah também mostra a aba do arquivo, onde uma mensagem diz por quê.
 
 ### Um arquivo de texto que não foi salvo
 
 Quando um arquivo `.th` ou de configuração aberto em uma aba não pode ser salvo, uma mensagem acima do texto diz por quê e o que fazer. O seu texto continua na aba. A mensagem some quando o arquivo é salvo ou quando você reverte as alterações.
+
+Um arquivo `.th2` tem a mesma mensagem, acima do desenho (veja _Um desenho que não foi salvo_ na ajuda do editor de desenho).
 
 A causa mais comum é um caractere que a codificação do arquivo não tem, como `€` em um arquivo que começa com `encoding ISO8859-1`. A mensagem mostra o caractere e a linha dele, e o arquivo no disco não muda. Para salvar o arquivo:
 

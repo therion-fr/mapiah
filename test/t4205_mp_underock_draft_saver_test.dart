@@ -54,7 +54,8 @@ void main() {
       ..addText('a.th', 'survey a\n  input plan.th2\nendsurvey\n')
       ..addText('b.th', 'survey b\nendsurvey\n')
       ..addText('plan.th2', _th2)
-      ..addText('loose.th', 'encoding iso8859-1\n# e\n');
+      ..addText('loose.th', 'encoding iso8859-1\n# e\n')
+      ..addText('latin.th2', _th2.replaceFirst('utf-8', 'iso8859-1'));
     timers = MPUnderockFakeTimers();
     fileSystem = MPUnderockFileSystem(
       client: server.client,
@@ -246,6 +247,27 @@ void main() {
       saver.unsavedFiles.map((MPUnderockUnsavedFile file) => file.reason),
       everyElement(MPUnderockUnsavedReason.modified),
     );
+  });
+
+  test('a drawing with a character its encoding lacks is invalid until it '
+      'changes', () async {
+    final TH2FileEditController drawing = await openDrawing('latin.th2');
+
+    TH2TextModeTestAux.setPointText(drawing, '3 €');
+    expect(saver.invalidPaths, isEmpty);
+    expect(
+      summaryOf((await saver.saveAll()).unsaved),
+      <(String, MPUnderockUnsavedReason, String?)>[
+        ('latin.th2', MPUnderockUnsavedReason.invalidText, null),
+      ],
+    );
+    expect(saver.invalidPaths, <String>{'latin.th2'});
+    expect(server.requests, isEmpty);
+
+    TH2TextModeTestAux.setPointText(drawing, '3 e');
+    expect(saver.invalidPaths, isEmpty);
+    expect((await saver.saveAll()).unsaved, isEmpty);
+    expect(server.textOf('latin.th2'), contains('3 e'));
   });
 
   test('saves a text outside the project in its encoding', () async {

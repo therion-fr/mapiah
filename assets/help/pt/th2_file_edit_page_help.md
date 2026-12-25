@@ -58,6 +58,7 @@ No macOS, Ctrl+clique numa linha da árvore do projeto ou numa aba de arquivo ab
   - [Opções em uma janela própria](#opções-em-uma-janela-própria)
 - [Opções padrão](#opções-padrão)
 - [Salvar](#salvar)
+  - [Um desenho que não foi salvo](#um-desenho-que-não-foi-salvo)
   - [Formato original do arquivo](#formato-original-do-arquivo)
 - [Imagens](#imagens)
   - [A lista de imagens](#a-lista-de-imagens)
@@ -782,6 +783,22 @@ Um novo elemento só recebe as opções que o tipo dele aceita. Por exemplo, um 
 ## Salvar
 
 Pressione Ctrl+S para salvar o arquivo, ou Shift+Ctrl+S para salvá-lo com outro nome.
+
+### Um desenho que não foi salvo
+
+Quando um arquivo `.th2` não pode ser salvo, uma mensagem acima do desenho diz por quê e o que fazer. As suas alterações continuam na aba, e o arquivo mantém a marca de alterações não salvas. A mensagem some quando o arquivo é salvo ou quando você desfaz as alterações.
+
+A causa mais comum é um caractere que a codificação do arquivo não tem, como `€` em um arquivo que começa com `encoding ISO8859-1`. O arquivo no disco não muda. Para salvar o arquivo:
+
+1. Clique em _Ir para a linha_. O Mapiah abre o [modo texto](#modo-texto) e seleciona o caractere.
+2. Substitua-o ou mude a linha `encoding` para `encoding UTF-8`, que tem todos os caracteres.
+3. Salve de novo.
+
+Se o Mapiah não conseguiu gravar o arquivo, verifique se há espaço livre no disco e se você tem permissão para gravar na pasta. Depois salve de novo, mesmo sem outra alteração: o arquivo no disco pode estar incompleto.
+
+Para qualquer outra causa, mantenha a aba aberta, desfaça a sua última alteração e depois salve de novo.
+
+Se _Salvar como_ falhar e a aba não tiver mais nada para salvar, _Fechar_ esconde a mensagem.
 
 ### Formato original do arquivo
 

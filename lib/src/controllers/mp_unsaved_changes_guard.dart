@@ -118,8 +118,8 @@ class MPUnsavedChangesGuard {
   /// _Save all_: saves every file with unsaved changes, with or without a
   /// tab, without asking. Only a new file, which needs Save As, has its tab
   /// shown first. Stops at the first file that isn't saved, after telling
-  /// the user which, and shows the tab of a text file, which says why; returns
-  /// whether all were saved.
+  /// the user which, and shows its tab, which says why; returns whether all
+  /// were saved.
   Future<bool> saveAll() async {
     if (_isRunning) {
       return false;
@@ -368,8 +368,9 @@ class MPUnsavedChangesGuard {
   /// Saves [file], with Save As for a new file. Returns whether it was
   /// saved. A failure, a save that throws included, tells the user which
   /// file couldn't be saved; a cancelled Save As is the user's own choice and
-  /// `textHasProblems` already shows the text problem report, so neither
-  /// shows a message. The tab of a text file is shown too, and says why.
+  /// the tab of a `textHasProblems` already shows the text problem report, so
+  /// neither shows a message. The tab of the file is shown too, unless the
+  /// user cancelled, and says why.
   Future<bool> _save(MPUnsavedFile file) async {
     final bool showsFailure;
 
@@ -388,6 +389,7 @@ class MPUnsavedChangesGuard {
           case TH2FileSaveStatus.alreadySaved:
             return true;
           case TH2FileSaveStatus.cancelled:
+            return false;
           case TH2FileSaveStatus.textHasProblems:
             showsFailure = false;
           case TH2FileSaveStatus.projectChanged:
@@ -426,13 +428,18 @@ class MPUnsavedChangesGuard {
         stackTrace: stackTrace,
       );
       _showFailure(file);
+      if (file.isTH2) {
+        await _show(file);
+      }
 
       return false;
     }
 
+    /// Only a drawing gets here.
     if (showsFailure) {
       _showFailure(file);
     }
+    await _show(file);
 
     return false;
   }

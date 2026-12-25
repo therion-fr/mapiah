@@ -54,6 +54,10 @@ void main() {
   setUp(() async {
     aux = MPUnderockHostTestAux();
     server = aux.server
+      ..addText(
+        'latin.th2',
+        'encoding iso8859-1\n${mpUnderockTestDrawing.split('\n').skip(1).join('\n')}',
+      )
       ..addText('casse.th2', 'scrap s1\n  point\nendscrap\n')
       ..addText('sans-fin.th', 'survey x\n');
     await aux.start();
@@ -290,6 +294,36 @@ void main() {
       latin1.encode('encoding iso8859-1\n# é\n'),
     );
     expect(text.saveFailure, isNull);
+  });
+
+  test('a drawing with a character its encoding lacks stops, and goes on once '
+      'it is corrected', () async {
+    final TH2FileEditController drawing = await aux.openDrawing('latin.th2');
+
+    TH2TextModeTestAux.setPointText(drawing, '3 €');
+    await pause();
+    expect(writes(), isEmpty);
+    expect(timers.active, isEmpty);
+    expect(aux.saveStates['latin.th2'], 'stopped texte_invalide');
+    expect(drawing.saveFailure!.unencodable!.character, '€');
+    expect(drawing.hasUndo, isTrue);
+
+    /// The next change waits to be saved like any other one.
+    TH2TextModeTestAux.setPointText(drawing, '3 e');
+    expect(aux.saveStates['latin.th2'], 'pending');
+    await pause();
+    expect(server.textOf('latin.th2'), contains('3 e'));
+    expect(aux.saveStates['latin.th2'], 'saved');
+    expect(drawing.saveFailure, isNull);
+
+    /// Undoing the change corrects it too.
+    TH2TextModeTestAux.setPointText(drawing, '3 €');
+    await pause();
+    expect(aux.saveStates['latin.th2'], 'stopped texte_invalide');
+    drawing.undo();
+    await pause();
+    expect(aux.saveStates['latin.th2'], 'saved');
+    expect(drawing.saveFailure, isNull);
   });
 
   test('a tab closes without a question once its file is written', () async {

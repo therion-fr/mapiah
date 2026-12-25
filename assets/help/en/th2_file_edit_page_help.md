@@ -58,6 +58,7 @@ On macOS, Ctrl+click on a row of the project tree or on a file tab opens its rig
   - [Options in a window of their own](#options-in-a-window-of-their-own)
 - [Default options](#default-options)
 - [Save](#save)
+  - [A drawing that isn't saved](#a-drawing-that-isnt-saved)
   - [Original file format](#original-file-format)
 - [Images](#images)
   - [The list of images](#the-list-of-images)
@@ -782,6 +783,22 @@ A new element only gets the options that its type accepts. For example, a defaul
 ## Save
 
 Press Ctrl+S to save the file, or Shift+Ctrl+S to save it under another name.
+
+### A drawing that isn't saved
+
+When a `.th2` file can't be saved, a message above the drawing says why and what to do. Your changes stay in the tab, and the file keeps its mark of unsaved changes. The message goes away once the file is saved or you undo the changes.
+
+The most common cause is a character that the encoding of the file doesn't have, such as `€` in a file that starts with `encoding ISO8859-1`. The file on the disk doesn't change. To save the file:
+
+1. Click _Go to the line_. Mapiah opens the [text mode](#text-mode) and selects the character.
+2. Replace it, or change the `encoding` line to `encoding UTF-8`, which has every character.
+3. Save again.
+
+If Mapiah couldn't write the file, check that the disk has free space and that you are allowed to write in the folder. Then save again, even if you change nothing else: the file on the disk may be incomplete.
+
+For any other cause, keep the tab open, undo your last change, then save again.
+
+If _Save as_ fails and the tab has nothing else to save, _Close_ hides the message.
 
 ### Original file format
 

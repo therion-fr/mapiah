@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
+import 'dart:io' show FileSystemException;
 import 'dart:math';
 
 import 'package:file_picker/file_picker.dart';
@@ -46,6 +47,7 @@ import 'package:mapiah/src/controllers/th2_text_edit_controller.dart';
 import 'package:mapiah/src/controllers/th2_text_edit_owner.dart';
 import 'package:mapiah/src/controllers/th_project_controller.dart';
 import 'package:mapiah/src/controllers/th_text_file_save_result.dart';
+import 'package:mapiah/src/controllers/th_text_save_failure.dart';
 import 'package:mapiah/src/controllers/types/mp_global_key_widget_type.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:mapiah/src/controllers/types/mp_zoom_to_fit_type.dart';
@@ -83,7 +85,7 @@ class TH2FileEditController = TH2FileEditControllerBase
 
 abstract class TH2FileEditControllerBase
     with Store
-    implements TH2TextEditOwner {
+    implements TH2TextEditOwner, THTextSaveFailureOwner {
   bool _disposed = false;
 
   /// Whether this controller was created by [createForDetachedParse].
@@ -237,6 +239,21 @@ abstract class TH2FileEditControllerBase
   /// file's first valid apply) and not saved yet.
   @readonly
   bool _hasUnsavedBaseline = false;
+
+  /// Whether the file on disk may be empty or cut: a write of it failed, or
+  /// the file dialog of _Save as…_ emptied it. The drawing is then modified,
+  /// even without any change, until the file is written again. Unlike
+  /// [_hasUnsavedBaseline], it says nothing of a corrected file.
+  @readonly
+  bool _mustRewriteFile = false;
+
+  @observable
+  THTextSaveFailure? _saveFailure;
+
+  /// Why the last save failed, or `null`. It stays until the file is saved or
+  /// its changes are dropped, so the user has the time to act on it.
+  @override
+  THTextSaveFailure? get saveFailure => _saveFailure;
 
   /// Advances with every executed, undone or redone command and every save,
   /// for [autosaveChangeKey]. A plain int: advancing it triggers nothing.
@@ -684,9 +701,13 @@ abstract class TH2FileEditControllerBase
   bool get hasClipboardContent =>
       mpLocator.mpGeneralController.hasClipboardContent;
 
+  /// Whether the file on disk isn't the drawing: it lacks changes of the
+  /// model, or it has to be written again.
+  bool get _isModelUnsaved =>
+      !_isBroken && (_hasUndo || _hasUnsavedBaseline || _mustRewriteFile);
+
   @computed
-  bool get enableSaveButton =>
-      !_isBroken && (_hasUndo || _hasUnsavedBaseline) && !_th2File.isNewFile;
+  bool get enableSaveButton => _isModelUnsaved && !_th2File.isNewFile;
 
   /// Whether the model or the text buffer has changes that closing the file
   /// would lose, in named and new files alike. A broken file counts only
@@ -694,8 +715,7 @@ abstract class TH2FileEditControllerBase
   /// encoding change, which can't be saved and which the text fix drops.
   @computed
   bool get hasUnsavedChanges =>
-      (!_isBroken && (_hasUndo || _hasUnsavedBaseline)) ||
-      (_textEditController?.isDirty ?? false);
+      _isModelUnsaved || (_textEditController?.isDirty ?? false);
 
   /// Whether Save can run: unsaved changes in a file that has a name. Not
   /// built on [hasUnsavedChanges], which also counts new files.
@@ -1442,6 +1462,16 @@ abstract class TH2FileEditControllerBase
         (List<int> selectedMPIDs) => elementEditController
             .updateInsertionAnchorFromSelection(selectedMPIDs),
       ),
+    );
+
+    /// The changes the failure was about are dropped. A failed _Save as…_ of a
+    /// drawing without changes stays: nothing changes here.
+    _disposers.add(
+      reaction((_) => hasUnsavedChanges, (bool isUnsaved) {
+        if (!isUnsaved) {
+          _clearSaveFailure();
+        }
+      }),
     );
 
     _disposers.add(
@@ -3476,13 +3506,14 @@ abstract class TH2FileEditControllerBase
 
   /// Equal between two reads only when nothing an auto save backup holds
   /// changed in between: the model (through its commands), the unsaved
-  /// baseline, and the text session and its buffer.
+  /// baseline, the file to write again, and the text session and its buffer.
   Object get autosaveChangeKey {
     final TH2TextEditController? session = _textEditController;
 
     return (
       _autosaveModelRevision,
       _hasUnsavedBaseline,
+      _mustRewriteFile,
       _isBroken,
       session,
       session?.isOpen,
@@ -3494,24 +3525,25 @@ abstract class TH2FileEditControllerBase
   /// `docs/plans/2026-12-08-auto-save-backups.md`): the text session's
   /// buffer while it has edits or the file is broken, otherwise the model
   /// as Save writes it. Null when there is nothing to back up (a broken
-  /// file without an open text session) or the model can't be serialized
-  /// (logged); the caller then keeps the previous backup.
+  /// file without an open text session) or its text can't be written in its
+  /// encoding (logged); the caller then keeps the previous backup.
   ({MPAutosaveEntryKind kind, Uint8List bytes})? autosaveContent() {
     final TH2TextEditController? session = _textEditController;
     final bool isSessionOpen = (session != null) && session.isOpen;
+    final bool isText = isSessionOpen && (session.isDirty || _isBroken);
 
-    if (isSessionOpen && (session.isDirty || _isBroken)) {
-      return (
-        kind: MPAutosaveEntryKind.th2Text,
-        bytes: MPEncodingAux.encode(session.content, _th2File.encoding),
-      );
-    }
-
-    if (_isBroken) {
+    if (!isText && _isBroken) {
       return null;
     }
 
     try {
+      if (isText) {
+        return (
+          kind: MPAutosaveEntryKind.th2Text,
+          bytes: MPEncodingAux.encode(session.content, _th2File.encoding),
+        );
+      }
+
       return (kind: MPAutosaveEntryKind.th2, bytes: _encodedFileContents());
     } on Object catch (error, stackTrace) {
       mpLocator.mpLog.w(
@@ -3742,13 +3774,19 @@ abstract class TH2FileEditControllerBase
   @visibleForTesting
   static void Function(String message)? onUserMessageForTesting;
 
-  /// Saves the file, as a gated operation.
+  /// Saves the file, as a gated operation. Keeps in [saveFailure] why it
+  /// throws.
   Future<TH2FileSaveStatus> saveTH2File() async {
-    final TH2FileSaveStatus? status = await _operationGate.run(
-      _saveTH2FileGated,
-    );
+    try {
+      final TH2FileSaveStatus? status = await _operationGate.run(
+        _saveTH2FileGated,
+      );
 
-    return status ?? TH2FileSaveStatus.cancelled;
+      return status ?? TH2FileSaveStatus.cancelled;
+    } catch (error) {
+      _showSaveFailure(error);
+      rethrow;
+    }
   }
 
   Future<TH2FileSaveStatus> _saveTH2FileGated() async {
@@ -3814,16 +3852,34 @@ abstract class TH2FileEditControllerBase
   }
 
   /// Saves the file under a name chosen in the file dialog, as a gated
-  /// operation for its whole length, the dialog included.
+  /// operation for its whole length, the dialog included. Keeps in
+  /// [saveFailure] why it throws.
   Future<TH2FileSaveStatus> saveAsTH2File() async {
-    final TH2FileSaveStatus? status = await _operationGate.run(
-      _saveAsTH2FileGated,
-    );
+    String? targetPath;
 
-    return status ?? TH2FileSaveStatus.cancelled;
+    try {
+      final TH2FileSaveStatus? status = await _operationGate.run(
+        () => _saveAsTH2FileGated(
+          onTargetChosen: (String path) => targetPath = path,
+        ),
+      );
+
+      return status ?? TH2FileSaveStatus.cancelled;
+    } catch (error) {
+      /// The file dialog writes an empty file: when that fails, only the
+      /// error names the file.
+      _showSaveFailure(
+        error,
+        path:
+            targetPath ?? ((error is FileSystemException) ? error.path : null),
+      );
+      rethrow;
+    }
   }
 
-  Future<TH2FileSaveStatus> _saveAsTH2FileGated() async {
+  Future<TH2FileSaveStatus> _saveAsTH2FileGated({
+    required void Function(String path) onTargetChosen,
+  }) async {
     final TH2TextEditController? session = _openTextSession;
 
     if (session == null) {
@@ -3831,7 +3887,7 @@ abstract class TH2FileEditControllerBase
         return TH2FileSaveStatus.saveFailed;
       }
 
-      return _saveAsTH2FileBody(null);
+      return _saveAsTH2FileBody(null, onTargetChosen: onTargetChosen);
     }
 
     /// The buffer stays read-only from here, the file dialog included, so
@@ -3839,15 +3895,17 @@ abstract class TH2FileEditControllerBase
     acquireBufferLock();
 
     try {
-      return await _saveAsTH2FileBody(session);
+      return await _saveAsTH2FileBody(session, onTargetChosen: onTargetChosen);
     } finally {
       releaseBufferLock();
     }
   }
 
+  /// Calls [onTargetChosen] with the file to write, once it is chosen.
   Future<TH2FileSaveStatus> _saveAsTH2FileBody(
-    TH2TextEditController? session,
-  ) async {
+    TH2TextEditController? session, {
+    required void Function(String path) onTargetChosen,
+  }) async {
     if (session != null) {
       final String content = session.content;
 
@@ -3876,6 +3934,13 @@ abstract class TH2FileEditControllerBase
           return TH2FileSaveStatus.textHasProblems;
         }
       }
+    }
+
+    /// The text to write is the drawing's, and not a text just validated. The
+    /// file dialog empties the picked file: a character that the encoding of
+    /// the drawing lacks must stop _Save as…_ before.
+    if ((session == null) || (session.content == session.initialContent)) {
+      _encodedFileContents();
     }
 
     /// The controller's registry key: a placeholder for a new file.
@@ -3908,6 +3973,10 @@ abstract class TH2FileEditControllerBase
     );
     final String? pickedPath = savedFileUri?.toFilePath();
 
+    if ((pickedPath != null) && _isOwnPath(pickedPath)) {
+      _markFileToRewrite();
+    }
+
     if ((pickedPath == null) ||
         _disposed ||
         ((session != null) && !session.isOpen)) {
@@ -3923,6 +3992,8 @@ abstract class TH2FileEditControllerBase
     )) {
       return TH2FileSaveStatus.cancelled;
     }
+
+    onTargetChosen(filePath);
 
     int? acceptedCursorLine;
 
@@ -3960,6 +4031,10 @@ abstract class TH2FileEditControllerBase
         beforeSaveAsExtensionRenameForTesting?.call();
 
         if (fileSystem.fileExistsSync(pickedPath)) {
+          if (_isOwnPath(filePath)) {
+            _markFileToRewrite();
+          }
+
           fileSystem.renameFileSync(source: pickedPath, destination: filePath);
         }
       }
@@ -4047,6 +4122,7 @@ abstract class TH2FileEditControllerBase
         other._writeFile(other.th2File.filename);
         restored = true;
       } catch (error, stackTrace) {
+        other.noteSaveFailure(error);
         mpLocator.mpLog.e(
           'Failed to restore ${other.th2File.filename} after a Save As '
           'collision',
@@ -4200,11 +4276,185 @@ abstract class TH2FileEditControllerBase
     _diskLineMap = lineMap;
   }
 
+  /// [noteSaveFailure], for a save the user asked for. The option windows
+  /// close, as after a save that succeeds: they would cover the banner.
+  void _showSaveFailure(Object error, {String? path}) {
+    noteSaveFailure(error, path: path);
+
+    if (!_disposed) {
+      overlayWindowController.closeAutoDismissOverlayWindows();
+    }
+  }
+
+  /// Keeps in [saveFailure] why the file wasn't saved: [error] stopped it, or
+  /// `null` when the error isn't known. [path] is the file to write, that of
+  /// the drawing by default.
+  ///
+  /// A file system only throws a [FileSystemException], and the encoding is
+  /// tried before the write: such an error is one of writing. A write to the
+  /// drawing's own file may have cut it, so the drawing stays modified.
+  @action
+  void noteSaveFailure(Object? error, {String? path}) {
+    if (_disposed) {
+      return;
+    }
+
+    final String failedPath = path ?? _th2File.filename;
+
+    if (error is FileSystemException) {
+      if (_isOwnPath(failedPath)) {
+        _markFileToRewrite();
+      }
+      _saveFailure = THTextSaveFailure(
+        cause: THTextSaveFailureCause.write,
+        path: failedPath,
+        detail: error.toString(),
+      );
+
+      return;
+    }
+
+    _saveFailure =
+        _encodingFailure(failedPath) ??
+        THTextSaveFailure(
+          cause: THTextSaveFailureCause.otherInDrawing,
+          path: failedPath,
+          detail: error?.toString(),
+        );
+  }
+
+  /// The first character that the encoding of the file lacks, in the text of
+  /// the drawing as Save would write it now, or `null` when there is none.
+  THTextSaveFailure? _encodingFailure(String path) {
+    final TH2TextEditController? session = _openTextSession;
+    final String text;
+    final String encodingName;
+
+    if ((session != null) && (session.isDirty || _isBroken)) {
+      text = session.content;
+      encodingName = TH2FileParser.detectEncodingFromText(text).encoding;
+    } else {
+      try {
+        text = serializeForTextMode().$1;
+      } on TH2UnsupportedLineEndingException {
+        /// Such a drawing has no text mode where to show the character.
+        return null;
+      }
+      encodingName = _th2File.encoding;
+    }
+
+    final MPUnencodableCharacter? unencodable = MPEncodingAux.firstUnencodable(
+      text,
+      encodingName,
+    );
+
+    return (unencodable == null)
+        ? null
+        : THTextSaveFailure(
+            cause: THTextSaveFailureCause.encoding,
+            path: path,
+            unencodable: unencodable,
+            encodingName: encodingName,
+          );
+  }
+
+  /// Whether the encoding of the file lacks a character of the drawing, or of
+  /// its text when it has edits.
+  bool get hasUnencodableCharacter =>
+      _encodingFailure(_th2File.filename) != null;
+
+  /// For a program around Mapiah that wrote the whole file itself, without
+  /// the bookkeeping of a save: the last failure is over.
+  @action
+  void noteFileWritten() {
+    _mustRewriteFile = false;
+    _saveFailure = null;
+  }
+
+  @override
+  bool get canDismissSaveFailure => !hasUnsavedChanges;
+
+  @override
+  void dismissSaveFailure() {
+    _clearSaveFailure();
+    _focusActiveNodeAgain();
+  }
+
+  @action
+  void _clearSaveFailure() {
+    _saveFailure = null;
+  }
+
+  /// Opens the text mode if needed, then selects the character that
+  /// [saveFailure] is about, or the next one the encoding lacks when the text
+  /// changed since.
+  @override
+  void revealUnencodableCharacter() {
+    _runLoggedUIOperation(
+      _revealUnencodableCharacter,
+      'show the character to replace',
+    );
+  }
+
+  Future<void> _revealUnencodableCharacter() async {
+    if (_editMode != TH2EditMode.text) {
+      await enterTextMode();
+    }
+
+    final THTextSaveFailure? failure = _saveFailure;
+    final TH2TextEditController? session = _openTextSession;
+
+    if ((failure?.cause != THTextSaveFailureCause.encoding) ||
+        (session == null)) {
+      return;
+    }
+
+    final THTextSaveFailure? current = _encodingFailure(failure!.path);
+
+    if (current == null) {
+      _focusActiveNodeAgain();
+
+      return;
+    }
+
+    final MPUnencodableCharacter unencodable = current.unencodable!;
+
+    runInAction(() => _saveFailure = current);
+    session.textFieldFocusNode.unfocus();
+    session.revealRange(
+      TextRange(start: unencodable.offset, end: unencodable.end),
+    );
+  }
+
+  /// Gives the focus back to the text or the canvas after a click on a button.
+  /// In a browser, only a new focus gives the keys back to a text, and the
+  /// unfocus is applied in a microtask.
+  void _focusActiveNodeAgain() {
+    final FocusNode focusNode = activeFocusNode;
+
+    focusNode.unfocus();
+    scheduleMicrotask(focusNode.requestFocus);
+  }
+
+  @action
+  void _markFileToRewrite() {
+    _mustRewriteFile = true;
+  }
+
+  /// Whether [path] is the file of this drawing. A new drawing has none.
+  bool _isOwnPath(String path) =>
+      !_th2File.isNewFile &&
+      path.isNotEmpty &&
+      (THProjectPathResolver.canonicalize(p.absolute(path)) ==
+          THProjectPathResolver.canonicalize(p.absolute(_th2File.filename)));
+
   /// The bookkeeping of a successful write.
   @action
   void _commitSave() {
     undoRedoController.clearUndoRedoStack();
     _hasUnsavedBaseline = false;
+    _mustRewriteFile = false;
+    _saveFailure = null;
     updateUndoRedoStatus();
     _diskTextRevision++;
   }

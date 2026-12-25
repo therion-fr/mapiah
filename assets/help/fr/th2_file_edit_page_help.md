@@ -29,6 +29,7 @@ Sous macOS, Ctrl+clic sur une entrée de l'arbre du projet ou sur un onglet ouvr
 - [Options des éléments](#options-des-éléments)
 - [Options par défaut](#options-par-défaut)
 - [Enregistrer](#enregistrer)
+  - [Un dessin qui n'est pas enregistré](#un-dessin-qui-nest-pas-enregistré)
   - [Format du fichier d'origine](#format-du-fichier-dorigine)
 - [Images](#images)
   - [Visibilité d'une image](#visibilité-dune-image)
@@ -369,6 +370,22 @@ Seules les options permises pour le type du nouvel élément s'appliquent. Par e
 Le bouton **Réinitialiser**, en haut de la fenêtre, efface toutes les options par défaut de l'onglet affiché. Il est désactivé si cette catégorie n'en a aucune.
 
 ## Enregistrer
+
+### Un dessin qui n'est pas enregistré
+
+Quand un fichier `.th2` ne peut pas être enregistré, un message au-dessus du dessin dit pourquoi et quoi faire. Vos modifications restent dans l'onglet, et le fichier garde sa marque de modifications non enregistrées. Le message disparaît quand le fichier est enregistré, ou quand vous annulez les modifications.
+
+La cause la plus courante est un caractère absent de l'encodage du fichier, comme `€` dans un fichier qui commence par `encoding ISO8859-1`. Le fichier du disque ne change pas. Pour enregistrer le fichier :
+
+1. Cliquez sur _Aller à la ligne_. Mapiah ouvre le [mode texte](#mode-texte) et sélectionne le caractère.
+2. Remplacez-le, ou changez la ligne `encoding` en `encoding UTF-8`, qui a tous les caractères.
+3. Enregistrez de nouveau.
+
+Si Mapiah n'a pas pu écrire le fichier, vérifiez qu'il reste de la place sur le disque et que vous avez le droit d'écrire dans le dossier. Enregistrez ensuite de nouveau, même sans autre modification : le fichier du disque est peut-être incomplet.
+
+Pour toute autre cause, gardez l'onglet ouvert, annulez votre dernière modification, puis enregistrez de nouveau.
+
+Si _Enregistrer sous_ échoue et que l'onglet n'a rien d'autre à enregistrer, _Fermer_ masque le message.
 
 ### Format du fichier d'origine
 À l'enregistrement, Mapiah garde autant que possible la mise en forme du fichier d'origine. La lecture du fichier fait pourtant quelques changements, qui apparaissent dans le fichier enregistré même si vous n'avez rien modifié :

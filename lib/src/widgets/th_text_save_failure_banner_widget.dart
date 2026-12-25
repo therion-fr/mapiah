@@ -3,20 +3,19 @@
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
-import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
 import 'package:mapiah/src/controllers/th_text_save_failure.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-/// Says, above the text of a tab, that its file is not saved, why, and what
-/// to do. It shows nothing while [THTextEditorController.saveFailure] is
-/// null.
+/// Says, above the text or the drawing of a tab, that its file is not saved,
+/// why, and what to do. It shows nothing while
+/// [THTextSaveFailureOwner.saveFailure] is null.
 ///
 /// It takes at most [maxHeight]: a long message scrolls, and the button stays
 /// in view.
 class THTextSaveFailureBannerWidget extends StatelessWidget {
-  final THTextEditorController controller;
+  final THTextSaveFailureOwner controller;
 
   final double maxHeight;
 
@@ -117,6 +116,8 @@ class THTextSaveFailureBannerWidget extends StatelessWidget {
       THTextSaveFailureCause.other => appLocalizations.textSaveFailedOther(
         fileName,
       ),
+      THTextSaveFailureCause.otherInDrawing =>
+        appLocalizations.th2SaveFailedOther(fileName),
     };
   }
 
@@ -126,7 +127,7 @@ class THTextSaveFailureBannerWidget extends StatelessWidget {
     final AppLocalizations appLocalizations = MPLocator().appLocalizations;
     final bool goesToLine = failure.cause == THTextSaveFailureCause.encoding;
 
-    if (!goesToLine && controller.isDirty) {
+    if (!goesToLine && !controller.canDismissSaveFailure) {
       return null;
     }
 

@@ -1295,6 +1295,7 @@
       }
     }
   },
+  "th2SaveFailedOther": "\"{fileName}\" não foi salvo. Mantenha a aba aberta, desfaça a sua última alteração e depois salve de novo.",
   "th2TextCantApplyBanner": "O texto tem problemas e não pode ser aplicado. Corrija as linhas marcadas ou descarte as alterações do texto.",
   "@th2TextCantApplyBanner": {
     "description": "Banner shown when the TH2 text can't be applied. Used on: TH2TextEditBodyWidget"

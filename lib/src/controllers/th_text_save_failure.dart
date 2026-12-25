@@ -21,10 +21,14 @@ enum THTextSaveFailureCause {
   /// Something the user can't correct from the text, such as a project that
   /// changed meanwhile.
   other,
+
+  /// Something else about a drawing. Unlike a text, it can't be copied from
+  /// its tab, which must stay open.
+  otherInDrawing,
 }
 
-/// Why the last save of a text file failed. The text editor shows it until
-/// the file is saved or its changes are dropped.
+/// Why the last save of a text file or of a drawing failed. Its tab shows it
+/// until the file is saved or its changes are dropped.
 @immutable
 class THTextSaveFailure {
   final THTextSaveFailureCause cause;
@@ -61,4 +65,21 @@ class THTextSaveFailure {
   @override
   int get hashCode =>
       Object.hash(cause, path, unencodable, encodingName, detail);
+}
+
+/// A file that keeps why its last save failed: what the banner of its tab
+/// shows, and what its button does. Observable.
+abstract interface class THTextSaveFailureOwner {
+  /// Why the last save failed, or `null`.
+  THTextSaveFailure? get saveFailure;
+
+  /// Whether the file has nothing to save, so only [dismissSaveFailure] would
+  /// hide [saveFailure].
+  bool get canDismissSaveFailure;
+
+  /// Selects in the text the character that [saveFailure] is about.
+  void revealUnencodableCharacter();
+
+  /// Hides [saveFailure].
+  void dismissSaveFailure();
 }

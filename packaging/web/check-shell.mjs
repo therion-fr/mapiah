@@ -31,6 +31,9 @@ const DRAFT = {
     + '  line wall\n    0 0\n    200 50\n    300 200\n  endline\nendscrap\n',
 };
 
+// The encoding of this drawing lacks characters.
+const LATIN_DRAWING = DRAFT['plan.th2'].replace('utf-8', 'iso8859-1');
+
 const [folder, ...names] = process.argv.slice(2);
 if (folder === undefined) {
   console.error('usage: node packaging/web/check-shell.mjs <folder of the build> [chromium|firefox…]');
@@ -97,9 +100,12 @@ async function capture(page, name) {
 // events of Firefox there: `button` tells the right button and `buttons` the left one, so that the
 // press comes as a move (`mouseDown` of its `nsCocoaWindow.mm`, then `ToPointerEventMessage` of its
 // `PointerEventHandler.cpp`), and no `click` follows. Else they are those of Chrome.
-async function openWindow(browser, problems, path = '/', { frameDelay = 0, isMac = false, isMacFirefox = false } = {}) {
+// `files` adds files to the draft, by path.
+async function openWindow(browser, problems, path = '/', {
+  frameDelay = 0, isMac = false, isMacFirefox = false, files = {},
+} = {}) {
   const draft = {
-    files: { ...DRAFT }, images: {}, settings: {}, settingsChanges: [], isSessionOpen: true, gate: undefined,
+    files: { ...DRAFT, ...files }, images: {}, settings: {}, settingsChanges: [], isSessionOpen: true, gate: undefined,
   };
   const { server, origin } = await serve(folder, draft);
   const context = await browser.newContext({ viewport: { width: 1200, height: 850 } });
@@ -518,6 +524,58 @@ const steps = {
     await page.waitForTimeout(START_SETTLE_MS);
     assert.equal((await states()).at(-1), 'saved');
     assert.equal(draft.files['a.th'], `${text.replace('€', 'e')}${words} `);
+  },
+
+  'says why a drawing is not saved, without stopping the person': async (open, name) => {
+    const { draft, page, mapiah, shell, received, waitFor, where, arrives } = await open('/', {
+      files: { 'latin.th2': LATIN_DRAWING },
+    });
+    const states = async () => (await received('document/saveState'))
+      .filter(({ file }) => file === 'latin.th2').map(({ state, code }) => code ?? state);
+    const goToLine = mapiah().getByRole('button', { name: 'Go to the line' });
+    // Not the copy that a screen reader gets for a moment, which has the same text.
+    const message = mapiah().locator('span', { hasText: 'The character "€", on line 2, ' });
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('request', 'document/open', { file: 'latin.th2', focus: true });
+    await page.waitForTimeout(START_SETTLE_MS);
+
+    // The title of the scrap, from its row in the project tree.
+    await mapiah().locator('flt-semantics[aria-label="Scrap s1"]').first().click({ button: 'right' });
+    await mapiah().getByText('Options…').click({ timeout: FOCUS_TIMEOUT_MS });
+    await mapiah().getByText('Title', { exact: true }).click({ timeout: FOCUS_TIMEOUT_MS });
+    await mapiah().getByRole('radio', { name: 'Set', exact: true }).click();
+    await arrives(/^mapiah input/, 'field of the title');
+    await page.keyboard.insertText('3 €');
+    await mapiah().getByRole('button', { name: 'OK' }).click();
+
+    // Mapiah tries to save by itself: the drawing stays under the message.
+    await message.waitFor({ timeout: FOCUS_TIMEOUT_MS });
+    assert.equal((await states()).at(-1), 'texte_invalide');
+    assert.equal(draft.files['latin.th2'], LATIN_DRAWING, 'nothing is written');
+    assert.match(await where(), /^mapiah/);
+    assert.equal(await mapiah().locator('textarea').count(), 0, 'the drawing is shown');
+    // The window of the options, still open, covers the message: a click on the drawing closes it.
+    await page.mouse.click(700, 480);
+    await page.waitForTimeout(SETTLE_MS);
+    await capture(page, `${name}-drawing-not-saved`);
+    await mapiah().getByRole('button', { name: 'Collapse project tree' }).click();
+    await shell('notify', 'appearance/changed', { textScale: 2, theme: 'light' });
+    await page.evaluate(() => { document.getElementById('frame').style.width = '480px'; });
+    await page.waitForTimeout(START_SETTLE_MS);
+    await capture(page, `${name}-drawing-not-saved-200`);
+    await shell('notify', 'appearance/changed', { textScale: 1, theme: 'light' });
+    await page.evaluate(() => { document.getElementById('frame').style.width = ''; });
+    await page.waitForTimeout(START_SETTLE_MS);
+
+    // The button opens the text at the character: the next key replaces it.
+    await goToLine.click();
+    await arrives(/^mapiah textarea/, 'text at the character');
+    await page.keyboard.type('e');
+    await message.waitFor({ state: 'detached', timeout: FOCUS_TIMEOUT_MS });
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.equal((await states()).at(-1), 'saved');
+    assert.match(draft.files['latin.th2'], /3 e/);
   },
 
   'asks before a text is lost without a frame': async (open) => {

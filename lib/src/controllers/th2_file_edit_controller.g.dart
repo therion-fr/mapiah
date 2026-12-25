@@ -666,6 +666,44 @@ mixin _$TH2FileEditController on TH2FileEditControllerBase, Store {
     });
   }
 
+  late final _$_mustRewriteFileAtom = Atom(
+    name: 'TH2FileEditControllerBase._mustRewriteFile',
+    context: context,
+  );
+
+  bool get mustRewriteFile {
+    _$_mustRewriteFileAtom.reportRead();
+    return super._mustRewriteFile;
+  }
+
+  @override
+  bool get _mustRewriteFile => mustRewriteFile;
+
+  @override
+  set _mustRewriteFile(bool value) {
+    _$_mustRewriteFileAtom.reportWrite(value, super._mustRewriteFile, () {
+      super._mustRewriteFile = value;
+    });
+  }
+
+  late final _$_saveFailureAtom = Atom(
+    name: 'TH2FileEditControllerBase._saveFailure',
+    context: context,
+  );
+
+  @override
+  THTextSaveFailure? get _saveFailure {
+    _$_saveFailureAtom.reportRead();
+    return super._saveFailure;
+  }
+
+  @override
+  set _saveFailure(THTextSaveFailure? value) {
+    _$_saveFailureAtom.reportWrite(value, super._saveFailure, () {
+      super._saveFailure = value;
+    });
+  }
+
   late final _$_diskLineMapAtom = Atom(
     name: 'TH2FileEditControllerBase._diskLineMap',
     context: context,
@@ -2585,6 +2623,50 @@ mixin _$TH2FileEditController on TH2FileEditControllerBase, Store {
         .startAction(name: 'TH2FileEditControllerBase._markLoadedAfterSaveAs');
     try {
       return super._markLoadedAfterSaveAs();
+    } finally {
+      _$TH2FileEditControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void noteSaveFailure(Object? error, {String? path}) {
+    final _$actionInfo = _$TH2FileEditControllerBaseActionController
+        .startAction(name: 'TH2FileEditControllerBase.noteSaveFailure');
+    try {
+      return super.noteSaveFailure(error, path: path);
+    } finally {
+      _$TH2FileEditControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void noteFileWritten() {
+    final _$actionInfo = _$TH2FileEditControllerBaseActionController
+        .startAction(name: 'TH2FileEditControllerBase.noteFileWritten');
+    try {
+      return super.noteFileWritten();
+    } finally {
+      _$TH2FileEditControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void _clearSaveFailure() {
+    final _$actionInfo = _$TH2FileEditControllerBaseActionController
+        .startAction(name: 'TH2FileEditControllerBase._clearSaveFailure');
+    try {
+      return super._clearSaveFailure();
+    } finally {
+      _$TH2FileEditControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void _markFileToRewrite() {
+    final _$actionInfo = _$TH2FileEditControllerBaseActionController
+        .startAction(name: 'TH2FileEditControllerBase._markFileToRewrite');
+    try {
+      return super._markFileToRewrite();
     } finally {
       _$TH2FileEditControllerBaseActionController.endAction(_$actionInfo);
     }

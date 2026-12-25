@@ -16,6 +16,7 @@ import 'package:mapiah/src/widgets/mp_loupe_widget.dart';
 import 'package:mapiah/src/widgets/th2_file_widget.dart';
 import 'package:mapiah/src/widgets/th2_broken_file_body_widget.dart';
 import 'package:mapiah/src/widgets/th2_text_edit_body_widget.dart';
+import 'package:mapiah/src/widgets/th_text_save_failure_banner_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 class TH2FileEditBodyWidget extends StatefulWidget {
@@ -63,8 +64,21 @@ class _TH2FileEditBodyWidgetState extends State<TH2FileEditBodyWidget> {
     appLocalizations = mpLocator.appLocalizations;
     colorScheme = Theme.of(context).colorScheme;
 
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) =>
+          _buildColumn(heroPrefix, maxHeight: constraints.maxHeight),
+    );
+  }
+
+  Widget _buildColumn(String heroPrefix, {required double maxHeight}) {
     return Column(
       children: [
+        /// Always there, empty without a failure, so the canvas below keeps
+        /// its place and its state.
+        THTextSaveFailureBannerWidget(
+          controller: th2FileEditController,
+          maxHeight: maxHeight * mpTextSaveFailureMaxHeightFactor,
+        ),
         Expanded(
           child: FutureBuilder<TH2FileEditControllerCreateResult>(
             future: widget.loadFuture,
