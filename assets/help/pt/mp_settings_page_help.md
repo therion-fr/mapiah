@@ -147,7 +147,7 @@ Um aviso aparece em dois casos, mas você pode usar a fonte mesmo assim:
 
 ### Tamanho da fonte
 
-O tamanho do texto e dos números de linha, em pixels. De 6 a 48. O padrão é 13.
+O tamanho do texto e dos números de linha, em pixels. De 6 a 48. O padrão é 13, ou 16 na versão on-line.
 
 ## Seção Edição TH2
 

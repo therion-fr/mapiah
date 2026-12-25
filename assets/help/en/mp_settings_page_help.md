@@ -157,7 +157,7 @@ A warning appears in two cases, but you can use the font anyway:
 
 ### Font size
 
-The size of the text and of the line numbers, in pixels. From 6 to 48. The default is 13.
+The size of the text and of the line numbers, in pixels. From 6 to 48. The default is 13, or 16 in the online version.
 
 ## TH2 edit section
 

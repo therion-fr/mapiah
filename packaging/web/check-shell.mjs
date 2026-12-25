@@ -663,6 +663,25 @@ const steps = {
     assert.equal(draft.settingsChanges.length, 1);
   },
 
+  'writes the text of an editor at 16 px, or at the size of the account': async (open) => {
+    const { draft, page, mapiah, shell, waitFor } = await open();
+    const size = async () => {
+      await page.waitForTimeout(START_SETTLE_MS);
+      await shell('request', 'document/open', { file: 'a.th', focus: true });
+      await page.waitForTimeout(START_SETTLE_MS);
+      return mapiah().evaluate(() => getComputedStyle(document.querySelector('textarea')).fontSize);
+    };
+    await waitFor('document/shown');
+    assert.equal(await size(), '16px');
+    draft.settings = { TextEditor_FontSize: 13 };
+    // The start and the opened file: a request sent before the reload is over gets no answer.
+    await waitFor('document/shown', 2);
+    await mapiah().evaluate(() => window.location.reload());
+    await waitFor('document/shown', 3);
+    assert.equal(await size(), '13px');
+    assert.deepEqual(draft.settingsChanges, []);
+  },
+
   'asks nobody about a newer version': async (open) => {
     const { page, mapiah, waitFor } = await open();
     await waitFor('document/shown');

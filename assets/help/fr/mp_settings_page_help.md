@@ -101,7 +101,7 @@ Un avertissement apparaît sous le champ, sans vous empêcher d'appliquer le cho
 Le changement prend effet dans les éditeurs ouverts dès que vous l'appliquez.
 
 ### Taille de la police
-Règle la taille du texte (en pixels) dans les éditeurs des fichiers `.th`, `thconfig` et `.th2`, et celle de leurs numéros de ligne. La valeur par défaut est `13`. Les valeurs vont de `6` à `48`. Le changement prend effet dans les éditeurs ouverts dès que vous l'appliquez.
+Règle la taille du texte (en pixels) dans les éditeurs des fichiers `.th`, `thconfig` et `.th2`, et celle de leurs numéros de ligne. La valeur par défaut est `13`, ou `16` dans la version en ligne. Les valeurs vont de `6` à `48`. Le changement prend effet dans les éditeurs ouverts dès que vous l'appliquez.
 
 ## Section Édition TH2
 

@@ -22,6 +22,7 @@ import 'package:mapiah/src/controllers/th_project_controller.dart';
 import 'package:mapiah/src/controllers/th_project_search_controller.dart';
 import 'package:mapiah/src/controllers/th_project_tree_ui_controller.dart';
 import 'package:mapiah/src/controllers/th_project_unincluded_files_controller.dart';
+import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -50,8 +51,23 @@ class MPLocator {
   TH2ElementTypePreviewCache<TH2ElementTypePreviewKey>?
   _th2ElementTypePreviewCache;
 
-  MPSettingsController get mpSettingsController =>
-      _mpSettingsController ??= MPSettingsController();
+  MPSettingsController get mpSettingsController => _mpSettingsController ??=
+      MPSettingsController(doubleDefaults: mpDoubleSettingDefaults);
+
+  /// Makes [controller] the settings controller, or lets the next read of
+  /// [mpSettingsController] create one with `null`, and returns the one it
+  /// replaces: for tests that need other defaults or another store. Put that
+  /// one back at the end of the test.
+  @visibleForTesting
+  MPSettingsController? setSettingsControllerForTesting(
+    MPSettingsController? controller,
+  ) {
+    final MPSettingsController? replaced = _mpSettingsController;
+
+    _mpSettingsController = controller;
+
+    return replaced;
+  }
 
   /// The recently opened projects, read from the settings once they load.
   MPRecentProjectsController get mpRecentProjectsController =>
@@ -129,6 +145,12 @@ class MPLocator {
   /// startup, before [mpSettingsController] is created: it looks for Therion
   /// as soon as it is.
   MPTherionBackend mpTherionBackend = const MPLocalTherionBackend();
+
+  /// The default values of the settings that differ in this program from
+  /// those of Mapiah, none by default. Set it once, at startup, before
+  /// [mpSettingsController] is created.
+  Map<MPSettingID, double> mpDoubleSettingDefaults =
+      const <MPSettingID, double>{};
 
   /// What lets the user choose the image to add to a drawing: a file of this
   /// computer. Set it once, at startup.

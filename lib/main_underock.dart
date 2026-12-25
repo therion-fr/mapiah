@@ -8,6 +8,7 @@ import 'package:mapiah/main.dart' as mapiah;
 import 'package:mapiah/src/underock/mp_underock_autosave.dart';
 import 'package:mapiah/src/underock/mp_underock_browser.dart';
 import 'package:mapiah/src/underock/mp_underock_clipboard_refusal.dart';
+import 'package:mapiah/src/underock/mp_underock_constants.dart';
 import 'package:mapiah/src/underock/mp_underock_host.dart';
 import 'package:mapiah/src/underock/mp_underock_press.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
@@ -48,6 +49,7 @@ Future<void> main() async {
       mapiah.mpLocator
         ..mpFileSystem = ready.fileSystem
         ..mpTherionBackend = ready.therionBackend
+        ..mpDoubleSettingDefaults = mpUnderockDoubleSettingDefaults
         ..mpImagePicker = ready.imagePicker
         ..mpFileManager = host.fileManager
         ..mpErrorReporter = MPUnderockClipboardRefusal.report;

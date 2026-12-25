@@ -234,6 +234,10 @@ abstract class MPSettingsControllerBase with Store {
     MPSettingID.TextEditor_FontSize: mpTextEditorFontSize,
   };
 
+  /// The defaults of this program, for the settings whose default differs
+  /// from the one in [_doubleDefaultSettings].
+  final Map<MPSettingID, double> _doubleDefaults;
+
   static final Map<MPSettingID, Enum> _enumDefaultSettings =
       <MPSettingID, Enum>{};
 
@@ -277,7 +281,17 @@ abstract class MPSettingsControllerBase with Store {
   late final SharedPreferencesWithCache prefs;
   late final Future<void> initialized;
 
-  MPSettingsControllerBase() {
+  /// [doubleDefaults] replaces the default values of the settings it has. A
+  /// stored value still comes first.
+  MPSettingsControllerBase({
+    Map<MPSettingID, double> doubleDefaults = const <MPSettingID, double>{},
+  }) : _doubleDefaults = Map<MPSettingID, double>.unmodifiable(doubleDefaults) {
+    assert(
+      doubleDefaults.keys.every(
+        (MPSettingID id) => id.type() == MPSettingType.double,
+      ),
+      'doubleDefaults has a setting that is not of type double',
+    );
     initialized = _initializeAsync();
   }
 
@@ -558,11 +572,9 @@ abstract class MPSettingsControllerBase with Store {
       );
     }
 
-    if (_doubleDefaultSettings.containsKey(id)) {
-      return _doubleDefaultSettings[id]!;
-    }
-
-    return mpDefaultDefaultDoubleSetting;
+    return _doubleDefaults[id] ??
+        _doubleDefaultSettings[id] ??
+        mpDefaultDefaultDoubleSetting;
   }
 
   Enum? getEnumIfSet(MPSettingID id) {

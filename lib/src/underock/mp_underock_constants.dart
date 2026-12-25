@@ -4,6 +4,18 @@
 /// `mp_constants.dart`, which is upstream's.
 library;
 
+import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
+
+/// The size of the text of the text editors, in pixels, until the person
+/// chooses another one: the smallest size F-ACC-02 allows.
+const double mpUnderockTextEditorFontSize = 16;
+
+/// The default values of the settings that are not those of Mapiah.
+const Map<MPSettingID, double> mpUnderockDoubleSettingDefaults =
+    <MPSettingID, double>{
+      MPSettingID.TextEditor_FontSize: mpUnderockTextEditorFontSize,
+    };
+
 /// How long a request waits for its whole answer.
 const Duration mpUnderockRequestTimeout = Duration(seconds: 30);
 

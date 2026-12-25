@@ -116,7 +116,10 @@ prototype qui la tranche.
   inclus) ont une variante sans isolate.
 - **T-MAP-04** La fenêtre de bureau, la nouvelle instance, la sauvegarde de secours sur disque et
   le lien IDE sont absents de la construction web.
-- **T-MAP-05** Les réglages de l'utilisateur sont gardés par compte, sur le serveur.
+- **T-MAP-05** Les réglages de l'utilisateur sont gardés par compte, sur le serveur. Sans taille
+  enregistrée, le texte des éditeurs et leurs numéros de ligne mesurent 16 px (F-ACC-02), au lieu
+  de 13 dans la version de bureau. Une taille enregistrée prime, même plus petite. Le code est
+  `mpUnderockDoubleSettingDefaults`, dans `lib/src/underock/mp_underock_constants.dart`.
 - **T-MAP-06** Mapiah web est dans un cadre de la page d'Underock. Les deux échangent des messages
   JSON-RPC 2.0 sur un port : ouvrir un fichier, montrer une ligne, diagnostics, relecture, lecture
   seule, état d'enregistrement, taille du texte, focus du clavier, session. Le contrat est
