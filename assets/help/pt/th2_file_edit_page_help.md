@@ -438,6 +438,7 @@ Estas linhas recebem um aviso:
 * **Um `#` onde deveria estar um valor**, como em `-text #b`. Para o Therion, ele começa um comentário, então `-text` fica sem valor.
 * **Um espaço não separável**, ou outro espaço especial, entre duas palavras. O Therion as lê como uma só palavra.
 * **Aspas duplas no nome de uma base ou de um croqui**, como em `-name "c""d"`. O Therion as recusa.
+* **Um ID no `endscrap` que não é o do seu croqui**, ou que tem outros caracteres além de letras sem acentos, dígitos, `_`, `/` e `-`, como em `endscrap x.s`. O Therion o recusa, mesmo quando `scrap x.s` está certo. O ID pode ser omitido: `endscrap`.
 * **Um comando ou uma opção que não está em minúsculas**, como em `POINT 1 2 station`, `-Text` ou `Smooth off`. O mesmo vale para os valores de opções como `-align`, `-clip` ou `smooth`, como em `-align TOP`.
 
 ## Modo texto
@@ -729,6 +730,8 @@ Duas opções também têm botões e atalhos próprios:
 
 Para editar as opções de um croqui, clique com o botão direito na linha dele na árvore do projeto e escolha _Opções…_.
 
+Em um projeto, _Renomear croqui…_, na mesma janela, muda o ID do croqui e todas as referências a ele.
+
 ### Esboços de um croqui
 
 A opção _Esboço_ de um croqui define as imagens que o Therion desenha embaixo dele. Elas são desenhadas quando o layout tem `sketches on`.
@@ -930,7 +933,7 @@ Arquivos abertos que não estão no projeto são listados em _Arquivos abertos f
 
 **Para adicionar um croqui**, pressione K, ou clique com o botão direito na linha do arquivo e escolha _Adicionar croqui_.
 
-**Para outras ações**, clique com o botão direito na linha de um croqui. Você pode copiá-lo, recortá-lo, duplicá-lo, apagá-lo, ocultá-lo ou mostrá-lo, abrir as opções dele e mudar o lugar dele. Se vários croquis estão selecionados, a ação vale para todos eles. Ctrl+clique seleciona vários.
+**Para outras ações**, clique com o botão direito na linha de um croqui. Você pode copiá-lo, recortá-lo, duplicá-lo, apagá-lo, ocultá-lo ou mostrá-lo, abrir as opções dele, mudar o lugar dele e, em um projeto, renomeá-lo. Se vários croquis estão selecionados, a ação vale para todos eles. Ctrl+clique seleciona vários.
 
 Croquis copiados e recortados são colados com Ctrl+V. Ctrl+Z desfaz essas alterações.
 

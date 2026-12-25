@@ -614,6 +614,134 @@ void main() {
       expect(tester.getTopLeft(find.text('200')).dy, closeTo(gutter.top, 5));
     });
 
+    /// The gutter and the syntax overlay are where the field is.
+    void expectFollowersAtTheField(WidgetTester tester) {
+      final double offset = textScrollPosition(tester).pixels;
+      final ScrollableState overlay = tester.state<ScrollableState>(
+        find
+            .ancestor(
+              of: find.byKey(
+                const ValueKey<String>(
+                  'THTextEditorWidget|SyntaxOverlayContent',
+                ),
+              ),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      final THTextEditorLineNumberGutterWidget gutter = tester
+          .widget<THTextEditorLineNumberGutterWidget>(
+            find.byType(THTextEditorLineNumberGutterWidget),
+          );
+
+      expect(offset, greaterThan(0));
+      expect(overlay.position.pixels, closeTo(offset, 1));
+      expect(gutter.scrollController.offset, closeTo(offset, 1));
+    }
+
+    testWidgets('opening a file at a line near its end aligns the numbers', (
+      WidgetTester tester,
+    ) async {
+      final String content = wrappedText(400);
+      final THTextEditorController controller = await textController(
+        tester,
+        content,
+      );
+
+      controller.scrollToLine(395);
+      await pumpEditor(tester, controller);
+      await tester.pumpAndSettle();
+
+      expectFollowersAtTheField(tester);
+      expectNumbersAtTheirLines(tester, content);
+    });
+
+    testWidgets('reopening .th2 text at its end aligns the numbers', (
+      WidgetTester tester,
+    ) async {
+      final String content = wrappedText(400);
+      final TH2TextEditController controller = th2TextEditControllerWithSession(
+        TH2TextEditFakeOwner(),
+        content,
+      );
+
+      th2Controllers.add(controller);
+      await pumpEditor(tester, controller);
+      await tester.pumpAndSettle();
+
+      final ScrollPosition position = textScrollPosition(tester);
+
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+      await pumpEditor(tester, controller);
+      await tester.pumpAndSettle();
+
+      expectFollowersAtTheField(tester);
+      expectNumbersAtTheirLines(tester, content);
+      await tester.pump(_idle);
+    });
+
+    testWidgets(
+      'deleting the last lines keeps the other numbers in every frame',
+      (WidgetTester tester) async {
+        final String shorter = wrappedText(400);
+        final String content = '$shorter\nx\nx\nx';
+        final THTextEditorController controller = await textController(
+          tester,
+          content,
+        );
+
+        await pumpEditor(tester, controller);
+        await tester.pumpAndSettle();
+
+        final ScrollPosition position = textScrollPosition(tester);
+
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(_textFieldKey), shorter);
+
+        /// One frame, before the window is measured again: the lines left are
+        /// still numbered, where they were.
+        await tester.pump();
+
+        final Rect gutter = tester.getRect(
+          find.byType(THTextEditorLineNumberGutterWidget),
+        );
+
+        for (final String number in <String>['390', '400']) {
+          final double y = tester.getCenter(find.text(number)).dy;
+
+          expect(
+            y,
+            inInclusiveRange(gutter.top, gutter.bottom),
+            reason: number,
+          );
+        }
+
+        expect(find.text('401'), findsNothing);
+        await tester.pumpAndSettle();
+        expectNumbersAtTheirLines(tester, shorter);
+      },
+    );
+
+    test('a truncated window keeps the places of its lines', () {
+      final THTextEditorLineWindow window = THTextEditorLineWindow.measure(
+        _FakeLineGeometry(lineCount: 1000, tallLine: 420),
+        firstLine: 400,
+        endLine: 600,
+        rowHeight: 10,
+      );
+      final THTextEditorLineWindow truncated = window.truncated(500);
+
+      expect(truncated.firstLine, 400);
+      expect(truncated.endLine, 500);
+
+      for (int line = 400; line <= 500; line++) {
+        expect(truncated.lineTop(line), window.lineTop(line), reason: '$line');
+      }
+    });
+
     test('a window measures only the parts with wrapped lines', () {
       final _FakeLineGeometry geometry = _FakeLineGeometry(
         lineCount: 1000,

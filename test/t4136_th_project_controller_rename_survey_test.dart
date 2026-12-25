@@ -14,7 +14,9 @@ import 'package:mapiah/src/elements/command_options/th_command_option.dart';
 import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/elements/th_project/th_project_node.dart';
 import 'package:mapiah/src/elements/th_project/th_survey_node.dart';
+import 'package:mapiah/src/elements/th_station_index/th_name_reference.dart';
 import 'package:mapiah/src/elements/th_station_index/th_survey_reference.dart';
+import 'package:mapiah/src/elements/th_station_index/th_name_rename_status.dart';
 import 'package:mapiah/src/elements/th_station_index/th_survey_rename_plan.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations_en.dart';
@@ -133,7 +135,7 @@ void main() {
   });
 
   test('finds the references in .th, thconfig and .th2 files', () async {
-    final THSurveyReferences? references = await controller.surveyReferences(
+    final THNameReferences? references = await controller.surveyReferences(
       mainPath,
     );
 
@@ -141,7 +143,7 @@ void main() {
     expect(
       references!.th
           .map(
-            (THSurveyReference r) => '${p.basename(r.filePath)} ${r.kind.name}',
+            (THNameReference r) => '${p.basename(r.filePath)} ${r.kind.name}',
           )
           .toList(),
       <String>[
@@ -162,7 +164,7 @@ void main() {
       newName: 'gallery',
     );
 
-    expect(result.status, THSurveyRenameStatus.renamed);
+    expect(result.status, THNameRenameStatus.renamed);
     expect(
       controller.textContentSnapshot(pathOf('cave.th')).content,
       'survey cave\n'
@@ -207,7 +209,7 @@ void main() {
       newName: 'side',
     );
 
-    expect(result.status, THSurveyRenameStatus.failed);
+    expect(result.status, THNameRenameStatus.failed);
     expect(result.problem, THSurveyRenameProblem.siblingExists);
     expect(
       controller.textContentSnapshot(pathOf('cave.th')).content,
@@ -231,7 +233,7 @@ void main() {
       newName: 'gallery',
     );
 
-    expect(result.status, THSurveyRenameStatus.renamed);
+    expect(result.status, THNameRenameStatus.renamed);
     expect(th2Controller().editMode, TH2EditMode.text);
     expect(
       th2Controller().textEditController!.content,
@@ -251,7 +253,7 @@ void main() {
       newName: 'gallery',
     );
 
-    expect(result.status, THSurveyRenameStatus.th2TextHasProblems);
+    expect(result.status, THNameRenameStatus.th2TextHasProblems);
     expect(result.filePath, pathOf('cave.th2'));
     expect(th2Controller().editMode, TH2EditMode.text);
     expect(
@@ -272,7 +274,7 @@ void main() {
       /// Loads the .th2 file now, in real time, so the dialog's plans don't
       /// wait for file I/O.
       await controller.surveyReferences(mainPath);
-      applyResult = const THSurveyRenameResult(THSurveyRenameStatus.renamed);
+      applyResult = const THSurveyRenameResult(THNameRenameStatus.renamed);
     });
 
     Future<void> showDialogUnderTest(
@@ -447,7 +449,7 @@ void main() {
       WidgetTester tester,
     ) async {
       applyResult = THSurveyRenameResult(
-        THSurveyRenameStatus.th2TextHasProblems,
+        THNameRenameStatus.th2TextHasProblems,
         filePath: pathOf('cave.th2'),
       );
       await showDialogUnderTest(tester, initialSurvey: survey('main.cave'));

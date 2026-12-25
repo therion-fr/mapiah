@@ -1020,6 +1020,9 @@ class AppLocalizationsPt extends AppLocalizations {
       'Remover imagem';
 
   @override
+  String get mpCommandDescriptionRenameScrap => 'Renomear croqui';
+
+  @override
   String get mpCommandDescriptionRenameStation => 'Renomear base';
 
   @override
@@ -2716,6 +2719,9 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get projectTreeRenameScrap => 'Renomear croqui…';
+
+  @override
   String get projectTreeRenameStation => 'Renomear base…';
 
   @override
@@ -2749,6 +2755,56 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get projectTreeUnincludedTruncated =>
       'Nem todas as pastas foram examinadas';
+
+  @override
+  String get renameScrapDialogTitle => 'Renomear croqui';
+
+  @override
+  String get renameScrapEndscrapWarning =>
+      'O Therion não aceita esse ID no endscrap, por isso ele será removido de lá. Nada mais depende dele.';
+
+  @override
+  String get renameScrapFailed => 'Não foi possível renomear o croqui.';
+
+  @override
+  String renameScrapIDTaken(String kind, String place) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'Uma área',
+      'centreline': 'Uma poligonal',
+      'line': 'Uma linha',
+      'map': 'Um mapa',
+      'point': 'Um ponto',
+      'scrap': 'Um croqui',
+      'station': 'Uma base',
+      'survey': 'Uma topografia',
+      'other': 'Outro objeto',
+    });
+    return '$_temp0 da mesma topografia já tem esse ID: $place.';
+  }
+
+  @override
+  String get renameScrapInvalidID =>
+      'O Therion não aceita esse ID: use letras sem acento, algarismos, _, - e /, e, depois do primeiro caractere, também \', *, +, vírgula e ponto.';
+
+  @override
+  String get renameScrapNewIDHelper =>
+      'Só o ID do próprio croqui: ele continua onde está.';
+
+  @override
+  String get renameScrapNewIDLabel => 'Novo ID';
+
+  @override
+  String get renameScrapNoReferences =>
+      'Os arquivos do projeto não têm esse croqui.';
+
+  @override
+  String get renameScrapSameID => 'Esse já é o ID do croqui.';
+
+  @override
+  String get renameScrapScrapLabel => 'Croqui';
+
+  @override
+  String get renameScrapUnknownScrap => 'Nenhum croqui do projeto tem esse ID.';
 
   @override
   String get renameStationConfirmMerge => 'Renomear mesmo assim';
@@ -3783,6 +3839,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get th2FileWarningCommentStart =>
       'O Therion lê o comentário desta linha de outro modo: ele só começa um comentário num # que inicia uma palavra, fora de aspas e colchetes.';
+
+  @override
+  String get th2FileWarningEndscrapID =>
+      'O Therion não aceita o ID deste endscrap: ele deve ser o ID do seu croqui, só com letras sem acentos, dígitos, _, / e -. Você também pode omiti-lo.';
 
   @override
   String get th2FileWarningNameCase =>

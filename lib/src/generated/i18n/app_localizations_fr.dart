@@ -1036,6 +1036,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'Supprimer une image';
 
   @override
+  String get mpCommandDescriptionRenameScrap => 'Rename scrap';
+
+  @override
   String get mpCommandDescriptionRenameStation => 'Renommer une station';
 
   @override
@@ -2742,6 +2745,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get projectTreeRenameScrap => 'Rename scrap…';
+
+  @override
   String get projectTreeRenameStation => 'Renommer une station…';
 
   @override
@@ -2775,6 +2781,56 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get projectTreeUnincludedTruncated =>
       'Certains dossiers n\'ont pas été parcourus';
+
+  @override
+  String get renameScrapDialogTitle => 'Rename scrap';
+
+  @override
+  String get renameScrapEndscrapWarning =>
+      'Therion doesn\'t accept this ID on endscrap, so it will be removed from there. Nothing else depends on it.';
+
+  @override
+  String get renameScrapFailed => 'The scrap couldn\'t be renamed.';
+
+  @override
+  String renameScrapIDTaken(String kind, String place) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'An area',
+      'centreline': 'A centreline',
+      'line': 'A line',
+      'map': 'A map',
+      'point': 'A point',
+      'scrap': 'A scrap',
+      'station': 'A station',
+      'survey': 'A survey',
+      'other': 'Another object',
+    });
+    return '$_temp0 of the same survey already has this ID: $place.';
+  }
+
+  @override
+  String get renameScrapInvalidID =>
+      'Therion doesn\'t accept this ID: use letters without accents, digits, _, - and /, and, after the first character, also \', *, +, comma and period.';
+
+  @override
+  String get renameScrapNewIDHelper =>
+      'Only the scrap\'s own ID: it stays where it is.';
+
+  @override
+  String get renameScrapNewIDLabel => 'New ID';
+
+  @override
+  String get renameScrapNoReferences =>
+      'The project\'s files don\'t have this scrap.';
+
+  @override
+  String get renameScrapSameID => 'This is already the scrap\'s ID.';
+
+  @override
+  String get renameScrapScrapLabel => 'Scrap';
+
+  @override
+  String get renameScrapUnknownScrap => 'No scrap of the project has this ID.';
 
   @override
   String get renameStationConfirmMerge => 'Renommer quand même';
@@ -3817,6 +3873,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get th2FileWarningCommentStart =>
       'Therion lit autrement le commentaire de cette ligne : un commentaire commence seulement à un # placé au début d\'un mot, hors des guillemets et des crochets.';
+
+  @override
+  String get th2FileWarningEndscrapID =>
+      'Therion doesn\'t accept the ID on this endscrap: it must be the ID of its scrap, with only letters without accents, digits, _, / and -. You can also leave it out.';
 
   @override
   String get th2FileWarningNameCase =>

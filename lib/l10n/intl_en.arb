@@ -1541,6 +1541,11 @@
     "description": "The description for the remove XTherion image insert config command. Used on: MPTextToUser._initializeCommandDescriptionTypeAsString",
     "type": "text"
   },
+  "mpCommandDescriptionRenameScrap": "Rename scrap",
+  "@mpCommandDescriptionRenameScrap": {
+    "description": "The description for the command that renames a scrap in a .th2 file. Used on: MPTextToUser._initializeCommandDescriptionTypeAsString",
+    "type": "text"
+  },
   "mpCommandDescriptionRenameStation": "Rename station",
   "@mpCommandDescriptionRenameStation": {
     "description": "The description for the command that renames a station in a .th2 file. Used on: MPTextToUser._initializeCommandDescriptionTypeAsString",
@@ -3983,6 +3988,11 @@
       }
     }
   },
+  "projectTreeRenameScrap": "Rename scrap…",
+  "@projectTreeRenameScrap": {
+    "description": "Entry of the row menus of files and scraps, and button of the scrap options window, that open the Rename scrap dialog. Used on: THProjectTreeNodeWidget, TH2ElementTreeRowWidget, MPScrapOptionsEditWidget",
+    "type": "text"
+  },
   "projectTreeRenameStation": "Rename station…",
   "@projectTreeRenameStation": {
     "description": "Project tree row menu entry that opens the Rename station dialog. Used on: THProjectTreeNodeWidget"
@@ -4034,6 +4044,69 @@
   "projectTreeUnincludedTruncated": "Not every folder was searched",
   "@projectTreeUnincludedTruncated": {
     "description": "Last row of the not-included section when the project folder was too big to search completely. Used on: THProjectTreeWidget",
+    "type": "text"
+  },
+  "renameScrapDialogTitle": "Rename scrap",
+  "@renameScrapDialogTitle": {
+    "description": "Title of the rename scrap dialog. Used on: MPRenameScrapDialogWidget",
+    "type": "text"
+  },
+  "renameScrapEndscrapWarning": "Therion doesn't accept this ID on endscrap, so it will be removed from there. Nothing else depends on it.",
+  "@renameScrapEndscrapWarning": {
+    "description": "Warning of the rename scrap dialog when the endscrap line loses its ID, because Therion doesn't accept the new one there. Used on: MPRenameScrapDialogWidget",
+    "type": "text"
+  },
+  "renameScrapFailed": "The scrap couldn't be renamed.",
+  "@renameScrapFailed": {
+    "description": "Error of the rename scrap dialog when the rename failed. Used on: MPRenameScrapDialogWidget",
+    "type": "text"
+  },
+  "renameScrapIDTaken": "{kind, select, area{An area} centreline{A centreline} line{A line} map{A map} point{A point} scrap{A scrap} station{A station} survey{A survey} other{Another object}} of the same survey already has this ID: {place}.",
+  "@renameScrapIDTaken": {
+    "description": "Error under the new ID field of the rename scrap dialog when another object has the ID, with its file and line. Used on: MPRenameScrapDialogWidget",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String",
+        "example": "cave.th:3"
+      }
+    }
+  },
+  "renameScrapInvalidID": "Therion doesn't accept this ID: use letters without accents, digits, _, - and /, and, after the first character, also ', *, +, comma and period.",
+  "@renameScrapInvalidID": {
+    "description": "Error under the new ID field of the rename scrap dialog when Therion doesn't accept the ID. Used on: MPRenameScrapDialogWidget",
+    "type": "text"
+  },
+  "renameScrapNewIDHelper": "Only the scrap's own ID: it stays where it is.",
+  "@renameScrapNewIDHelper": {
+    "description": "Helper under the new ID field of the rename scrap dialog: the ID goes without its survey. Used on: MPRenameScrapDialogWidget",
+    "type": "text"
+  },
+  "renameScrapNewIDLabel": "New ID",
+  "@renameScrapNewIDLabel": {
+    "description": "Label of the new ID field of the rename scrap dialog. Used on: MPRenameScrapDialogWidget",
+    "type": "text"
+  },
+  "renameScrapNoReferences": "The project's files don't have this scrap.",
+  "@renameScrapNoReferences": {
+    "description": "Error under the new ID field of the rename scrap dialog when not even the scrap's line was found. Used on: MPRenameScrapDialogWidget",
+    "type": "text"
+  },
+  "renameScrapSameID": "This is already the scrap's ID.",
+  "@renameScrapSameID": {
+    "description": "Error under the new ID field of the rename scrap dialog when the new ID is the current one. Used on: MPRenameScrapDialogWidget",
+    "type": "text"
+  },
+  "renameScrapScrapLabel": "Scrap",
+  "@renameScrapScrapLabel": {
+    "description": "Label of the scrap field of the rename scrap dialog. Used on: MPRenameScrapDialogWidget",
+    "type": "text"
+  },
+  "renameScrapUnknownScrap": "No scrap of the project has this ID.",
+  "@renameScrapUnknownScrap": {
+    "description": "Error under the scrap field of the rename scrap dialog when its text names no scrap, or several. Used on: MPRenameScrapDialogWidget",
     "type": "text"
   },
   "renameStationConfirmMerge": "Rename anyway",
@@ -5520,6 +5593,10 @@
   "th2FileWarningCommentStart": "Therion reads this line's comment differently: it starts a comment only at a # that begins a word, outside quotes and brackets.",
   "@th2FileWarningCommentStart": {
     "description": "Warning on a .th2 line Mapiah reads a comment in differently from Therion, as in 'station#x' (no comment in Therion) or '-text #b' (a comment in Therion). Used on: TH2FileWarningTextAux.userMessage"
+  },
+  "th2FileWarningEndscrapID": "Therion doesn't accept the ID on this endscrap: it must be the ID of its scrap, with only letters without accents, digits, _, / and -. You can also leave it out.",
+  "@th2FileWarningEndscrapID": {
+    "description": "Warning on a .th2 endscrap line whose ID isn't its scrap's, or has a character Therion doesn't accept there, as in 'endscrap x.s'. Used on: TH2FileWarningTextAux.userMessage"
   },
   "th2FileWarningNameCase": "Therion knows commands and option names only in lowercase, so it doesn't know one on this line, which Mapiah reads in any case.",
   "@th2FileWarningNameCase": {
