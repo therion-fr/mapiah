@@ -208,6 +208,11 @@ const String mpDefaultEncoding = 'UTF-8';
 const String mpNullValueAsString = '!!! property has null value !!!';
 
 const double mpCanvasVisibleMargin = 0.1;
+
+/// Showing an element in the part of the canvas its buttons leave free must
+/// keep at least this part of the scale the whole canvas allows. Below it, as
+/// in a very small window, the whole canvas is used.
+const double mpCanvasRevealMinimumFreeScaleRatio = 0.5;
 const double mpCanvasOutOfSightMargin = 2.0;
 const double mpScrapBackgroundPadding = 0.02;
 

@@ -312,7 +312,7 @@ A selection can't have elements of different scraps.
 
 Clicking a row opens the tab of its file, if needed. Right-clicking doesn't.
 
-The canvas moves to show the selection, or the whole scrap. It pans only as far as needed, and zooms out only if the selection doesn't fit. Only a double-click zooms in.
+The canvas moves to show the selection, or the whole scrap. It pans only as far as needed, and zooms out only if the selection doesn't fit. The buttons over the canvas don't hide the selection when there is room beside them. Only a double-click zooms in.
 
 **The tree follows the canvas**: the rows of the selected elements and of the active scrap are highlighted. The tree expands and scrolls to show the first one, and never collapses anything. A row hidden by the filter stays hidden.
 

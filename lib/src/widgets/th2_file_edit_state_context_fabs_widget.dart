@@ -2,6 +2,7 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
+import 'package:mapiah/src/controllers/types/mp_global_key_widget_type.dart';
 import 'package:mapiah/src/state_machine/mp_th2_file_edit_state_machine/mp_th2_file_edit_state.dart';
 import 'package:mapiah/src/widgets/th2_file_edit_state_context_fabs/add_element_panel.dart';
 import 'package:mapiah/src/widgets/th2_file_edit_state_context_fabs/empty_selection_panel.dart';
@@ -33,7 +34,18 @@ class TH2FileEditStateContextFABsWidget extends StatelessWidget {
             return const SizedBox.shrink();
           }
 
-          return Positioned(top: 16, left: 16, child: panel);
+          return Positioned(
+            top: 16,
+            left: 16,
+            child: KeyedSubtree(
+              key:
+                  th2FileEditController
+                      .overlayWindowController
+                      .globalKeyWidgetKeyByType[MPGlobalKeyWidgetType
+                      .contextButtons],
+              child: panel,
+            ),
+          );
         },
       ),
     );

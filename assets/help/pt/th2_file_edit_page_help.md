@@ -312,7 +312,7 @@ Uma seleção não pode ter elementos de croquis diferentes.
 
 Clicar em uma linha da árvore abre a aba do arquivo dela, se preciso. Clicar com o botão direito não abre.
 
-A área de desenho se move para mostrar a seleção, ou o croqui inteiro. Ela se desloca só o necessário, e só afasta o zoom se a seleção não couber. Só um clique duplo aproxima o zoom.
+A área de desenho se move para mostrar a seleção, ou o croqui inteiro. Ela se desloca só o necessário, e só afasta o zoom se a seleção não couber. Os botões sobre a área de desenho não escondem a seleção quando há espaço ao lado deles. Só um clique duplo aproxima o zoom.
 
 **A árvore acompanha a área de desenho**: as linhas dos elementos selecionados e do croqui ativo ficam destacadas. A árvore se expande e rola para mostrar a primeira, e nunca recolhe nada. Uma linha escondida pelo filtro continua escondida.
 

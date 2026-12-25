@@ -124,8 +124,8 @@ abstract class TH2FileEditControllerBase
   @readonly
   TH2TextApplyRejection? _textApplyRejection;
 
-  /// A reveal requested before the canvas was laid out. A newer request
-  /// replaces it.
+  /// A reveal that waits for the canvas and its buttons to be on the screen.
+  /// A newer request replaces it, and a zoom to fit cancels it.
   TH2CanvasRevealRequest? _pendingReveal;
 
   late final MPDefaultOptionsController defaultOptionsController;
@@ -2044,6 +2044,11 @@ abstract class TH2FileEditControllerBase
       return;
     }
 
+    /// The zoom of the first layout comes before the reveal that waits for it.
+    if (_isCanvasLaidOut) {
+      _pendingReveal = null;
+    }
+
     final double screenWidth = _screenSize.width;
     final double screenHeight = _screenSize.height;
 
@@ -2129,10 +2134,9 @@ abstract class TH2FileEditControllerBase
   /// Zooms to [type] now if the canvas is laid out, otherwise on the canvas'
   /// first layout, instead of the default zoom to the whole file.
   void requestZoomToFit(MPZoomToFitType type) {
-    final bool isLaidOut =
-        !_screenSize.isEmpty && !_canvasScaleTranslationUndefined;
+    _pendingReveal = null;
 
-    if (isLaidOut) {
+    if (_isCanvasLaidOut) {
       zoomToFit(zoomFitToType: type);
 
       return;
@@ -2820,7 +2824,8 @@ abstract class TH2FileEditControllerBase
 
       _returnToCanvas();
       applyTextLocation(location);
-      _revealSelectionAfterFrame();
+      _pendingReveal = const TH2CanvasRevealSelection();
+      _applyPendingRevealAfterFrame();
       _focusActiveNodeAfterFrame(TH2EditMode.canvas);
     } finally {
       releaseBufferLock();
@@ -2955,7 +2960,10 @@ abstract class TH2FileEditControllerBase
     _reveal(TH2CanvasRevealScraps(scrapMPIDs.toList()));
   }
 
-  /// Applies, once, a reveal requested before the canvas was laid out.
+  /// Applies the reveal that waits, once the canvas is laid out. When the
+  /// canvas is on the screen, this waits for the end of the frame, since the
+  /// buttons over it change with the selection. When it isn't, the view moves
+  /// at once, then again for the buttons the next time the canvas shows.
   @action
   void applyPendingReveal() {
     final TH2CanvasRevealRequest? pending = _pendingReveal;
@@ -2964,22 +2972,25 @@ abstract class TH2FileEditControllerBase
       return;
     }
 
-    _pendingReveal = null;
-    _reveal(pending);
+    if (_isCanvasShown) {
+      _applyPendingRevealAfterFrame();
+    } else {
+      _applyReveal(pending);
+    }
   }
 
   bool get _isCanvasLaidOut =>
       !_screenSize.isEmpty && !_canvasScaleTranslationUndefined;
 
+  bool get _isCanvasShown => getTH2FileWidgetGlobalKey().currentContext != null;
+
   void _reveal(TH2CanvasRevealRequest request) {
-    if (!_isCanvasLaidOut) {
-      _pendingReveal = request;
+    _pendingReveal = request;
+    applyPendingReveal();
+  }
 
-      return;
-    }
-
-    _pendingReveal = null;
-
+  @action
+  void _applyReveal(TH2CanvasRevealRequest request) {
     final Rect? target = switch (request) {
       TH2CanvasRevealSelection() => _selectionRevealRect(),
       TH2CanvasRevealScraps(:final List<int> scrapMPIDs) => _scrapsRevealRect(
@@ -3004,6 +3015,7 @@ abstract class TH2FileEditControllerBase
       target: target,
       scale: _canvasScale,
       screenSize: _screenSize,
+      obstacles: _canvasButtonsRects(),
     );
 
     if (result == null) {
@@ -3017,6 +3029,39 @@ abstract class TH2FileEditControllerBase
     } else {
       setCanvasScale(result.scale);
     }
+  }
+
+  /// Where the groups of buttons over the canvas are, in canvas coordinates.
+  List<Rect> _canvasButtonsRects() {
+    if (!_isCanvasShown) {
+      return const <Rect>[];
+    }
+
+    final List<Rect> rects = <Rect>[];
+
+    for (final MPGlobalKeyWidgetType type in const <MPGlobalKeyWidgetType>[
+      MPGlobalKeyWidgetType.contextButtons,
+      MPGlobalKeyWidgetType.drawingButtons,
+      MPGlobalKeyWidgetType.stateButtons,
+    ]) {
+      final Rect? rect = MPInteractionAux.getWidgetRectFromGlobalKey(
+        widgetGlobalKey:
+            overlayWindowController.globalKeyWidgetKeyByType[type]!,
+        ancestorGlobalKey: getTH2FileWidgetGlobalKey(),
+      );
+
+      if (rect != null) {
+        /// The Y axis of the canvas points up: the corners change places.
+        rects.add(
+          Rect.fromPoints(
+            offsetScreenToCanvas(rect.topLeft),
+            offsetScreenToCanvas(rect.bottomRight),
+          ),
+        );
+      }
+    }
+
+    return rects;
   }
 
   /// The union of the bounding boxes of the scraps [scrapMPIDs] that still
@@ -3063,7 +3108,7 @@ abstract class TH2FileEditControllerBase
     return selectionController.getSelectedElementsBoundingBoxOnCanvas();
   }
 
-  void _revealSelectionAfterFrame() {
+  void _applyPendingRevealAfterFrame() {
     final TH2EditMode expectedMode = _editMode;
 
     WidgetsBinding.instance.addPostFrameCallback((Duration _) {
@@ -3071,7 +3116,16 @@ abstract class TH2FileEditControllerBase
         return;
       }
 
-      revealSelection();
+      final TH2CanvasRevealRequest? pending = _pendingReveal;
+
+      if ((pending == null) || !_isCanvasLaidOut) {
+        return;
+      }
+
+      if (_isCanvasShown) {
+        _pendingReveal = null;
+      }
+      _applyReveal(pending);
     });
     WidgetsBinding.instance.scheduleFrame();
   }

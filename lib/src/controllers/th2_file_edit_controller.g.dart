@@ -2529,6 +2529,17 @@ mixin _$TH2FileEditController on TH2FileEditControllerBase, Store {
   }
 
   @override
+  void _applyReveal(TH2CanvasRevealRequest request) {
+    final _$actionInfo = _$TH2FileEditControllerBaseActionController
+        .startAction(name: 'TH2FileEditControllerBase._applyReveal');
+    try {
+      return super._applyReveal(request);
+    } finally {
+      _$TH2FileEditControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void moveTextCursorToElement(int mpID, {bool requestFocus = true}) {
     final _$actionInfo = _$TH2FileEditControllerBaseActionController
         .startAction(name: 'TH2FileEditControllerBase.moveTextCursorToElement');

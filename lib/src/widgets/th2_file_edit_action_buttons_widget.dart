@@ -35,6 +35,9 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
           bottom: 16,
           right: 16,
           child: Column(
+            key: th2FileEditController
+                .overlayWindowController
+                .globalKeyWidgetKeyByType[MPGlobalKeyWidgetType.drawingButtons],
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: generalActionButtons,

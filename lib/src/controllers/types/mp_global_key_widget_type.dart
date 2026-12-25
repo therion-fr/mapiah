@@ -2,6 +2,9 @@
 // Copyright (C) 2023- Mapiah Ltda
 enum MPGlobalKeyWidgetType {
   changeImageButton,
+  contextButtons,
+  drawingButtons,
   snapTargetsButton,
+  stateButtons,
   th2FileWidget,
 }
