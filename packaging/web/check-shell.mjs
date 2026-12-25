@@ -320,6 +320,17 @@ async function opensMenusWithControl(open, name, options) {
   await capture(page, `${name}-mac-text`);
   await page.keyboard.press('Escape');
 
+  // The menu of a line of the drawing names the keys: the fonts of the app don't have their symbols.
+  await shell('request', 'document/open', { file: 'plan.th2', focus: true });
+  await mapiah().locator('flt-semantics[aria-label="Scrap s1"]').first()
+    .locator('flt-semantics[role=button]').first().click();
+  await mapiah().getByText('Line Wall').first().click({ modifiers: ['Control'] });
+  for (const keys of ['Command+]', 'Command+[', 'Command+Shift+]', 'Command+Shift+[']) {
+    await mapiah().getByText(keys).first().waitFor({ timeout: FOCUS_TIMEOUT_MS });
+  }
+  await capture(page, `${name}-mac-drawing`);
+  await page.keyboard.press('Escape');
+
   // A release that never comes: the next move ends the press, and the mouse goes on as usual.
   await mapiah().evaluate(() => { window.losesRelease = true; });
   const row = mapiah().locator('flt-semantics[aria-label="a.th"]').first();

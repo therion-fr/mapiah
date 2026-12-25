@@ -10,7 +10,8 @@ import 'package:material_ui/material_ui.dart';
 /// platform's own: Cmd on macOS, Ctrl elsewhere. Labels read as Flutter's
 /// [MenuItemButton.shortcut] shows them: `Ctrl+Shift+X` on Linux and
 /// Windows, `⇧ ⌘ X` on macOS. In a browser on macOS they are words, as
-/// `Command+Shift+X`: the fonts of the app don't have the symbols. They follow
+/// `Command+Shift+X`: the fonts of the app don't have the symbols, which
+/// [MenuItemButton.shortcut] still writes there. They follow
 /// [defaultTargetPlatform].
 class MPShortcutAux {
   static const String _keySeparator = '+';
@@ -39,12 +40,14 @@ class MPShortcutAux {
     );
   }
 
-  /// The text a menu shows for [activator].
+  /// The text a menu shows for [activator]. [isWeb] tells whether Mapiah runs
+  /// in a browser.
   static String label(
     SingleActivator activator,
-    MaterialLocalizations localizations,
-  ) {
-    final bool isSymbolic = _isCupertino && !kIsWeb;
+    MaterialLocalizations localizations, {
+    bool isWeb = kIsWeb,
+  }) {
+    final bool isSymbolic = _isCupertino && !isWeb;
     final List<String> parts = isSymbolic
         ? <String>[
             if (activator.control) _symbolicControl,

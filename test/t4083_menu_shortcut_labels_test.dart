@@ -301,9 +301,6 @@ void main() {
       return controller;
     }
 
-    MenuItemButton menuItem(WidgetTester tester, String key) =>
-        tester.widget<MenuItemButton>(find.byKey(ValueKey<String>(key)));
-
     /// [activator]'s keys, as SingleActivator has no value equality.
     List<Object?> keysOf(ShortcutActivator? activator) {
       if (activator is! SingleActivator) {
@@ -319,46 +316,33 @@ void main() {
       ];
     }
 
-    void expectShortcut(
-      WidgetTester tester,
-      String key,
-      LogicalKeyboardKey trigger, {
-      bool shift = false,
-    }) {
-      expect(keysOf(menuItem(tester, key).shortcut), <Object?>[
-        trigger,
-        true,
-        false,
-        shift,
-        false,
-      ]);
+    void expectShortcut(String key, String label) {
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey<String>(key)),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+      );
     }
 
-    void expectDrawingOrderShortcuts(WidgetTester tester, String rowId) {
+    void expectDrawingOrderShortcuts(String rowId) {
       expectShortcut(
-        tester,
         'THProjectTreeRowContextMenuBringForward|$rowId',
-        LogicalKeyboardKey.bracketRight,
+        'Ctrl+]',
       );
       expectShortcut(
-        tester,
         'THProjectTreeRowContextMenuSendBackward|$rowId',
-        LogicalKeyboardKey.bracketLeft,
+        'Ctrl+[',
       );
       expectShortcut(
-        tester,
         'THProjectTreeRowContextMenuBringToFront|$rowId',
-        LogicalKeyboardKey.bracketRight,
-        shift: true,
+        'Ctrl+Shift+]',
       );
       expectShortcut(
-        tester,
         'THProjectTreeRowContextMenuSendToBack|$rowId',
-        LogicalKeyboardKey.bracketLeft,
-        shift: true,
+        'Ctrl+Shift+[',
       );
-      expect(find.text('Ctrl+]'), findsOneWidget);
-      expect(find.text('Ctrl+Shift+['), findsOneWidget);
     }
 
     testWidgets('an element row shows the drawing-order shortcuts', (
@@ -377,7 +361,7 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
-      expectDrawingOrderShortcuts(tester, rowId);
+      expectDrawingOrderShortcuts(rowId);
     }, variant: _linux);
 
     testWidgets('a scrap row shows the drawing-order shortcuts', (
@@ -396,7 +380,7 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
-      expectDrawingOrderShortcuts(tester, rowId);
+      expectDrawingOrderShortcuts(rowId);
     }, variant: _linux);
 
     testWidgets('a .th2 file row shows K on Add scrap', (

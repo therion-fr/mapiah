@@ -869,6 +869,22 @@ class _TH2ElementRow extends StatelessWidget {
         MPDrawingOrderAction.bringToFront => l10n.th2ElementTreeBringToFront,
         MPDrawingOrderAction.sendToBack => l10n.th2ElementTreeSendToBack,
       };
+      final SingleActivator shortcut = switch (action) {
+        MPDrawingOrderAction.bringForward => MPShortcutAux.primary(
+          LogicalKeyboardKey.bracketRight,
+        ),
+        MPDrawingOrderAction.sendBackward => MPShortcutAux.primary(
+          LogicalKeyboardKey.bracketLeft,
+        ),
+        MPDrawingOrderAction.bringToFront => MPShortcutAux.primary(
+          LogicalKeyboardKey.bracketRight,
+          shift: true,
+        ),
+        MPDrawingOrderAction.sendToBack => MPShortcutAux.primary(
+          LogicalKeyboardKey.bracketLeft,
+          shift: true,
+        ),
+      };
       items.add(
         MenuItemButton(
           key: ValueKey(
@@ -877,28 +893,17 @@ class _TH2ElementRow extends StatelessWidget {
           onPressed: isTextMode || preview.noOp || preview.rejection != null
               ? null
               : () => _executeOrder(action),
-          shortcut: switch (action) {
-            MPDrawingOrderAction.bringForward => MPShortcutAux.primary(
-              LogicalKeyboardKey.bracketRight,
-            ),
-            MPDrawingOrderAction.sendBackward => MPShortcutAux.primary(
-              LogicalKeyboardKey.bracketLeft,
-            ),
-            MPDrawingOrderAction.bringToFront => MPShortcutAux.primary(
-              LogicalKeyboardKey.bracketRight,
-              shift: true,
-            ),
-            MPDrawingOrderAction.sendToBack => MPShortcutAux.primary(
-              LogicalKeyboardKey.bracketLeft,
-              shift: true,
-            ),
-          },
           leadingIcon: Icon(switch (action) {
             MPDrawingOrderAction.bringForward => Icons.arrow_upward,
             MPDrawingOrderAction.sendBackward => Icons.arrow_downward,
             MPDrawingOrderAction.bringToFront => Icons.flip_to_front,
             MPDrawingOrderAction.sendToBack => Icons.flip_to_back,
           }),
+          // Not [MenuItemButton.shortcut]: in a browser on macOS it writes
+          // symbols that the fonts of the app don't have.
+          trailingIcon: Text(
+            MPShortcutAux.label(shortcut, MaterialLocalizations.of(context)),
+          ),
           child: preview.rejection == null
               ? Text(title)
               : Column(
