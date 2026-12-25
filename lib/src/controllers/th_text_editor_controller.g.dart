@@ -280,6 +280,24 @@ mixin _$THTextEditorController on THTextEditorControllerBase, Store {
     );
   }
 
+  late final _$saveFailureAtom = Atom(
+    name: 'THTextEditorControllerBase.saveFailure',
+    context: context,
+  );
+
+  @override
+  THTextSaveFailure? get saveFailure {
+    _$saveFailureAtom.reportRead();
+    return super.saveFailure;
+  }
+
+  @override
+  set saveFailure(THTextSaveFailure? value) {
+    _$saveFailureAtom.reportWrite(value, super.saveFailure, () {
+      super.saveFailure = value;
+    });
+  }
+
   late final _$loadFileAsyncAction = AsyncAction(
     'THTextEditorControllerBase.loadFile',
     context: context,
@@ -431,6 +449,30 @@ mixin _$THTextEditorController on THTextEditorControllerBase, Store {
   }
 
   @override
+  void revealUnencodableCharacter() {
+    final _$actionInfo = _$THTextEditorControllerBaseActionController
+        .startAction(
+          name: 'THTextEditorControllerBase.revealUnencodableCharacter',
+        );
+    try {
+      return super.revealUnencodableCharacter();
+    } finally {
+      _$THTextEditorControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void dismissSaveFailure() {
+    final _$actionInfo = _$THTextEditorControllerBaseActionController
+        .startAction(name: 'THTextEditorControllerBase.dismissSaveFailure');
+    try {
+      return super.dismissSaveFailure();
+    } finally {
+      _$THTextEditorControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void takeTextOnDisk() {
     final _$actionInfo = _$THTextEditorControllerBaseActionController
         .startAction(name: 'THTextEditorControllerBase.takeTextOnDisk');
@@ -457,6 +499,7 @@ pendingSelectionRequestsFocus: ${pendingSelectionRequestsFocus},
 loadState: ${loadState},
 observedRevision: ${observedRevision},
 lastOperationRejectedByProjectChange: ${lastOperationRejectedByProjectChange},
+saveFailure: ${saveFailure},
 diagnostics: ${diagnostics},
 tokens: ${tokens},
 foldRegions: ${foldRegions}

@@ -281,6 +281,7 @@ void main() {
     await pause();
     expect(timers.active, isEmpty);
     expect(writes(), isEmpty);
+    expect(text.saveFailure!.unencodable!.character, '€');
 
     text.setContent('encoding iso8859-1\n# é\n');
     await pause();
@@ -288,6 +289,7 @@ void main() {
       server.files['loose.th']!.bytes,
       latin1.encode('encoding iso8859-1\n# é\n'),
     );
+    expect(text.saveFailure, isNull);
   });
 
   test('a tab closes without a question once its file is written', () async {

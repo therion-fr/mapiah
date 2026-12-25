@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:mapiah/main.dart';
+import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/widgets/th_text_editor_widget.dart';
+import 'package:mapiah/src/widgets/th_text_save_failure_banner_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Async-load wrapper for [THTextEditorWidget], mirroring
@@ -63,7 +65,20 @@ class _THTextEditorTabBodyWidgetState extends State<THTextEditorTabBodyWidget> {
           );
         }
 
-        return THTextEditorWidget(controller: widget.controller);
+        return LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) => Column(
+            children: <Widget>[
+              THTextSaveFailureBannerWidget(
+                controller: widget.controller,
+                maxHeight:
+                    constraints.maxHeight * mpTextSaveFailureMaxHeightFactor,
+              ),
+              Expanded(
+                child: THTextEditorWidget(controller: widget.controller),
+              ),
+            ],
+          ),
+        );
       },
     );
   }

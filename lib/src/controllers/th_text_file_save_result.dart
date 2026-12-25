@@ -66,6 +66,9 @@ class THTextFileSaveResult {
 
   final THTextFileSaveStatus status;
 
+  /// What the encoding or the write threw, or `null`.
+  final Object? error;
+
   const THTextFileSaveResult({
     required this.canonicalPath,
     required this.projectEpoch,
@@ -73,6 +76,7 @@ class THTextFileSaveResult {
     required this.writtenRevision,
     required this.currentRevision,
     required this.status,
+    this.error,
   });
 
   bool get isCurrentRevisionSaved =>

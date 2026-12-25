@@ -2965,6 +2965,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textEditorUndoTooltip => 'Undo (Ctrl+Z)';
 
   @override
+  String textSaveFailedDestination(Object fileName) {
+    return '\"$fileName\" is not saved: this file is already open or already part of the project. Choose another name.';
+  }
+
+  @override
+  String textSaveFailedDetail(Object error) {
+    return 'Detail: $error';
+  }
+
+  @override
+  String textSaveFailedEncoding(
+    Object fileName,
+    Object character,
+    Object line,
+    Object encoding,
+  ) {
+    return '\"$fileName\" is not saved. The character \"$character\", on line $line, doesn\'t exist in the encoding $encoding. Replace it, or change the line \"encoding $encoding\" to \"encoding UTF-8\", then save.';
+  }
+
+  @override
+  String get textSaveFailedGoToLine => 'Go to the line';
+
+  @override
+  String textSaveFailedOther(Object fileName) {
+    return '\"$fileName\" is not saved. Copy its text, then close its tab and open the file again.';
+  }
+
+  @override
+  String textSaveFailedWrite(Object fileName) {
+    return '\"$fileName\" is not saved: Mapiah could not write the file. Check that the disk has free space and that you are allowed to write in the folder, then save again.';
+  }
+
+  @override
   String get th2ActiveScrapCantBeHiddenTooltip =>
       'The active scrap can\'t be hidden';
 

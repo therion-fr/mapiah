@@ -4425,6 +4425,54 @@
     "description": "Tooltip for the text editor's undo button. Used on: THTextEditorWidget._buildToolbar",
     "type": "text"
   },
+  "textSaveFailedDestination": "\"{fileName}\" is not saved: this file is already open or already part of the project. Choose another name.",
+  "@textSaveFailedDestination": {
+    "description": "Banner above the text of a .th or thconfig tab when Save as was given a file that is open or in the project. Used on: THTextSaveFailureBannerWidget",
+    "type": "text",
+    "placeholders": {
+      "fileName": {}
+    }
+  },
+  "textSaveFailedDetail": "Detail: {error}",
+  "@textSaveFailedDetail": {
+    "description": "Second paragraph of the banner of a file that can't be saved: the error as the system gives it, not translated. Used on: THTextSaveFailureBannerWidget",
+    "type": "text",
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "textSaveFailedEncoding": "\"{fileName}\" is not saved. The character \"{character}\", on line {line}, doesn't exist in the encoding {encoding}. Replace it, or change the line \"encoding {encoding}\" to \"encoding UTF-8\", then save.",
+  "@textSaveFailedEncoding": {
+    "description": "Banner above the text of a .th or thconfig tab when its encoding lacks one of its characters. {character} may be a code such as U+200B, for an invisible one. Used on: THTextSaveFailureBannerWidget",
+    "type": "text",
+    "placeholders": {
+      "fileName": {},
+      "character": {},
+      "line": {},
+      "encoding": {}
+    }
+  },
+  "textSaveFailedGoToLine": "Go to the line",
+  "@textSaveFailedGoToLine": {
+    "description": "Button of the banner of a file that can't be saved: selects the character that its encoding lacks. Used on: THTextSaveFailureBannerWidget",
+    "type": "text"
+  },
+  "textSaveFailedOther": "\"{fileName}\" is not saved. Copy its text, then close its tab and open the file again.",
+  "@textSaveFailedOther": {
+    "description": "Banner above the text of a .th or thconfig tab that can't be saved for a cause the user can't correct in the text. Used on: THTextSaveFailureBannerWidget",
+    "type": "text",
+    "placeholders": {
+      "fileName": {}
+    }
+  },
+  "textSaveFailedWrite": "\"{fileName}\" is not saved: Mapiah could not write the file. Check that the disk has free space and that you are allowed to write in the folder, then save again.",
+  "@textSaveFailedWrite": {
+    "description": "Banner above the text of a .th or thconfig tab when its file can't be written. Used on: THTextSaveFailureBannerWidget",
+    "type": "text",
+    "placeholders": {
+      "fileName": {}
+    }
+  },
   "th2ActiveScrapCantBeHiddenTooltip": "The active scrap can't be hidden",
   "@th2ActiveScrapCantBeHiddenTooltip": {
     "description": "Tooltip of the disabled visibility button of the active scrap. Used on: TH2ElementTreeRowWidget"

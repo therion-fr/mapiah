@@ -24,6 +24,7 @@ import 'package:mapiah/src/controllers/th_text_file_revert_result.dart';
 import 'package:mapiah/src/controllers/th_text_file_save_as_result.dart';
 import 'package:mapiah/src/controllers/th_text_file_save_result.dart';
 import 'package:mapiah/src/controllers/th_text_project_content_snapshot.dart';
+import 'package:mapiah/src/controllers/th_text_save_failure.dart';
 import 'package:mapiah/src/elements/th_project/th_config_file_node.dart';
 import 'package:mapiah/src/elements/th_project/th_data_file_node.dart';
 import 'package:mapiah/src/elements/th_project/th_missing_file_node.dart';
@@ -164,6 +165,11 @@ abstract class THTextEditorControllerBase
   /// [revert] could not act because the project moved to a newer epoch/root.
   @observable
   bool lastOperationRejectedByProjectChange = false;
+
+  /// Why the last save failed, or `null`. It stays until the file is saved or
+  /// its changes are dropped, so the user has the time to act on it.
+  @observable
+  THTextSaveFailure? saveFailure;
 
   /// The `(projectEpoch, rootPath)` this controller is bound to, or `null`
   /// while it is unbound (path not tracked by any open project). Immutable
@@ -335,6 +341,7 @@ abstract class THTextEditorControllerBase
       cursorColumn = 0;
       collapsedFoldStarts = ObservableSet<int>();
       lastOperationRejectedByProjectChange = false;
+      saveFailure = null;
       loadFailureTechnicalMessage = null;
       loadState = THTextEditorLoadState.loaded;
     } catch (error, stackTrace) {
@@ -444,6 +451,7 @@ abstract class THTextEditorControllerBase
 
       content = newContent;
       isDirty = newContent != _localSavedContent;
+      _clearSaveFailureOfCleanText();
 
       return true;
     }
@@ -468,6 +476,7 @@ abstract class THTextEditorControllerBase
     content = newContent;
     isDirty = _projectController.isFileDirty(canonicalPath);
     observedRevision = revision;
+    _clearSaveFailureOfCleanText();
 
     final int capturedEpoch = _ownedProjectEpoch!;
     final String capturedRoot = _ownedRootPath!;
@@ -577,6 +586,14 @@ abstract class THTextEditorControllerBase
   @override
   @action
   Future<THTextFileSaveResult> save() async {
+    final THTextFileSaveResult result = await _save();
+
+    _noteSaveResult(result);
+
+    return result;
+  }
+
+  Future<THTextFileSaveResult> _save() async {
     if (!isProjectBound) {
       final THTextProjectContentSnapshot? projectCopy = isDirty
           ? _projectCopyOfUntracked()
@@ -671,6 +688,10 @@ abstract class THTextEditorControllerBase
       canonicalPath,
       mpLocator.appLocalizations.thProjectSaveDivergedCopy(canonicalPath),
     );
+    saveFailure = THTextSaveFailure(
+      cause: THTextSaveFailureCause.divergedCopy,
+      path: canonicalPath,
+    );
 
     return THTextFileSaveResult(
       canonicalPath: canonicalPath,
@@ -686,16 +707,16 @@ abstract class THTextEditorControllerBase
   Future<THTextFileSaveResult> _saveUntracked() async {
     final String savedText = content;
     final THTextFileSaveStatus status;
+    Object? error;
 
     if (canonicalPath.isEmpty) {
       status = THTextFileSaveStatus.unknownPath;
     } else if (!isDirty) {
       status = THTextFileSaveStatus.alreadySaved;
     } else {
-      final THTextFileSaveStatus writeStatus = await _writeUntracked(
-        canonicalPath,
-        savedText,
-      );
+      final THTextFileSaveStatus writeStatus;
+
+      (writeStatus, error) = await _writeUntracked(canonicalPath, savedText);
 
       if (writeStatus == THTextFileSaveStatus.saved) {
         _localSavedContent = savedText;
@@ -718,11 +739,16 @@ abstract class THTextEditorControllerBase
           : null,
       currentRevision: observedRevision,
       status: status,
+      error: error,
     );
   }
 
   /// Writes [text] to [path] in the encoding its `encoding` line names.
-  Future<THTextFileSaveStatus> _writeUntracked(String path, String text) async {
+  /// Returns also what the encoding or the write threw.
+  Future<(THTextFileSaveStatus, Object?)> _writeUntracked(
+    String path,
+    String text,
+  ) async {
     final Uint8List bytes;
 
     try {
@@ -737,7 +763,7 @@ abstract class THTextEditorControllerBase
         stackTrace: stackTrace,
       );
 
-      return THTextFileSaveStatus.serializationFailed;
+      return (THTextFileSaveStatus.serializationFailed, error);
     }
 
     try {
@@ -749,15 +775,184 @@ abstract class THTextEditorControllerBase
         stackTrace: stackTrace,
       );
 
-      return THTextFileSaveStatus.writeFailed;
+      return (THTextFileSaveStatus.writeFailed, error);
     }
 
-    return THTextFileSaveStatus.saved;
+    return (THTextFileSaveStatus.saved, null);
   }
 
   @override
   void applyExternalSaveResult(THTextFileSaveResult result) {
     _applySaveResult(result);
+    _noteSaveResult(result);
+  }
+
+  /// Keeps in [saveFailure] what [result] says of the last save.
+  void _noteSaveResult(THTextFileSaveResult result) {
+    switch (result.status) {
+      case THTextFileSaveStatus.supersededBeforeWrite:
+
+        /// The user typed meanwhile, or [_rejectDivergedSave] said why.
+        return;
+      case THTextFileSaveStatus.saved:
+      case THTextFileSaveStatus.alreadySaved:
+      case THTextFileSaveStatus.savedButSuperseded:
+      case THTextFileSaveStatus.writtenAfterProjectChange:
+        saveFailure = null;
+      case THTextFileSaveStatus.serializationFailed:
+        saveFailure = _encodingFailure(result.canonicalPath, result.error);
+      case THTextFileSaveStatus.writeFailed:
+        saveFailure = _failure(
+          THTextSaveFailureCause.write,
+          result.canonicalPath,
+          result.error,
+        );
+      case THTextFileSaveStatus.projectChangedBeforeWrite:
+      case THTextFileSaveStatus.reparseFailed:
+      case THTextFileSaveStatus.unknownPath:
+      case THTextFileSaveStatus.unsupportedNode:
+        saveFailure = _failure(
+          THTextSaveFailureCause.other,
+          result.canonicalPath,
+          result.error,
+        );
+    }
+
+    /// The changes may have been dropped during the save.
+    _clearSaveFailureOfCleanText();
+  }
+
+  /// Keeps in [saveFailure] what [result] says of the last _Save as…_, which
+  /// may fail for a text without unsaved changes too. Returns [result].
+  ///
+  /// [requestedText] is the text that was to be written, when the user may have
+  /// typed before it was encoded: the project parses its files again between the
+  /// two. The other saves encode the text without waiting once they have checked
+  /// its revision.
+  THTextFileSaveAsResult _noteSaveAsResult(
+    THTextFileSaveAsResult result, {
+    String? requestedText,
+  }) {
+    switch (result.status) {
+      case THTextFileSaveAsStatus.cancelled:
+      case THTextFileSaveAsStatus.supersededBeforeWrite:
+        break;
+      case THTextFileSaveAsStatus.saved:
+      case THTextFileSaveAsStatus.writtenAfterProjectChange:
+        saveFailure = null;
+      case THTextFileSaveAsStatus.serializationFailed:
+        final THTextSaveFailure failure = _encodingFailure(
+          result.newCanonicalPath,
+          result.error,
+        );
+        final bool isCorrected =
+            (requestedText != null) &&
+            (requestedText != content) &&
+            (failure.cause != THTextSaveFailureCause.encoding);
+
+        /// The next save tells whether the text typed meanwhile can be written.
+        saveFailure = isCorrected ? null : failure;
+      case THTextFileSaveAsStatus.writeFailed:
+        saveFailure = _failure(
+          THTextSaveFailureCause.write,
+          result.newCanonicalPath,
+          result.error,
+        );
+      case THTextFileSaveAsStatus.destinationCollision:
+        saveFailure = _failure(
+          THTextSaveFailureCause.destinationCollision,
+          result.newCanonicalPath,
+          null,
+        );
+      case THTextFileSaveAsStatus.projectChangedBeforeWrite:
+      case THTextFileSaveAsStatus.reparseFailed:
+      case THTextFileSaveAsStatus.unknownPath:
+      case THTextFileSaveAsStatus.unsupportedNode:
+      case THTextFileSaveAsStatus.rebuildFailed:
+        saveFailure = _failure(
+          THTextSaveFailureCause.other,
+          result.oldCanonicalPath,
+          result.error,
+        );
+    }
+
+    return result;
+  }
+
+  THTextSaveFailure _failure(
+    THTextSaveFailureCause cause,
+    String path,
+    Object? error,
+  ) => THTextSaveFailure(cause: cause, path: path, detail: error?.toString());
+
+  /// The first character of the text that its encoding lacks. When there is
+  /// none, something else kept the text from being encoded.
+  THTextSaveFailure _encodingFailure(String path, Object? error) {
+    final String encodingName = THProjectParser.encodingOfContent(content);
+    final MPUnencodableCharacter? unencodable = MPEncodingAux.firstUnencodable(
+      content,
+      encodingName,
+    );
+
+    if (unencodable == null) {
+      return _failure(THTextSaveFailureCause.other, path, error);
+    }
+
+    return THTextSaveFailure(
+      cause: THTextSaveFailureCause.encoding,
+      path: path,
+      unencodable: unencodable,
+      encodingName: encodingName,
+    );
+  }
+
+  void _clearSaveFailureOfCleanText() {
+    if (!isDirty) {
+      saveFailure = null;
+    }
+  }
+
+  /// Selects the character that [saveFailure] is about, or the next one the
+  /// encoding lacks when the text changed since. Only gives the focus to the
+  /// text when there is none left. The text loses the focus first, for the
+  /// reason [_focusTextAgain] gives: the selection brings it back.
+  @action
+  void revealUnencodableCharacter() {
+    final THTextSaveFailure? failure = saveFailure;
+
+    if (failure?.cause != THTextSaveFailureCause.encoding) {
+      return;
+    }
+
+    final THTextSaveFailure current = _encodingFailure(failure!.path, null);
+    final MPUnencodableCharacter? unencodable = current.unencodable;
+
+    if (unencodable == null) {
+      _focusTextAgain();
+
+      return;
+    }
+
+    saveFailure = current;
+    textFieldFocusNode.unfocus();
+    revealRange(TextRange(start: unencodable.offset, end: unencodable.end));
+  }
+
+  /// Hides [saveFailure], for a text without unsaved changes: only another
+  /// _Save as…_ would hide it otherwise.
+  @action
+  void dismissSaveFailure() {
+    saveFailure = null;
+    _focusTextAgain();
+  }
+
+  /// Gives the focus to the text after a click on a button. In a browser, the
+  /// click takes the keys from the text while Flutter still counts it as
+  /// focused: only a new focus brings them back, and the unfocus is applied in
+  /// a microtask.
+  void _focusTextAgain() {
+    textFieldFocusNode.unfocus();
+    scheduleMicrotask(textFieldFocusNode.requestFocus);
   }
 
   void _applySaveResult(THTextFileSaveResult result) {
@@ -790,20 +985,22 @@ abstract class THTextEditorControllerBase
         lastOperationRejectedByProjectChange = true;
       }
 
-      return THTextFileSaveAsResult(
-        oldCanonicalPath: canonicalPath,
-        newCanonicalPath: canonicalPath,
-        projectEpoch: _ownedProjectEpoch ?? -1,
-        requestedRevision: observedRevision,
-        writtenRevision: null,
-        status: switch (flush.status) {
-          THProjectReparseFlushStatus.projectChanged =>
-            THTextFileSaveAsStatus.projectChangedBeforeWrite,
-          THProjectReparseFlushStatus.superseded =>
-            THTextFileSaveAsStatus.supersededBeforeWrite,
-          _ => THTextFileSaveAsStatus.reparseFailed,
-        },
-        isRootChange: false,
+      return _noteSaveAsResult(
+        THTextFileSaveAsResult(
+          oldCanonicalPath: canonicalPath,
+          newCanonicalPath: canonicalPath,
+          projectEpoch: _ownedProjectEpoch ?? -1,
+          requestedRevision: observedRevision,
+          writtenRevision: null,
+          status: switch (flush.status) {
+            THProjectReparseFlushStatus.projectChanged =>
+              THTextFileSaveAsStatus.projectChangedBeforeWrite,
+            THProjectReparseFlushStatus.superseded =>
+              THTextFileSaveAsStatus.supersededBeforeWrite,
+            _ => THTextFileSaveAsStatus.reparseFailed,
+          },
+          isRootChange: false,
+        ),
       );
     }
 
@@ -866,16 +1063,18 @@ abstract class THTextEditorControllerBase
         writtenRevision: saveResult.writtenRevision,
         status: _mapSaveStatusToSaveAsStatus(saveResult.status),
         isRootChange: false,
+        error: saveResult.error,
       );
     }
 
     if (!isProjectBound) {
-      return _saveAsUntracked(destination);
+      return _noteSaveAsResult(await _saveAsUntracked(destination));
     }
 
     final int capturedEpoch = _ownedProjectEpoch!;
     final String capturedRoot = _ownedRootPath!;
     final int requestedRevision = observedRevision;
+    final String requestedText = content;
 
     final THTextFileSaveAsResult result = await _projectController
         .saveTextProjectFileAs(
@@ -909,7 +1108,7 @@ abstract class THTextEditorControllerBase
       lastOperationRejectedByProjectChange = true;
     }
 
-    return result;
+    return _noteSaveAsResult(result, requestedText: requestedText);
   }
 
   THTextFileSaveAsStatus _mapSaveStatusToSaveAsStatus(
@@ -962,7 +1161,7 @@ abstract class THTextEditorControllerBase
     }
 
     final String savedText = content;
-    final THTextFileSaveStatus status = await _writeUntracked(
+    final (THTextFileSaveStatus status, Object? error) = await _writeUntracked(
       destination,
       savedText,
     );
@@ -976,6 +1175,7 @@ abstract class THTextEditorControllerBase
         writtenRevision: null,
         status: _mapSaveStatusToSaveAsStatus(status),
         isRootChange: false,
+        error: error,
       );
     }
 
@@ -1022,6 +1222,7 @@ abstract class THTextEditorControllerBase
             );
         content = projectCopy.content;
         _bindToProject(projectCopy);
+        saveFailure = null;
       }
 
       return;
@@ -1035,6 +1236,7 @@ abstract class THTextEditorControllerBase
         content = snapshot.content;
         observedRevision = snapshot.currentRevision;
         isDirty = snapshot.isDirty;
+        saveFailure = null;
       }
 
       return;
@@ -1058,11 +1260,13 @@ abstract class THTextEditorControllerBase
           observedRevision = snapshot.currentRevision;
         }
         isDirty = false;
+        saveFailure = null;
       case THTextFileRevertStatus.superseded:
         if (snapshot != null) {
           content = snapshot.content;
           observedRevision = snapshot.currentRevision;
           isDirty = snapshot.isDirty;
+          saveFailure = null;
         }
       case THTextFileRevertStatus.projectChanged:
         lastOperationRejectedByProjectChange = true;
@@ -1094,6 +1298,7 @@ abstract class THTextEditorControllerBase
     } else {
       content = projectCopy.content;
       _bindToProject(projectCopy);
+      saveFailure = null;
     }
 
     _undoHistory.clear();
@@ -1120,6 +1325,7 @@ abstract class THTextEditorControllerBase
       _localSavedContent = diskContent;
       observedRevision = 0;
       isDirty = false;
+      saveFailure = null;
     } catch (error, stackTrace) {
       mpLocator.mpLog.e(
         '[THTextEditorController] revert disk read failed for $canonicalPath',

@@ -466,6 +466,49 @@ const steps = {
     assert.equal(await closes(), false, 'does not ask once saved');
   },
 
+  'says why a text is not saved, without stopping the person': async (open, name) => {
+    const { draft, page, mapiah, shell, received, waitFor, where } = await open();
+    const states = async () => (await received('document/saveState')).map(({ state }) => state);
+    const text = 'encoding iso8859-1\nsurvey a # 3 €\nendsurvey\n# ';
+    const goToLine = mapiah().getByRole('button', { name: 'Go to the line' });
+    // Not the copy that a screen reader gets for a moment, which has the same text.
+    const message = mapiah().locator('span', { hasText: 'The character "€", on line 2, ' });
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('request', 'document/open', { file: 'a.th', focus: true });
+    assert.match(await where(), /^mapiah textarea/);
+    await page.keyboard.press('Control+a');
+    await page.keyboard.insertText(text);
+
+    // The keys go on in the text while Mapiah tries to save by itself and the message comes.
+    const words = 'one two three four five six seven eight nine ten';
+    for (const word of words.split(' ')) {
+      await page.keyboard.type(`${word} `);
+      await page.waitForTimeout(SETTLE_MS * 2);
+    }
+    await message.waitFor({ timeout: FOCUS_TIMEOUT_MS });
+    assert.match(await where(), /^mapiah textarea/);
+    assert.equal((await states()).at(-1), 'stopped');
+    assert.equal(draft.files['a.th'], DRAFT['a.th'], 'nothing is written');
+    await capture(page, `${name}-not-saved`);
+    await shell('notify', 'appearance/changed', { textScale: 2, theme: 'light' });
+    await page.evaluate(() => { document.getElementById('frame').style.width = '480px'; });
+    await page.waitForTimeout(START_SETTLE_MS);
+    await capture(page, `${name}-not-saved-200`);
+    await shell('notify', 'appearance/changed', { textScale: 1, theme: 'light' });
+    await page.evaluate(() => { document.getElementById('frame').style.width = ''; });
+    await page.waitForTimeout(START_SETTLE_MS);
+
+    // The button selects the character, and the next key replaces it.
+    await goToLine.click();
+    assert.match(await where(), /^mapiah textarea/);
+    await page.keyboard.type('e');
+    await message.waitFor({ state: 'detached', timeout: FOCUS_TIMEOUT_MS });
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.equal((await states()).at(-1), 'saved');
+    assert.equal(draft.files['a.th'], `${text.replace('€', 'e')}${words} `);
+  },
+
   'asks before a text is lost without a frame': async (open) => {
     const { page, closes } = await open(`${BASE}?depot=club/exemple&brouillon=essai&topo=thconfig`);
     await page.locator('flt-semantics[aria-label="a.th"]').first().click({ timeout: START_TIMEOUT_MS });

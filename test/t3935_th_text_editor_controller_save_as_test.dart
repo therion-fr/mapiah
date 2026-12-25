@@ -5,13 +5,17 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mapiah/src/auxiliary/mp_encoding_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/controllers/th_project_controller.dart';
 import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
 import 'package:mapiah/src/controllers/th_text_file_save_as_result.dart';
+import 'package:mapiah/src/controllers/th_text_save_failure.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations_en.dart';
 import 'package:mapiah/src/mp_file_read_write/th_project_path_resolver.dart';
 import 'package:path/path.dart' as p;
 
+import 'th_project_controller_operations_fake.dart';
 import 'th_project_controller_test_aux.dart';
 import 'th_test_aux.dart';
 
@@ -403,7 +407,116 @@ void main() {
         expect(result.status, THTextFileSaveAsStatus.destinationCollision);
         expect(controller.canonicalPath, caveOneCanonical);
         expect(controller.isDirty, isFalse);
+        expect(
+          controller.saveFailure,
+          THTextSaveFailure(
+            cause: THTextSaveFailureCause.destinationCollision,
+            path: caveTwoCanonical,
+          ),
+        );
+        controller.dismissSaveFailure();
+        expect(controller.saveFailure, isNull);
       },
     );
+  });
+
+  group('THTextEditorController.saveAs says why it failed', () {
+    /// An editor of `cave_one.th` whose _Save as…_ picks [answers] in turn.
+    Future<THTextEditorController> open(
+      THProjectController project,
+      List<String?> answers,
+    ) async {
+      await project.openProject(p.join(tempDir!.path, 'thconfig'));
+
+      final THTextEditorController controller = THTextEditorController(
+        projectController: project,
+        saveAsFilePicker:
+            ({
+              required String dialogTitle,
+              required String fileName,
+              String? initialDirectory,
+              required FileType type,
+              List<String>? allowedExtensions,
+            }) async {
+              final String? answer = answers.removeAt(0);
+
+              return (answer == null)
+                  ? null
+                  : Uri.file(p.join(tempDir!.path, answer));
+            },
+      );
+
+      activeController = controller;
+      await controller.loadFile(p.join(tempDir!.path, 'cave_one.th'));
+
+      return controller;
+    }
+
+    setUp(() {
+      tempDir = THProjectControllerTestAux.copyFixtureToTemp(
+        'multiple-sources',
+      );
+    });
+
+    test('a character the encoding lacks', () async {
+      final THTextEditorController controller = await open(
+        mpLocator.thProjectController,
+        <String?>['copy.th', null, 'copy.th'],
+      );
+      const String text = 'encoding ISO8859-1\nsurvey a # €\nendsurvey\n';
+
+      controller.setContent(text);
+      expect(
+        (await controller.saveAs()).status,
+        THTextFileSaveAsStatus.serializationFailed,
+      );
+
+      final THTextSaveFailure failure = THTextSaveFailure(
+        cause: THTextSaveFailureCause.encoding,
+        path: canonicalPath(p.join(tempDir!.path, 'copy.th')),
+        unencodable: MPUnencodableCharacter(
+          character: '€',
+          line: 2,
+          offset: text.indexOf('€'),
+        ),
+        encodingName: 'ISO8859-1',
+      );
+
+      expect(controller.saveFailure, failure);
+
+      /// Nothing is said of a dialog the user cancels.
+      expect(
+        (await controller.saveAs()).status,
+        THTextFileSaveAsStatus.cancelled,
+      );
+      expect(controller.saveFailure, failure);
+
+      controller.setContent(text.replaceFirst('€', 'e'));
+      expect((await controller.saveAs()).status, THTextFileSaveAsStatus.saved);
+      expect(controller.saveFailure, isNull);
+    });
+
+    test('a write that fails, for a text without changes', () async {
+      final FakeProjectOperations fake = FakeProjectOperations()
+        ..writeError = const FileSystemException('denied');
+      final THTextEditorController controller = await open(
+        THProjectController(operations: fake.build()),
+        <String?>['copy.th'],
+      );
+
+      expect(controller.isDirty, isFalse);
+      expect(
+        (await controller.saveAs()).status,
+        THTextFileSaveAsStatus.writeFailed,
+      );
+      expect(
+        controller.saveFailure,
+        THTextSaveFailure(
+          cause: THTextSaveFailureCause.write,
+          path: canonicalPath(p.join(tempDir!.path, 'copy.th')),
+          detail: '${fake.writeError}',
+        ),
+      );
+    });
   });
 }

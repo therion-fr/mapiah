@@ -2,6 +2,7 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show TextRange;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,8 +10,10 @@ import 'package:mapiah/src/controllers/th_project_controller.dart';
 import 'package:mapiah/src/controllers/th_project_reparse_flush_result.dart';
 import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
 import 'package:mapiah/src/controllers/th_text_file_revert_result.dart';
+import 'package:mapiah/src/auxiliary/mp_encoding_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/controllers/th_text_file_save_as_result.dart';
+import 'package:mapiah/src/controllers/th_text_save_failure.dart';
 import 'package:mapiah/src/controllers/th_text_file_save_result.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations_en.dart';
 import 'package:mapiah/src/elements/th_project/th_config_file_node.dart';
@@ -771,11 +774,19 @@ void main() {
           controller.projectErrors.last.message,
           MPLocator().appLocalizations.thProjectSaveDivergedCopy(loose),
         );
+        expect(
+          editor.saveFailure,
+          THTextSaveFailure(
+            cause: THTextSaveFailureCause.divergedCopy,
+            path: loose,
+          ),
+        );
 
         /// Revert takes the project's text, and Undo the typed one again.
         await editor.revert();
         expect(editor.content, projectText);
         expect(editor.isDirty, !isCommandSaved);
+        expect(editor.saveFailure, isNull);
         editor.undo();
         expect(editor.content, 'survey typed\nendsurvey\n');
         expect((await editor.save()).status, THTextFileSaveStatus.saved);
@@ -794,9 +805,283 @@ void main() {
         (await editor.saveAs()).status,
         THTextFileSaveAsStatus.destinationCollision,
       );
+      expect(
+        editor.saveFailure,
+        THTextSaveFailure(
+          cause: THTextSaveFailureCause.destinationCollision,
+          path: caveOne,
+        ),
+      );
       expect(File(caveOne).readAsStringSync(), before);
       expect(editor.canonicalPath, loose);
       expect(editor.isDirty, isTrue);
+    });
+  });
+
+  group('why a save failed', () {
+    const String latin1Text = 'encoding ISO8859-1\n# été\n';
+
+    /// An editor of a file of a project whose operations are [fake]'s, and
+    /// whose _Save as…_ picks `copy.th`.
+    Future<THTextEditorController> openInProject(
+      FakeProjectOperations fake,
+    ) async {
+      final (THProjectController controller, _, String caveOne) =
+          await openMultipleSources(fake: fake);
+      final THTextEditorController editor = THTextEditorController(
+        projectController: controller,
+        saveAsFilePicker: ({
+          required String dialogTitle,
+          required String fileName,
+          String? initialDirectory,
+          required FileType type,
+          List<String>? allowedExtensions,
+        }) async => Uri.file(p.join(tempDir!.path, 'copy.th')),
+      );
+
+      addTearDown(editor.dispose);
+      await editor.loadFile(caveOne);
+
+      return editor;
+    }
+
+    void expectEuroFailure(THTextEditorController editor) {
+      expect(
+        editor.saveFailure,
+        THTextSaveFailure(
+          cause: THTextSaveFailureCause.encoding,
+          path: editor.canonicalPath,
+          unencodable: MPUnencodableCharacter(
+            character: '€',
+            line: 3,
+            offset: editor.content.indexOf('€'),
+          ),
+          encodingName: 'ISO8859-1',
+        ),
+      );
+    }
+
+    for (final bool isInProject in <bool>[true, false]) {
+      final String place = isInProject ? 'project' : 'loose';
+
+      Future<THTextEditorController> open() => isInProject
+          ? openInProject(FakeProjectOperations())
+          : openLoose(latin1.encode(latin1Text));
+
+      test('the character its encoding lacks ($place)', () async {
+        final THTextEditorController editor = await open();
+        final List<int> before = File(editor.canonicalPath).readAsBytesSync();
+
+        editor.setContent('$latin1Text# €\n');
+        expect(editor.saveFailure, isNull);
+        await editor.save();
+        expectEuroFailure(editor);
+        expect(File(editor.canonicalPath).readAsBytesSync(), before);
+
+        /// It stays while the user types, until the file is saved.
+        editor.setContent('$latin1Text# 5 €\n');
+        expect(editor.saveFailure, isNotNull);
+        editor.setContent('encoding UTF-8\n# été\n# €\n');
+        expect(editor.saveFailure, isNotNull);
+        expect((await editor.save()).status, THTextFileSaveStatus.saved);
+        expect(editor.saveFailure, isNull);
+      });
+
+      test('the failure goes with the changes ($place)', () async {
+        final THTextEditorController editor = await open();
+        final String original = editor.content;
+
+        editor.setContent('$latin1Text# €\n');
+        await editor.save();
+        expect(editor.saveFailure, isNotNull);
+        await editor.revert();
+        expect(editor.content, original);
+        expect(editor.saveFailure, isNull);
+
+        editor.setContent('$latin1Text# €\n');
+        await editor.save();
+        expect(editor.saveFailure, isNotNull);
+        await editor.loadFile(editor.canonicalPath);
+        expect(editor.saveFailure, isNull);
+      });
+    }
+
+    test('the text of the disk, typed or taken again', () async {
+      final THTextEditorController editor = await openLoose(
+        latin1.encode(latin1Text),
+      );
+
+      editor.setContent('$latin1Text# €\n');
+      await editor.save();
+      expectEuroFailure(editor);
+      editor.setContent(latin1Text);
+      expect(editor.saveFailure, isNull);
+
+      editor.setContent('$latin1Text# €\n');
+      await editor.save();
+      expectEuroFailure(editor);
+      editor.takeTextOnDisk();
+      expect(editor.saveFailure, isNull);
+    });
+
+    test('a write that fails in the project', () async {
+      final FakeProjectOperations fake = FakeProjectOperations();
+      final THTextEditorController editor = await openInProject(fake);
+
+      fake.writeError = const FileSystemException('denied');
+      editor.setContent('survey y\nendsurvey\n');
+
+      final THTextFileSaveResult result = await editor.save();
+
+      expect(result.error, fake.writeError);
+      expect(
+        editor.saveFailure,
+        THTextSaveFailure(
+          cause: THTextSaveFailureCause.write,
+          path: editor.canonicalPath,
+          detail: '${fake.writeError}',
+        ),
+      );
+
+      fake.writeError = null;
+      await editor.save();
+      expect(editor.saveFailure, isNull);
+    });
+
+    test('a write that fails outside the project', () async {
+      final THTextEditorController editor = await openLoose(
+        latin1.encode(latin1Text),
+      );
+
+      editor.setContent('# x\n');
+      tempDir!.deleteSync(recursive: true);
+      await editor.save();
+      expect(editor.saveFailure!.cause, THTextSaveFailureCause.write);
+      expect(editor.saveFailure!.detail, isNotEmpty);
+    });
+
+    test('an encoding that fails for no character of the text', () async {
+      final FakeProjectOperations fake = FakeProjectOperations();
+      final THTextEditorController editor = await openInProject(fake);
+
+      fake.encodeError = StateError('boom');
+      editor.setContent('survey x\nendsurvey\n');
+      await editor.save();
+      expect(
+        editor.saveFailure,
+        THTextSaveFailure(
+          cause: THTextSaveFailureCause.other,
+          path: editor.canonicalPath,
+          detail: '${fake.encodeError}',
+        ),
+      );
+    });
+
+    test('typing during the write is no failure', () async {
+      final FakeProjectOperations fake = FakeProjectOperations();
+      final THTextEditorController editor = await openInProject(fake);
+      final MPAsyncGate gate = fake.writeGate = MPAsyncGate();
+
+      editor.setContent('survey one\nendsurvey\n');
+
+      final Future<THTextFileSaveResult> save = editor.save();
+
+      await gate.started;
+      editor.setContent('survey two\nendsurvey\n');
+      gate.release();
+      expect((await save).status, THTextFileSaveStatus.savedButSuperseded);
+      expect(editor.saveFailure, isNull);
+      editor.cancelPendingReparse();
+    });
+
+    for (final (String name, String typed, int? line)
+        in <(String, String, int?)>[
+          ('corrected', '$latin1Text# euros\n', null),
+          ('still wrong', '$latin1Text# more\n# 5 €\n', 4),
+          ('unchanged', '$latin1Text# €\n', 3),
+        ]) {
+      test('a text typed during Save as: $name', () async {
+        final FakeProjectOperations fake = FakeProjectOperations();
+        final THTextEditorController editor = await openInProject(fake);
+
+        editor.setContent('$latin1Text# €\n');
+
+        /// Parsed before, so the gate holds the parse of _Save as…_ itself.
+        await editor.flushPendingReparse();
+
+        final MPAsyncGate gate = fake.parseGate = MPAsyncGate();
+        final Future<THTextFileSaveAsResult> save = editor.saveAs();
+
+        await gate.started;
+        if (line != 3) {
+          editor.setContent(typed);
+        }
+        gate.release();
+        expect((await save).status, THTextFileSaveAsStatus.serializationFailed);
+        expect(editor.content, typed);
+        expect(editor.saveFailure?.unencodable?.line, line);
+        expect(editor.saveFailure == null, line == null);
+        editor.cancelPendingReparse();
+      });
+    }
+
+    test('a text corrected while Save reads it is no failure', () async {
+      final FakeProjectOperations fake = FakeProjectOperations();
+      final THTextEditorController editor = await openInProject(fake);
+      final MPAsyncGate gate = fake.parseGate = MPAsyncGate();
+
+      editor.setContent('$latin1Text# €\n');
+
+      final Future<THTextFileSaveResult> save = editor.save();
+
+      await gate.started;
+      editor.setContent('$latin1Text# euros\n');
+      gate.release();
+      expect((await save).status, THTextFileSaveStatus.supersededBeforeWrite);
+      expect(editor.saveFailure, isNull);
+      editor.cancelPendingReparse();
+    });
+
+    test('a project closed meanwhile', () async {
+      final (THProjectController controller, _, String caveOne) =
+          await openMultipleSources();
+      final THTextEditorController editor = THTextEditorController(
+        projectController: controller,
+      );
+
+      addTearDown(editor.dispose);
+      await editor.loadFile(caveOne);
+      editor.setContent('survey x\nendsurvey\n');
+      controller.closeProject();
+      await editor.save();
+      expect(editor.saveFailure!.cause, THTextSaveFailureCause.other);
+    });
+
+    test('the button selects the character of the text of now', () async {
+      final THTextEditorController editor = await openLoose(
+        latin1.encode(latin1Text),
+      );
+
+      editor.setContent('$latin1Text# €\n');
+      await editor.save();
+
+      const String longer = '$latin1Text# one more line\n# 5 €\n';
+      final int offset = longer.indexOf('€');
+
+      editor.setContent(longer);
+      editor.revealUnencodableCharacter();
+      expect(
+        editor.pendingSelectionRange,
+        TextRange(start: offset, end: offset + 1),
+      );
+      expect(editor.saveFailure!.unencodable!.line, 4);
+
+      /// Corrected, but not saved yet: nothing to select.
+      editor.clearPendingSelectionRange();
+      editor.setContent('$latin1Text# euros\n');
+      editor.revealUnencodableCharacter();
+      expect(editor.pendingSelectionRange, isNull);
+      expect(editor.saveFailure, isNotNull);
     });
   });
 

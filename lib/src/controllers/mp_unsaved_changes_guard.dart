@@ -118,7 +118,8 @@ class MPUnsavedChangesGuard {
   /// _Save all_: saves every file with unsaved changes, with or without a
   /// tab, without asking. Only a new file, which needs Save As, has its tab
   /// shown first. Stops at the first file that isn't saved, after telling
-  /// the user which; returns whether all were saved.
+  /// the user which, and shows the tab of a text file, which says why; returns
+  /// whether all were saved.
   Future<bool> saveAll() async {
     if (_isRunning) {
       return false;
@@ -316,8 +317,13 @@ class MPUnsavedChangesGuard {
   }
 
   /// Activates the file's tab, opening one if it has none, and waits until
-  /// it is on screen.
+  /// it is on screen. A text file changed without a tab, as by _Equate
+  /// stations…_, gets the editor its tab needs.
   Future<void> _show(MPUnsavedFile file) async {
+    final THTextEditorController? textEditor = file.isTH2
+        ? null
+        : _generalController.getTextEditorController(file.filename);
+
     _generalController.addFileTab(file.filename);
 
     /// Even when it already is Mapiah's active window, as another window in
@@ -327,13 +333,43 @@ class MPUnsavedChangesGuard {
           _generalController.activeWindow,
     );
     await waitForFrame();
+
+    /// The tab loads the text when it comes on screen, but a hidden window
+    /// may not have built it yet.
+    if (textEditor?.loadState == THTextEditorLoadState.notLoaded) {
+      await textEditor!.loadFile(file.filename);
+    }
+  }
+
+  /// Shows the tab of the text file [file], which says why it isn't saved.
+  /// [result] is what its save gave, for an editor that didn't make the save
+  /// itself, or that has read its text again to be shown.
+  Future<void> _showTextFailure(
+    MPUnsavedFile file,
+    THTextFileSaveResult? result,
+  ) async {
+    await _show(file);
+
+    final THTextEditorController? textEditor = _generalController
+        .getTextEditorControllerIfExists(file.filename);
+
+    if ((result != null) &&
+        (textEditor != null) &&
+        (textEditor.saveFailure == null) &&
+        textEditor.matchesProjectSaveRequest(
+          result.projectEpoch,
+          MPLocator().thProjectController.rootConfigPath,
+          result.requestedRevision,
+        )) {
+      textEditor.applyExternalSaveResult(result);
+    }
   }
 
   /// Saves [file], with Save As for a new file. Returns whether it was
   /// saved. A failure, a save that throws included, tells the user which
   /// file couldn't be saved; a cancelled Save As is the user's own choice and
   /// `textHasProblems` already shows the text problem report, so neither
-  /// shows a message.
+  /// shows a message. The tab of a text file is shown too, and says why.
   Future<bool> _save(MPUnsavedFile file) async {
     final bool showsFailure;
 
@@ -365,17 +401,23 @@ class MPUnsavedChangesGuard {
 
         /// A project file changed without a tab, as by _Equate stations…_,
         /// is saved from the project's own copy of its text.
-        final bool isSaved = (controller == null)
-            ? await MPLocator().thProjectController.saveProjectTextFile(
+        final THTextFileSaveResult? result = (controller == null)
+            ? switch (await MPLocator().thProjectController.saveProjectFile(
                 file.filename,
-              )
-            : (await controller.save()).isCurrentRevisionSaved;
+              )) {
+                THProjectTextFileSaveResult(:final textResult) => textResult,
+                _ => null,
+              }
+            : await controller.save();
 
-        if (isSaved) {
+        if (result?.isCurrentRevisionSaved ?? false) {
           return true;
         }
 
-        showsFailure = true;
+        _showFailure(file);
+        await _showTextFailure(file, result);
+
+        return false;
       }
     } on Object catch (error, stackTrace) {
       MPLocator().mpLog.e(

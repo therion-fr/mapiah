@@ -73,6 +73,9 @@ class THTextFileSaveAsResult {
   /// request.
   final bool isRootChange;
 
+  /// What the encoding, the write or the rebuild threw, or `null`.
+  final Object? error;
+
   const THTextFileSaveAsResult({
     required this.oldCanonicalPath,
     required this.newCanonicalPath,
@@ -81,6 +84,7 @@ class THTextFileSaveAsResult {
     required this.writtenRevision,
     required this.status,
     required this.isRootChange,
+    this.error,
   });
 
   bool get isComplete => status == THTextFileSaveAsStatus.saved;

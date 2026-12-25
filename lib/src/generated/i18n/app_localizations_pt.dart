@@ -3003,6 +3003,39 @@ class AppLocalizationsPt extends AppLocalizations {
   String get textEditorUndoTooltip => 'Desfazer (Ctrl+Z)';
 
   @override
+  String textSaveFailedDestination(Object fileName) {
+    return '\"$fileName\" não foi salvo: este arquivo já está aberto ou já faz parte do projeto. Escolha outro nome.';
+  }
+
+  @override
+  String textSaveFailedDetail(Object error) {
+    return 'Detalhe: $error';
+  }
+
+  @override
+  String textSaveFailedEncoding(
+    Object fileName,
+    Object character,
+    Object line,
+    Object encoding,
+  ) {
+    return '\"$fileName\" não foi salvo. O caractere \"$character\", na linha $line, não existe na codificação $encoding. Substitua-o ou mude a linha \"encoding $encoding\" para \"encoding UTF-8\" e depois salve.';
+  }
+
+  @override
+  String get textSaveFailedGoToLine => 'Ir para a linha';
+
+  @override
+  String textSaveFailedOther(Object fileName) {
+    return '\"$fileName\" não foi salvo. Copie o texto dele, depois feche a aba e abra o arquivo de novo.';
+  }
+
+  @override
+  String textSaveFailedWrite(Object fileName) {
+    return '\"$fileName\" não foi salvo: o Mapiah não conseguiu gravar o arquivo. Verifique se há espaço livre no disco e se você tem permissão para gravar na pasta e depois salve de novo.';
+  }
+
+  @override
   String get th2ActiveScrapCantBeHiddenTooltip =>
       'O croqui ativo não pode ser ocultado';
 

@@ -38,6 +38,7 @@ The complete printable documentation, including installation instructions, help 
 - [Run Therion](#run-therion)
 - [Saving, refreshing and closing](#saving-refreshing-and-closing)
   - [Save all](#save-all)
+  - [A text file that isn't saved](#a-text-file-that-isnt-saved)
   - [Refresh project](#refresh-project)
   - [Unsaved changes](#unsaved-changes)
 - [Top bar](#top-bar)
@@ -550,7 +551,19 @@ Click _Save all_ (Ctrl+Alt+S) to save every file with unsaved changes, without b
 
 It includes files without a tab, such as those changed by a project command. A new file is shown first, so that you can choose its name.
 
-If a file can't be saved, Mapiah says which one and stops.
+If a file can't be saved, Mapiah says which one and stops. If it is a `.th` or configuration file, Mapiah also shows its tab.
+
+### A text file that isn't saved
+
+When a `.th` or configuration file open in a tab can't be saved, a message above its text says why and what to do. Your text stays in the tab. The message goes away once the file is saved or you revert the changes.
+
+The most common cause is a character that the encoding of the file doesn't have, such as `€` in a file that starts with `encoding ISO8859-1`. The message gives the character and its line, and the file on the disk doesn't change. To save the file:
+
+1. Click _Go to the line_. Mapiah selects the character.
+2. Replace it, or change the `encoding` line to `encoding UTF-8`, which has every character.
+3. Save again.
+
+If Mapiah couldn't write the file, check that the disk has free space and that you are allowed to write in the folder. Then save again.
 
 ### Refresh project
 

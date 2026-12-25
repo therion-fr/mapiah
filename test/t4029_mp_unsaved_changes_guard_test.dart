@@ -10,7 +10,9 @@ import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/mp_general_controller.dart';
 import 'package:mapiah/src/controllers/mp_unsaved_changes_guard.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
+import 'package:mapiah/src/controllers/th_project_controller.dart';
 import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
+import 'package:mapiah/src/controllers/th_text_save_failure.dart';
 import 'package:mapiah/src/elements/command_options/th_command_option.dart';
 import 'package:mapiah/src/elements/parts/th_position_part.dart';
 import 'package:mapiah/src/elements/th_element.dart';
@@ -18,6 +20,7 @@ import 'package:mapiah/src/mp_file_read_write/th_project_path_resolver.dart';
 import 'package:path/path.dart' as p;
 
 import 'th2_text_mode_test_aux.dart';
+import 'th_project_controller_test_aux.dart';
 import 'th_test_aux.dart';
 
 const String _th2 =
@@ -523,6 +526,125 @@ void main() {
         expect(activeFilename(), broken);
       },
     );
+
+    test('_Save all_ shows the text file that is not saved', () async {
+      final String broken = write('broken.th', 'survey a\nendsurvey\n');
+      final String later = write('later.th2', _th2);
+      final THTextEditorController text = general.getTextEditorController(
+        broken,
+      );
+
+      general.addFileTab(broken);
+      await text.loadFile(broken);
+      text.setContent('encoding ISO8859-1\n# €\n');
+      await editedTH2(later);
+      expect(activeFilename(), later);
+
+      expect(await guard.saveAll(), isFalse);
+
+      expect(messages.single, contains('broken'));
+      expect(activeFilename(), broken);
+      expect(text.saveFailure!.cause, THTextSaveFailureCause.encoding);
+      expect(fileText(later), _th2);
+      expect(guard.isRunning, isFalse);
+    });
+
+    /// Opens a project of two `.th` files, both changed without a tab, as a
+    /// project command does. Their encoding lacks a character of [text].
+    Future<(String, String)> changeWithoutTab(String text) async {
+      final Directory folder = Directory(p.join(tempDir.path, 'cave'))
+        ..createSync();
+      final String config = write(
+        p.join('cave', 'thconfig'),
+        'encoding UTF-8\nsource a.th\nsource b.th\n',
+      );
+      final String first = write(
+        p.join('cave', 'a.th'),
+        'survey a\nendsurvey\n',
+      );
+      final String second = write(
+        p.join('cave', 'b.th'),
+        'survey b\nendsurvey\n',
+      );
+      final THProjectController project = locator.thProjectController;
+
+      expect(folder.existsSync(), isTrue);
+      await project.openProject(config);
+      for (final String path in <String>[first, second]) {
+        await THProjectControllerTestAux.editAndFlush(
+          project,
+          filePath: path,
+          content: text,
+        );
+      }
+
+      return (first, second);
+    }
+
+    for (final THTextSaveFailureCause cause in <THTextSaveFailureCause>[
+      THTextSaveFailureCause.encoding,
+      THTextSaveFailureCause.write,
+    ]) {
+      for (final bool hasController in <bool>[false, true]) {
+        test('_Save all_ says why a file without a tab is not saved '
+            '(${cause.name}, controller: $hasController)', () async {
+          final bool isEncoding = cause == THTextSaveFailureCause.encoding;
+          final String text = isEncoding
+              ? 'encoding ISO8859-1\n# €\n'
+              : 'survey typed\nendsurvey\n';
+          final (String first, String second) = await changeWithoutTab(text);
+
+          if (hasController) {
+            await general.getTextEditorController(first).loadFile(first);
+          }
+          if (!isEncoding) {
+            Directory(p.dirname(first)).deleteSync(recursive: true);
+          }
+
+          /// The tab reads its text when it comes on screen.
+          guard.waitForFrame = () async {
+            await general
+                .getTextEditorControllerIfExists(activeFilename()!)
+                ?.loadFile(activeFilename()!);
+          };
+
+          expect(await guard.saveAll(), isFalse);
+
+          final THTextEditorController shown = general
+              .getTextEditorControllerIfExists(first)!;
+
+          expect(activeFilename(), first);
+          expect(shown.content, text);
+          expect(shown.isDirty, isTrue);
+          expect(shown.saveFailure!.cause, cause);
+          expect(shown.saveFailure!.path, first);
+
+          /// It stops there: the other file is neither saved nor shown.
+          expect(messages, hasLength(1));
+          expect(general.hasOpenTab(second), isFalse);
+          expect(
+            locator.thProjectController.dirtyFilePaths,
+            containsAll(<String>[first, second]),
+          );
+        });
+      }
+    }
+
+    test('a file without a tab is asked about with its text', () async {
+      const String text = 'survey typed\nendsurvey\n';
+      final (String first, String second) = await changeWithoutTab(text);
+
+      duringPrompt = (MPUnsavedFile file) async => expect(
+        general.getTextEditorControllerIfExists(file.filename)!.content,
+        text,
+      );
+      answers.add(MPUnsavedChangesDecision.saveAll);
+
+      expect(await guard.confirmDiscardAll(), isTrue);
+      expect(questions, hasLength(1));
+      expect(fileText(first), text);
+      expect(fileText(second), text);
+    });
 
     test('Cancel and Don\'t save show no message', () async {
       final String one = write('one.th2', _th2);

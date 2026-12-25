@@ -4967,6 +4967,47 @@ abstract class AppLocalizations {
   /// **'Undo (Ctrl+Z)'**
   String get textEditorUndoTooltip;
 
+  /// Banner above the text of a .th or thconfig tab when Save as was given a file that is open or in the project. Used on: THTextSaveFailureBannerWidget
+  ///
+  /// In en, this message translates to:
+  /// **'\"{fileName}\" is not saved: this file is already open or already part of the project. Choose another name.'**
+  String textSaveFailedDestination(Object fileName);
+
+  /// Second paragraph of the banner of a file that can't be saved: the error as the system gives it, not translated. Used on: THTextSaveFailureBannerWidget
+  ///
+  /// In en, this message translates to:
+  /// **'Detail: {error}'**
+  String textSaveFailedDetail(Object error);
+
+  /// Banner above the text of a .th or thconfig tab when its encoding lacks one of its characters. {character} may be a code such as U+200B, for an invisible one. Used on: THTextSaveFailureBannerWidget
+  ///
+  /// In en, this message translates to:
+  /// **'\"{fileName}\" is not saved. The character \"{character}\", on line {line}, doesn\'t exist in the encoding {encoding}. Replace it, or change the line \"encoding {encoding}\" to \"encoding UTF-8\", then save.'**
+  String textSaveFailedEncoding(
+    Object fileName,
+    Object character,
+    Object line,
+    Object encoding,
+  );
+
+  /// Button of the banner of a file that can't be saved: selects the character that its encoding lacks. Used on: THTextSaveFailureBannerWidget
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the line'**
+  String get textSaveFailedGoToLine;
+
+  /// Banner above the text of a .th or thconfig tab that can't be saved for a cause the user can't correct in the text. Used on: THTextSaveFailureBannerWidget
+  ///
+  /// In en, this message translates to:
+  /// **'\"{fileName}\" is not saved. Copy its text, then close its tab and open the file again.'**
+  String textSaveFailedOther(Object fileName);
+
+  /// Banner above the text of a .th or thconfig tab when its file can't be written. Used on: THTextSaveFailureBannerWidget
+  ///
+  /// In en, this message translates to:
+  /// **'\"{fileName}\" is not saved: Mapiah could not write the file. Check that the disk has free space and that you are allowed to write in the folder, then save again.'**
+  String textSaveFailedWrite(Object fileName);
+
   /// Tooltip of the disabled visibility button of the active scrap. Used on: TH2ElementTreeRowWidget
   ///
   /// In en, this message translates to:

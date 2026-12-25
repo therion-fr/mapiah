@@ -4,6 +4,60 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:charset/charset.dart';
+import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/widgets.dart' show StringCharacters;
+
+/// A character that the encoding of its text lacks.
+@immutable
+class MPUnencodableCharacter {
+  /// The whole character as the user sees it, with its combining marks.
+  final String character;
+
+  /// Its line in the text, from 1.
+  final int line;
+
+  /// Where it starts in the text, in UTF-16 code units.
+  final int offset;
+
+  const MPUnencodableCharacter({
+    required this.character,
+    required this.line,
+    required this.offset,
+  });
+
+  /// Spaces, controls, and code points without a glyph of their own.
+  static final RegExp _invisibleRegex = RegExp(
+    r'^[\p{Z}\p{C}]+$',
+    unicode: true,
+  );
+
+  /// Where it ends in the text.
+  int get end => offset + character.length;
+
+  /// The character, or the codes (`U+200B`) of an invisible one.
+  String get label {
+    if (!_invisibleRegex.hasMatch(character)) {
+      return character;
+    }
+
+    return character.runes
+        .map(
+          (int rune) =>
+              'U+${rune.toRadixString(16).toUpperCase().padLeft(4, '0')}',
+        )
+        .join(' ');
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      (other is MPUnencodableCharacter) &&
+      (other.character == character) &&
+      (other.line == line) &&
+      (other.offset == offset);
+
+  @override
+  int get hashCode => Object.hash(character, line, offset);
+}
 
 /// Encodes and decodes Therion file contents by the encoding name written in
 /// the file (`encoding <name>`). Readers and writers share it, so a file is
@@ -106,6 +160,51 @@ class MPEncodingAux {
     }
 
     return builder.takeBytes();
+  }
+
+  /// The first character of [text] that [encode] can't write with
+  /// [encodingName], or `null` when it can write them all.
+  static MPUnencodableCharacter? firstUnencodable(
+    String text,
+    String encodingName,
+  ) {
+    final List<String> lines = text.split('\n');
+    final int lineCount = lines.length;
+    int lineStart = 0;
+
+    for (int i = 0; i < lineCount; i++) {
+      final String line = lines[i];
+
+      if (!_canEncode(line, encodingName)) {
+        int offset = lineStart;
+
+        for (final String character in line.characters) {
+          if (!_canEncode(character, encodingName)) {
+            return MPUnencodableCharacter(
+              character: character,
+              line: i + 1,
+              offset: offset,
+            );
+          }
+          offset += character.length;
+        }
+      }
+      lineStart += line.length + 1;
+    }
+
+    return null;
+  }
+
+  /// The encoders have no other way to say that they lack a character, and
+  /// each throws an error of its own.
+  static bool _canEncode(String text, String encodingName) {
+    try {
+      encode(text, encodingName);
+
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   static bool _isEscapedByte(int codeUnit) {

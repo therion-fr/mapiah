@@ -73,7 +73,17 @@ _Renommer un survey…_ renomme un survey dans tout le projet : sa ligne `surve
 
 Avant d'ouvrir un autre projet, d'actualiser le projet chargé (_Actualiser le projet_) ou de le fermer (_Fermer le projet_), Mapiah vous interroge sur chaque fichier du projet qui a des modifications non enregistrées, l'un après l'autre, dans l'ordre de l'arbre. L'onglet du fichier s'affiche pendant la question ; un fichier modifié depuis l'arbre, sans onglet, en reçoit un. _Enregistrer_ enregistre le fichier et continue. _Ne pas enregistrer_ abandonne ses modifications et continue. _Tout enregistrer_ l'enregistre, ainsi que tous les fichiers restants, sans autre question. _Annuler_ arrête tout : le projet et ses onglets restent tels quels et, si vous ouvriez un autre projet, la fenêtre de choix de fichier ne s'ouvre pas. Si un enregistrement échoue, Mapiah s'arrête comme avec _Annuler_. Les fichiers hors du projet ne sont pas concernés, car leurs onglets restent ouverts.
 
-Tant qu'un fichier a des modifications non enregistrées, avec ou sans onglet, la barre d'outils affiche _Tout enregistrer_ (Ctrl+Alt+S, aussi dans le menu _Plus d'actions_), même si aucun onglet n'est ouvert. Ce bouton enregistre tous ces fichiers sans poser de question, y compris les fichiers `.th` et de configuration que _Égaler des stations…_, _Systèmes de coordonnées…_, _Inclure un nouveau fichier_ et _Retirer du projet_ modifient sans les ouvrir. Seul un nouveau fichier s'affiche d'abord, pour « Enregistrer sous ». Si un enregistrement échoue, Mapiah dit quel fichier est en cause et s'arrête.
+Tant qu'un fichier a des modifications non enregistrées, avec ou sans onglet, la barre d'outils affiche _Tout enregistrer_ (Ctrl+Alt+S, aussi dans le menu _Plus d'actions_), même si aucun onglet n'est ouvert. Ce bouton enregistre tous ces fichiers sans poser de question, y compris les fichiers `.th` et de configuration que _Égaler des stations…_, _Systèmes de coordonnées…_, _Inclure un nouveau fichier_ et _Retirer du projet_ modifient sans les ouvrir. Seul un nouveau fichier s'affiche d'abord, pour « Enregistrer sous ». Si un enregistrement échoue, Mapiah dit quel fichier est en cause et s'arrête. Si c'est un fichier `.th` ou de configuration, Mapiah affiche aussi son onglet.
+
+**Un fichier texte qui n'est pas enregistré** : quand un fichier `.th` ou de configuration ouvert dans un onglet ne peut pas être enregistré, un message au-dessus de son texte dit pourquoi et quoi faire. Votre texte reste dans l'onglet. Le message disparaît quand le fichier est enregistré, ou quand vous abandonnez les modifications.
+
+La cause la plus courante est un caractère absent de l'encodage du fichier, comme `€` dans un fichier qui commence par `encoding ISO8859-1`. Le message donne le caractère et sa ligne, et le fichier du disque ne change pas. Pour enregistrer le fichier :
+
+1. Cliquez sur _Aller à la ligne_. Mapiah sélectionne le caractère.
+2. Remplacez-le, ou changez la ligne `encoding` en `encoding UTF-8`, qui a tous les caractères.
+3. Enregistrez de nouveau.
+
+Si Mapiah n'a pas pu écrire le fichier, vérifiez qu'il reste de la place sur le disque et que vous avez le droit d'écrire dans le dossier. Enregistrez ensuite de nouveau.
 
 Quitter Mapiah, en fermant sa fenêtre ou, sous macOS, avec Cmd+Q ou _Quitter_ dans le Dock, pose les mêmes questions pour chaque fichier qui a des modifications non enregistrées, dans le projet et hors du projet : d'abord les fichiers du projet, dans l'ordre de l'arbre, puis les autres, dans l'ordre des onglets. _Annuler_ garde Mapiah ouvert.
 

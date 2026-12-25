@@ -1218,6 +1218,7 @@ abstract class THProjectControllerBase with Store {
       THTextFileSaveStatus status, {
       int? writtenRevision,
       int? currentRevision,
+      Object? error,
     }) {
       return THTextFileSaveResult(
         canonicalPath: path,
@@ -1226,6 +1227,7 @@ abstract class THProjectControllerBase with Store {
         writtenRevision: writtenRevision,
         currentRevision: currentRevision,
         status: status,
+        error: error,
       );
     }
 
@@ -1284,6 +1286,7 @@ abstract class THProjectControllerBase with Store {
       return make(
         THTextFileSaveStatus.serializationFailed,
         currentRevision: currentRevision,
+        error: error,
       );
     }
 
@@ -1316,10 +1319,11 @@ abstract class THProjectControllerBase with Store {
         return make(
           THTextFileSaveStatus.writeFailed,
           currentRevision: _currentRevision[path],
+          error: error,
         );
       }
 
-      return make(THTextFileSaveStatus.writeFailed);
+      return make(THTextFileSaveStatus.writeFailed, error: error);
     }
 
     if (!_isCurrent(expectedProjectEpoch, expectedRootPath)) {
@@ -1381,6 +1385,7 @@ abstract class THProjectControllerBase with Store {
     THTextFileSaveAsResult make(
       THTextFileSaveAsStatus status, {
       int? writtenRevision,
+      Object? error,
     }) {
       return THTextFileSaveAsResult(
         oldCanonicalPath: oldPath,
@@ -1390,6 +1395,7 @@ abstract class THProjectControllerBase with Store {
         writtenRevision: writtenRevision,
         status: status,
         isRootChange: isRootChange,
+        error: error,
       );
     }
 
@@ -1437,7 +1443,7 @@ abstract class THProjectControllerBase with Store {
         stackTrace: stackTrace,
       );
 
-      return make(THTextFileSaveAsStatus.serializationFailed);
+      return make(THTextFileSaveAsStatus.serializationFailed, error: error);
     }
 
     if (!_isCurrent(expectedProjectEpoch, expectedRootPath)) {
@@ -1468,7 +1474,7 @@ abstract class THProjectControllerBase with Store {
         );
       }
 
-      return make(THTextFileSaveAsStatus.writeFailed);
+      return make(THTextFileSaveAsStatus.writeFailed, error: error);
     }
 
     if (!_isCurrent(expectedProjectEpoch, expectedRootPath)) {
@@ -1525,7 +1531,7 @@ abstract class THProjectControllerBase with Store {
         );
       }
 
-      return make(THTextFileSaveAsStatus.rebuildFailed);
+      return make(THTextFileSaveAsStatus.rebuildFailed, error: error);
     }
 
     if (!_isCurrent(expectedProjectEpoch, expectedRootPath)) {

@@ -38,6 +38,7 @@ A documentação completa para impressão, incluindo instruções de instalaçã
 - [Executar Therion](#executar-therion)
 - [Salvar, atualizar e fechar](#salvar-atualizar-e-fechar)
   - [Salvar todos](#salvar-todos)
+  - [Um arquivo de texto que não foi salvo](#um-arquivo-de-texto-que-não-foi-salvo)
   - [Atualizar projeto](#atualizar-projeto)
   - [Alterações não salvas](#alterações-não-salvas)
 - [Barra superior](#barra-superior)
@@ -550,7 +551,19 @@ Clique em _Salvar todos_ (Ctrl+Alt+S) para salvar todos os arquivos com alteraç
 
 Isso inclui arquivos sem aba, como os alterados por um comando do projeto. Um arquivo novo é mostrado antes, para que você escolha o nome dele.
 
-Se um arquivo não puder ser salvo, o Mapiah diz qual e para.
+Se um arquivo não puder ser salvo, o Mapiah diz qual e para. Se for um arquivo `.th` ou de configuração, o Mapiah também mostra a aba dele.
+
+### Um arquivo de texto que não foi salvo
+
+Quando um arquivo `.th` ou de configuração aberto em uma aba não pode ser salvo, uma mensagem acima do texto diz por quê e o que fazer. O seu texto continua na aba. A mensagem some quando o arquivo é salvo ou quando você reverte as alterações.
+
+A causa mais comum é um caractere que a codificação do arquivo não tem, como `€` em um arquivo que começa com `encoding ISO8859-1`. A mensagem mostra o caractere e a linha dele, e o arquivo no disco não muda. Para salvar o arquivo:
+
+1. Clique em _Ir para a linha_. O Mapiah seleciona o caractere.
+2. Substitua-o ou mude a linha `encoding` para `encoding UTF-8`, que tem todos os caracteres.
+3. Salve de novo.
+
+Se o Mapiah não conseguiu gravar o arquivo, verifique se há espaço livre no disco e se você tem permissão para gravar na pasta. Depois salve de novo.
 
 ### Atualizar projeto
 

@@ -1573,6 +1573,15 @@ const double mpTextEditorFontSize = 13.0;
 const double mpTextEditorMinFontSize = 6.0;
 const double mpTextEditorMaxFontSize = 48.0;
 
+/// The banner that says why a text file was not saved.
+const double mpTextSaveFailureFontSize = 16.0;
+const double mpTextSaveFailurePadding = 12.0;
+const Size mpTextSaveFailureButtonSize = Size(64, 44);
+
+/// The part of the tab's height that the banner may take; its text scrolls
+/// beyond it.
+const double mpTextSaveFailureMaxHeightFactor = 0.5;
+
 /// The text editor autocomplete list: its width, the most rows it shows at
 /// once (it scrolls for more, and Page Up/Down move by this many) and the
 /// room around each row's text.

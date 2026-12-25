@@ -3032,6 +3032,39 @@ class AppLocalizationsFr extends AppLocalizations {
   String get textEditorUndoTooltip => 'Annuler (Ctrl+Z)';
 
   @override
+  String textSaveFailedDestination(Object fileName) {
+    return '« $fileName » n\'est pas enregistré : ce fichier est déjà ouvert ou fait déjà partie du projet. Choisissez un autre nom.';
+  }
+
+  @override
+  String textSaveFailedDetail(Object error) {
+    return 'Détail : $error';
+  }
+
+  @override
+  String textSaveFailedEncoding(
+    Object fileName,
+    Object character,
+    Object line,
+    Object encoding,
+  ) {
+    return '« $fileName » n\'est pas enregistré. Le caractère « $character », ligne $line, n\'existe pas dans l\'encodage $encoding. Remplacez-le, ou changez la ligne « encoding $encoding » en « encoding UTF-8 », puis enregistrez.';
+  }
+
+  @override
+  String get textSaveFailedGoToLine => 'Aller à la ligne';
+
+  @override
+  String textSaveFailedOther(Object fileName) {
+    return '« $fileName » n\'est pas enregistré. Copiez son texte, puis fermez son onglet et rouvrez le fichier.';
+  }
+
+  @override
+  String textSaveFailedWrite(Object fileName) {
+    return '« $fileName » n\'est pas enregistré : Mapiah n\'a pas pu écrire le fichier. Vérifiez qu\'il reste de la place sur le disque et que vous avez le droit d\'écrire dans le dossier, puis enregistrez de nouveau.';
+  }
+
+  @override
   String get th2ActiveScrapCantBeHiddenTooltip =>
       'Le scrap actif ne peut pas être masqué';
 

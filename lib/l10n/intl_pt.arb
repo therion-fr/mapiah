@@ -866,6 +866,12 @@
   "textEditorTabSaveAsDialogTitle": "Salvar arquivo como",
   "textEditorToggleComment": "Alternar comentário",
   "textEditorUndoTooltip": "Desfazer (Ctrl+Z)",
+  "textSaveFailedDestination": "\"{fileName}\" não foi salvo: este arquivo já está aberto ou já faz parte do projeto. Escolha outro nome.",
+  "textSaveFailedDetail": "Detalhe: {error}",
+  "textSaveFailedEncoding": "\"{fileName}\" não foi salvo. O caractere \"{character}\", na linha {line}, não existe na codificação {encoding}. Substitua-o ou mude a linha \"encoding {encoding}\" para \"encoding UTF-8\" e depois salve.",
+  "textSaveFailedGoToLine": "Ir para a linha",
+  "textSaveFailedOther": "\"{fileName}\" não foi salvo. Copie o texto dele, depois feche a aba e abra o arquivo de novo.",
+  "textSaveFailedWrite": "\"{fileName}\" não foi salvo: o Mapiah não conseguiu gravar o arquivo. Verifique se há espaço livre no disco e se você tem permissão para gravar na pasta e depois salve de novo.",
   "th2ActiveScrapCantBeHiddenTooltip": "O croqui ativo não pode ser ocultado",
   "@th2ActiveScrapCantBeHiddenTooltip": {
     "description": "Tooltip of the disabled visibility button of the active scrap. Used on: TH2ElementTreeRowWidget"
