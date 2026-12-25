@@ -164,6 +164,18 @@ d'Underock. Trois faits concernent la suite :
 - L'arbre du projet n'ouvre son menu qu'au clic droit. Un bouton et un accès au clavier restent à
   proposer à l'amont.
 
+Relevé du 25 décembre 2026 sur #66. Maj+↓ prend une seule ligne avec de vraies touches, dans
+Chromium 159, dans le Firefox 159 de Playwright et dans le Firefox 162 de Mozilla. Le défaut vu
+dans Firefox vient des touches de Playwright : le code de Mapiah ne change pas. Trois faits
+concernent la suite :
+
+- Flutter étend la sélection, puis demande au navigateur de ne rien faire. Avec une vraie touche, la
+  demande arrive à temps. Avec Playwright dans Firefox, elle arrive trop tard, et Firefox déplace
+  aussi la sélection.
+- Maj+↑, Maj+← et Maj+→ sont faussés de la même façon. Un essai de ces touches dans Firefox
+  demande `xdotool`.
+- `packaging/web/check-keys.mjs` rejoue la mesure, à la main et hors de la CI.
+
 Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il reste à créer.
 
 ## Étape 0 : détail

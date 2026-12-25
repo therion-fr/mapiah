@@ -72,5 +72,30 @@ nécessaires. Depuis la racine du dépôt :
 Pour essayer un seul navigateur, ajouter `chromium` ou `firefox` à la dernière commande. La variable
 `CAPTURES` donne un dossier où l'essai écrit une image de la fenêtre avec un texte à 200 %.
 
-Playwright n'envoie pas de vraies touches à Firefox : Mapiah reçoit Tab, mais le navigateur déplace
-aussi le focus. Il faut essayer l'indentation par Tab à la main, ou avec `xdotool`.
+Playwright n'envoie pas de vraies touches à Firefox : il les envoie depuis un script. Mapiah reçoit
+la touche, mais sa réponse arrive après l'action du navigateur. Les deux agissent donc :
+
+- Tab indente le texte et déplace aussi le focus ;
+- Maj+flèche étend la sélection de deux lignes ou de deux caractères, ou la vide.
+
+Il faut essayer ces touches à la main, ou avec `xdotool`.
+
+### Essayer les touches de sélection
+
+`check-keys.mjs` vérifie que Maj+↓ et Maj+↑ étendent la sélection d'une ligne par pression, puis que
+Suppr n'enlève que ces lignes. `xdotool` envoie de vraies touches aux navigateurs de Playwright.
+Chaque navigateur s'ouvre sur un écran virtuel : l'essai n'utilise ni l'écran ni le clavier de la
+personne. Cet essai est manuel : la CI ne le lance pas. Il dure moins d'une minute.
+
+1. Suivre les étapes 1 et 2 ci-dessus.
+2. Installer les deux programmes nécessaires, sous Linux :
+
+   ```sh
+   sudo apt-get install -y xvfb xdotool
+   ```
+
+3. Lancer l'essai :
+
+   ```sh
+   node packaging/web/check-keys.mjs build/web_underock chromium firefox
+   ```
