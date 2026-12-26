@@ -107,4 +107,62 @@ void main() {
       );
     });
   });
+
+  group('MPEncodingAux drops the byte order mark', () {
+    const List<int> byteOrderMark = <int>[0xEF, 0xBB, 0xBF];
+
+    test('at the start of a valid text', () {
+      final List<int> bytes = <int>[
+        ...byteOrderMark,
+        ...utf8.encode('survey café\n'),
+      ];
+
+      for (final bool escapeInvalidBytes in <bool>[false, true]) {
+        expect(
+          MPEncodingAux.decode(
+            bytes,
+            'UTF-8',
+            escapeInvalidBytes: escapeInvalidBytes,
+          ),
+          'survey café\n',
+          reason: 'escapeInvalidBytes: $escapeInvalidBytes',
+        );
+      }
+    });
+
+    test('at the start of a text with invalid bytes', () {
+      // "# " + cp1251 "Пе" + "\n".
+      final List<int> bytes = <int>[0x23, 0x20, 0xCF, 0xE5, 0x0A];
+      final String decoded = MPEncodingAux.decode(
+        <int>[...byteOrderMark, ...bytes],
+        'UTF-8',
+        escapeInvalidBytes: true,
+      );
+
+      expect(decoded.codeUnits, <int>[0x23, 0x20, 0xF7CF, 0xF7E5, 0x0A]);
+      expect(MPEncodingAux.encode(decoded, 'UTF-8'), bytes);
+    });
+
+    test('but keeps one further on, and a part of one', () {
+      final List<List<int>> keptBytes = <List<int>>[
+        <int>[0x23, ...byteOrderMark, 0xCF, 0x0A],
+        <int>[0xEF, 0xBB],
+        <int>[0xEF, 0xBB, 0x0A],
+      ];
+
+      for (final List<int> bytes in keptBytes) {
+        final String decoded = MPEncodingAux.decode(
+          bytes,
+          'UTF-8',
+          escapeInvalidBytes: true,
+        );
+
+        expect(
+          MPEncodingAux.encode(decoded, 'UTF-8'),
+          bytes,
+          reason: bytes.toString(),
+        );
+      }
+    });
+  });
 }

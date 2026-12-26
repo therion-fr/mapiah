@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:charset/charset.dart';
-import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/foundation.dart' show immutable, listEquals;
 import 'package:flutter/widgets.dart' show StringCharacters;
 
 /// A character that the encoding of its text lacks.
@@ -105,8 +105,15 @@ class MPEncodingAux {
 
   static const int _lastEscapedByteCodeUnit = _escapedByteBase + 0xFF;
 
+  /// The UTF-8 byte order mark, U+FEFF.
+  static const List<int> _byteOrderMark = <int>[0xEF, 0xBB, 0xBF];
+
   /// Decodes [bytes] with [encodingName], or as UTF-8 when the name is
   /// unknown.
+  ///
+  /// UTF-8 text never starts with the byte order mark of its file: Therion
+  /// takes the mark for a part of the first word, so it refuses the file. The
+  /// next save writes the file without it.
   ///
   /// With [escapeInvalidBytes], bytes that are not valid UTF-8 don't throw a
   /// [FormatException]: each one becomes its own private-use character
@@ -228,13 +235,21 @@ class MPEncodingAux {
     return (index < end) && ((bytes[index] & 0xC0) == 0x80);
   }
 
+  static bool _startsWithByteOrderMark(List<int> bytes) {
+    final int markLength = _byteOrderMark.length;
+
+    return (bytes.length >= markLength) &&
+        listEquals(bytes.sublist(0, markLength), _byteOrderMark);
+  }
+
   /// Decodes UTF-8, turning each byte that doesn't start a valid sequence
   /// into U+F700 + byte. Rejects what [utf8] rejects: overlong forms,
-  /// surrogates and code points above U+10FFFF.
+  /// surrogates and code points above U+10FFFF. Skips the byte order mark at
+  /// the start, as [utf8] does.
   static String _decodeUTF8EscapingInvalidBytes(List<int> bytes) {
     final StringBuffer buffer = StringBuffer();
     final int end = bytes.length;
-    int i = 0;
+    int i = _startsWithByteOrderMark(bytes) ? _byteOrderMark.length : 0;
 
     while (i < end) {
       final int b0 = bytes[i];
