@@ -832,6 +832,26 @@ mixin _$TH2FileEditController on TH2FileEditControllerBase, Store {
     });
   }
 
+  late final _$_isAtSavedPositionAtom = Atom(
+    name: 'TH2FileEditControllerBase._isAtSavedPosition',
+    context: context,
+  );
+
+  bool get isAtSavedPosition {
+    _$_isAtSavedPositionAtom.reportRead();
+    return super._isAtSavedPosition;
+  }
+
+  @override
+  bool get _isAtSavedPosition => isAtSavedPosition;
+
+  @override
+  set _isAtSavedPosition(bool value) {
+    _$_isAtSavedPositionAtom.reportWrite(value, super._isAtSavedPosition, () {
+      super._isAtSavedPosition = value;
+    });
+  }
+
   late final _$_undoDescriptionAtom = Atom(
     name: 'TH2FileEditControllerBase._undoDescription',
     context: context,

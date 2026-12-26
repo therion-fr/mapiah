@@ -58,6 +58,7 @@ No macOS, Ctrl+clique numa linha da árvore do projeto ou numa aba de arquivo ab
   - [Opções em uma janela própria](#opções-em-uma-janela-própria)
 - [Opções padrão](#opções-padrão)
 - [Salvar](#salvar)
+  - [Desfazer depois de salvar](#desfazer-depois-de-salvar)
   - [Um desenho que não foi salvo](#um-desenho-que-não-foi-salvo)
   - [Formato original do arquivo](#formato-original-do-arquivo)
 - [Imagens](#imagens)
@@ -494,7 +495,7 @@ A área de desenho se move para mostrar a seleção. Ela só afasta o zoom se a 
 * **Depois da sua primeira edição**, eles só agem sobre o texto, como no [editor de texto do projeto](#desfazer-e-reverter).
 * **De volta à área de desenho**, todas as suas edições do texto são desfeitas em um só passo. As alterações feitas antes delas na área de desenho também podem ser desfeitas.
 
-O histórico de desfazer do texto recomeça cada vez que você entra no modo texto, e cada vez que você salva.
+O histórico de desfazer do texto recomeça cada vez que você entra no modo texto, e cada vez que você salva. O histórico do desenho continua: logo depois de salvar, Ctrl+Z desfaz em um só passo todas as edições do texto que foram aplicadas, e Ctrl+Shift+Z as refaz.
 
 _Salvar como_ verifica o texto antes de pedir o nome. Se você cancelar, nada muda.
 
@@ -783,6 +784,17 @@ Um novo elemento só recebe as opções que o tipo dele aceita. Por exemplo, um 
 ## Salvar
 
 Pressione Ctrl+S para salvar o arquivo, ou Shift+Ctrl+S para salvá-lo com outro nome.
+
+### Desfazer depois de salvar
+
+Salvar um desenho mantém o seu histórico de desfazer: Ctrl+Z ainda desfaz as alterações que você fez antes de salvar.
+
+Quando desfazer ou refazer traz o desenho de volta ao que você salvou, o arquivo não tem alterações não salvas.
+
+_Salvar como_ limpa o histórico de desfazer quando as duas condições são verdadeiras:
+
+* o arquivo vai para outra pasta, ou é um arquivo novo;
+* o histórico tem uma alteração que adiciona, remove, move, redimensiona ou rotaciona uma imagem, ou edições do texto em um arquivo com imagens.
 
 ### Um desenho que não foi salvo
 

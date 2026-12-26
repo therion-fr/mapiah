@@ -159,6 +159,33 @@ void main() {
     expect(saved, contains('point 7 7'));
   });
 
+  test('the steps before a save of the person are written too', () async {
+    final TH2FileEditController drawing = await aux.openDrawing('plan.th2');
+
+    MPUnderockHostTestAux.movePoint(drawing, const Offset(7, 7));
+    await writer.write(drawing);
+    expect(await drawing.saveTH2File(), TH2FileSaveStatus.saved);
+
+    final String saved = inMemory('plan.th2');
+
+    expect(writer.isUnsaved(drawing), isFalse);
+
+    drawing.undo();
+    expect(writer.isUnsaved(drawing), isTrue);
+    expect(await writer.write(drawing), TH2FileSaveStatus.saved);
+    expect(writer.isUnsaved(drawing), isFalse);
+    expect(drawing.hasUnsavedChanges, isTrue);
+    expect(inMemory('plan.th2'), contains('point 1 1   station'));
+
+    /// Back at the save, the file is the one the person saved.
+    drawing.redo();
+    expect(drawing.hasUnsavedChanges, isFalse);
+    expect(writer.isUnsaved(drawing), isTrue);
+    expect(writer.writeOriginal(drawing), isTrue);
+    expect(writer.isUnsaved(drawing), isFalse);
+    expect(inMemory('plan.th2'), saved);
+  });
+
   test('a valid text is written as typed, a refused one is not', () async {
     final TH2FileEditController drawing = await enterText('plan.th2');
     final TH2TextEditController session = drawing.textEditController!;

@@ -176,6 +176,15 @@ concernent la suite :
   demande `xdotool`.
 - `packaging/web/check-keys.mjs` rejoue la mesure, à la main et hors de la CI.
 
+Relevé du 25 décembre 2026 sur #54. Enregistrer un `.th2` garde son annulation. L'historique porte un
+repère, et le dessin est modifié quand il n'est pas au repère. Seuls les tests automatiques le
+vérifient : l'essai dans Underock reste à faire. Trois faits concernent la suite :
+
+- `MPUnderockDrawingWriter` ne pose pas de repère et ne change pas. Quand la personne revient au
+  repère, il rend au fichier les octets de son dernier Ctrl+S.
+- La relecture d'un fichier et la fermeture de son onglet vident toujours l'historique.
+- « Enregistrer sous » vide l'historique si le dossier change et qu'une étape contient une image.
+
 Le déploiement demande aussi un ticket dans le dépôt Ansible du CDS74 : il reste à créer.
 
 ## Étape 0 : détail

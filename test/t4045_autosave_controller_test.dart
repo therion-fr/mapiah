@@ -213,6 +213,26 @@ void main() {
       expect(entries(), isEmpty, reason: 'tab closed');
     });
 
+    test('undoing below the saved state brings the backup back, and redoing '
+        'up to it deletes the backup', () async {
+      final TH2FileEditController controller = await TH2TextModeTestAux.open(
+        _validTH2,
+      );
+
+      addPoint(controller);
+      await controller.saveTH2File();
+      await autosave.backupNow();
+      expect(entries(), isEmpty, reason: 'saved');
+
+      controller.undo();
+      await autosave.backupNow();
+      expect(backupText(entries().keys.single), _validTH2);
+
+      controller.redo();
+      await autosave.idle;
+      expect(entries(), isEmpty, reason: 'back to the saved state');
+    });
+
     test('a later change rewrites the same backup', () async {
       final TH2FileEditController controller = await TH2TextModeTestAux.open(
         _validTH2,

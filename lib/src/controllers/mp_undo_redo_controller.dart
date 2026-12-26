@@ -9,6 +9,7 @@ import 'package:mapiah/src/commands/mp_command.dart';
 import 'package:mapiah/src/commands/types/mp_command_description_type.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/elements/th2_file.dart';
+import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/commands/mp_undo_redo_command.dart';
 import 'package:mapiah/src/state_machine/mp_th2_file_edit_state_machine/mp_th2_file_edit_state.dart';
 import 'package:mobx/mobx.dart';
@@ -29,12 +30,80 @@ abstract class MPUndoRedoControllerBase with Store {
     : _th2FileEditController = th2FileEditController,
       _th2File = th2FileEditController.th2File;
 
+  /// The commands whose maps have the path of an image, sometimes only in the
+  /// original line of its element. Reordering the images has none.
+  static final Set<String> _imageCommandTypeNames = <String>{
+    MPCommandType.addImageInsertConfig.name,
+    MPCommandType.moveImageInsertConfig.name,
+    MPCommandType.removeImageInsertConfig.name,
+    MPCommandType.rotateImageInsertConfig.name,
+    MPCommandType.scaleImageInsertConfig.name,
+  };
+
+  static final Set<String> _imageElementTypeNames = <String>{
+    THElementType.mapiahImageInsertConfig.name,
+    THElementType.xTherionImageInsertConfig.name,
+  };
+
   final List<MPUndoRedoCommand> _undos = [];
   final List<MPUndoRedoCommand> _redos = [];
+
+  /// The number of undo steps the drawing had when it was saved, 0 for a
+  /// drawing just read, or `null` once the undo and redo steps no longer
+  /// lead to the saved drawing.
+  int? _savedPosition = 0;
 
   bool get hasUndo => _undos.isNotEmpty;
   bool get hasRedo => _redos.isNotEmpty;
   int get undoCount => _undos.length;
+
+  /// Whether the drawing is the one [markSaved] was last called for.
+  bool get isAtSavedPosition => _undos.length == _savedPosition;
+
+  /// Whether undoing or redoing the steps can bring back the path of an image
+  /// as it was, on its own or in the contents of a whole file. Reads all the
+  /// steps.
+  bool get holdsImages => _undos
+      .followedBy(_redos)
+      .any(
+        (MPUndoRedoCommand step) =>
+            _isImageIn(step.mapUndo) || _isImageIn(step.mapRedo),
+      );
+
+  /// Whether [value], a part of the map of a command, has an image. It goes
+  /// as deep as the commands and the elements are nested.
+  static bool _isImageIn(Object? value) {
+    if (value is Iterable) {
+      return value.any(_isImageIn);
+    }
+
+    if (value is! Map) {
+      return false;
+    }
+
+    return _imageCommandTypeNames.contains(value['commandType']) ||
+        _imageElementTypeNames.contains(value['elementType']) ||
+        value.values.any(_isImageIn);
+  }
+
+  /// Makes the drawing as it is now the saved one.
+  void markSaved() {
+    _savedPosition = _undos.length;
+  }
+
+  /// Removes the last undo step without making it a redo step. The saved
+  /// drawing is lost when it came after that step. To be called before [add],
+  /// which would give another drawing the same number of steps.
+  MPUndoRedoCommand _dropLastUndo() {
+    final MPUndoRedoCommand lastUndo = _undos.removeLast();
+    final int? savedPosition = _savedPosition;
+
+    if ((savedPosition != null) && (savedPosition > _undos.length)) {
+      _savedPosition = null;
+    }
+
+    return lastUndo;
+  }
 
   @visibleForTesting
   List<MPUndoRedoCommand> get undosForTesting =>
@@ -139,7 +208,7 @@ abstract class MPUndoRedoControllerBase with Store {
       return;
     }
 
-    final MPUndoRedoCommand lastUndo = _undos.removeLast();
+    final MPUndoRedoCommand lastUndo = _dropLastUndo();
     final MPCommand undoCommand = lastUndo.undoCommand;
 
     undoCommand.execute(_th2FileEditController);
@@ -148,9 +217,11 @@ abstract class MPUndoRedoControllerBase with Store {
     add(command);
   }
 
+  /// Forgets all the steps. The drawing as it is now counts as the saved one.
   void clearUndoRedoStack() {
     _undos.clear();
     _redos.clear();
+    _savedPosition = 0;
   }
 
   void undo() {
@@ -188,7 +259,7 @@ abstract class MPUndoRedoControllerBase with Store {
       return;
     }
 
-    final MPUndoRedoCommand lastUndo = _undos.removeLast();
+    final MPUndoRedoCommand lastUndo = _dropLastUndo();
     final MPCommand command = lastUndo.undoCommand;
 
     command.execute(_th2FileEditController);

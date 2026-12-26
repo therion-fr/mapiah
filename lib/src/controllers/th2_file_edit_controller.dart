@@ -321,6 +321,10 @@ abstract class TH2FileEditControllerBase
   @readonly
   bool _hasRedo = false;
 
+  /// Whether the undo history is where it was at the last save, or at the load.
+  @readonly
+  bool _isAtSavedPosition = true;
+
   @readonly
   String _undoDescription = '';
 
@@ -704,7 +708,8 @@ abstract class TH2FileEditControllerBase
   /// Whether the file on disk isn't the drawing: it lacks changes of the
   /// model, or it has to be written again.
   bool get _isModelUnsaved =>
-      !_isBroken && (_hasUndo || _hasUnsavedBaseline || _mustRewriteFile);
+      !_isBroken &&
+      (!_isAtSavedPosition || _hasUnsavedBaseline || _mustRewriteFile);
 
   @computed
   bool get enableSaveButton => _isModelUnsaved && !_th2File.isNewFile;
@@ -4063,6 +4068,10 @@ abstract class TH2FileEditControllerBase
       oldFilename: originalFilename,
       newFilename: filePath,
     );
+    _clearOutdatedImageHistory(
+      oldTH2Filename: previousFilename,
+      newTH2Filename: filePath,
+    );
     _commitSave();
 
     if (acceptedCursorLine != null) {
@@ -4189,6 +4198,25 @@ abstract class TH2FileEditControllerBase
   void _markLoadedAfterSaveAs() {
     _isFileLoaded = true;
     setFilename(_th2File.filename);
+  }
+
+  /// Clears the undo history when undoing could bring back the path of an
+  /// image relative to the folder the drawing was in before _Save as…_.
+  /// [oldTH2Filename] is empty for a new drawing, which had no folder.
+  void _clearOutdatedImageHistory({
+    required String oldTH2Filename,
+    required String newTH2Filename,
+  }) {
+    final bool isSameFolder =
+        oldTH2Filename.isNotEmpty &&
+        p.equals(
+          p.dirname(p.absolute(oldTH2Filename)),
+          p.dirname(p.absolute(newTH2Filename)),
+        );
+
+    if (!isSameFolder && undoRedoController.holdsImages) {
+      undoRedoController.clearUndoRedoStack();
+    }
   }
 
   /// Rebases the image paths for the new file name, adding each replaced
@@ -4448,10 +4476,10 @@ abstract class TH2FileEditControllerBase
       (THProjectPathResolver.canonicalize(p.absolute(path)) ==
           THProjectPathResolver.canonicalize(p.absolute(_th2File.filename)));
 
-  /// The bookkeeping of a successful write.
+  /// The bookkeeping of a successful write. The undo history stays.
   @action
   void _commitSave() {
-    undoRedoController.clearUndoRedoStack();
+    undoRedoController.markSaved();
     _hasUnsavedBaseline = false;
     _mustRewriteFile = false;
     _saveFailure = null;
@@ -4486,6 +4514,7 @@ abstract class TH2FileEditControllerBase
 
     _hasUndo = undoRedoController.hasUndo;
     _hasRedo = undoRedoController.hasRedo;
+    _isAtSavedPosition = undoRedoController.isAtSavedPosition;
     _undoDescription = appLocalizations.th2FileEditPageUndo(
       undoRedoController.undoDescription,
     );

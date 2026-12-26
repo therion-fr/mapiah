@@ -204,6 +204,8 @@ The table lists only lines that written text contains. Full-line comments inside
 
 ### 3.5 Undo
 
+> **Changed on 2026-12-25**: a successful save no longer clears the canvas stack. The stack marks the position of the last save, and the drawing is modified when it is at another position. Undo right after a save in text mode thus undoes the text the save applied, as one step. _Save as_ still clears the stack when the folder changes, or the file is new, and a step holds an image, whose path is relative to the folder. This also replaces what §2.2, §3.6, §4.8, §4.15, §4.17 and §6 say of clearing the stack at a save. The first valid apply of a broken file still clears it (§4.7).
+
 A text session's undo and redo act on **one history at a time**: canvas history until the session's first text edit, and text history from then on.
 
 - **Before the first text edit**, `Ctrl/Cmd+Z` and `Ctrl/Cmd+Shift+Z` undo and redo canvas commands, including ones made before entering text mode. The tab stays in text mode and shows the restored model's source, which becomes the session's new baseline. Regenerating it is not a text edit and records no text history.

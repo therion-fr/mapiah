@@ -29,6 +29,7 @@ Sous macOS, Ctrl+clic sur une entrée de l'arbre du projet ou sur un onglet ouvr
 - [Options des éléments](#options-des-éléments)
 - [Options par défaut](#options-par-défaut)
 - [Enregistrer](#enregistrer)
+  - [Annuler après un enregistrement](#annuler-après-un-enregistrement)
   - [Un dessin qui n'est pas enregistré](#un-dessin-qui-nest-pas-enregistré)
   - [Format du fichier d'origine](#format-du-fichier-dorigine)
 - [Images](#images)
@@ -190,7 +191,7 @@ Un onglet `.th2` peut montrer son fichier comme du texte Therion, que vous pouve
 * **Appliquer** : quitter le mode texte ou enregistrer vérifie le texte modifié et, s'il n'a pas de problème, l'applique au dessin en une seule étape d'annulation. S'il a des problèmes, rien ne s'applique, les lignes concernées sont marquées, et un bandeau propose _Continuer à modifier_ et _Abandonner les modifications du texte_. Les caractères que l'encodage du fichier ne peut pas contenir, un texte que Mapiah ne peut pas lire et des ID en double sont aussi des problèmes. _Abandonner les modifications du texte_, dans le bandeau ou la barre d'outils du texte, revient au canevas sans changer le fichier.
 * **Marques** : pendant que vous écrivez, des marques d'information montrent les lignes que l'enregistrement récrira, les réglages qui remonteront au début du fichier (la marque dit à quelle ligne), et les lignes ou fins de ligne ajoutées. Des marques d'avertissement montrent les lignes que Therion lit autrement que Mapiah (voir [Fichiers endommagés](#fichiers-endommagés)). Aucune n'empêche d'appliquer le texte.
 * **Annuler** : avant votre première modification du texte, Ctrl+Z et Ctrl+Maj+Z annulent et rétablissent les modifications du canevas, et le texte suit. À partir de la première modification du texte, ils agissent seulement sur le texte, comme dans les onglets de texte : le texte écrit sans pause est une étape, chaque commande est une étape, et ce qui a changé est sélectionné. Vous ne pouvez plus annuler les modifications du canevas avant de quitter le mode texte. L'historique du texte recommence à chaque passage en mode texte. Écrire n'efface jamais l'historique du canevas. Chaque application est une étape d'annulation du canevas.
-* **Enregistrer** : _Enregistrer_ vérifie et applique d'abord le texte ; un texte avec des problèmes n'est jamais écrit. Après l'enregistrement, le texte montre exactement ce qui a été écrit, et son historique recommence. _Enregistrer sous_ vérifie le texte avant d'ouvrir la fenêtre de choix du fichier, et l'applique quand vous avez choisi un nom ; annuler ne change rien, et vous ne pouvez pas modifier le texte tant que la fenêtre est ouverte. Si l'éditeur de texte ne peut pas se rouvrir après un enregistrement, ou après une annulation ou un rétablissement du canevas, Mapiah revient au canevas avec un message ; rien n'est perdu, et F2 rouvre le texte.
+* **Enregistrer** : _Enregistrer_ vérifie et applique d'abord le texte ; un texte avec des problèmes n'est jamais écrit. Après l'enregistrement, le texte montre exactement ce qui a été écrit, et son historique recommence. L'historique du dessin reste : juste après un enregistrement, Ctrl+Z annule en une seule étape toutes les modifications du texte qu'il a appliquées, et Ctrl+Maj+Z les rétablit. _Enregistrer sous_ vérifie le texte avant d'ouvrir la fenêtre de choix du fichier, et l'applique quand vous avez choisi un nom ; annuler ne change rien, et vous ne pouvez pas modifier le texte tant que la fenêtre est ouverte. Si l'éditeur de texte ne peut pas se rouvrir après un enregistrement, ou après une annulation ou un rétablissement du canevas, Mapiah revient au canevas avec un message ; rien n'est perdu, et F2 rouvre le texte.
 * **Réglages du fichier** : Mapiah garde les commentaires et les lignes vides entre les réglages du début du fichier. Les réglages trouvés plus bas remontent dans cette partie, avant ses dernières lignes vides. L'enregistrement depuis le canevas suit la même règle (voir [Format du fichier d'origine](#format-du-fichier-dorigine)).
 * **L'arbre du projet** : un clic ou un clic droit sur une entrée place le curseur du texte sur cet élément ou ce scrap, même après vos modifications, sans changer la sélection du canevas ni le scrap actif. Le glisser-déposer, l'ordre de dessin, _Déplacer vers un scrap_, _Couper_, _Dupliquer_, _Supprimer_, _Ajouter un scrap_, _Options…_ et les propriétés de l'onglet sont désactivés ; revenez au canevas pour les utiliser. L'encodage se change sur la ligne `encoding`. _Copier_ existe aussi pour les points, les lignes et les aires : il copie leur texte TH2, que vous pouvez coller dans le texte. Les ID sont copiés tels quels : coller dans le même fichier donne des ID en double, à corriger. La visibilité des scraps fonctionne comme sur le canevas. Pendant que Mapiah applique ou enregistre le texte, les clics dans l'arbre sont sans effet.
 * **Chercher** : Ctrl+F cherche et remplace dans le texte, comme dans les onglets `thconfig` et `.th`. La recherche dans plusieurs fichiers ne comprend pas les `.th2`.
@@ -370,6 +371,17 @@ Seules les options permises pour le type du nouvel élément s'appliquent. Par e
 Le bouton **Réinitialiser**, en haut de la fenêtre, efface toutes les options par défaut de l'onglet affiché. Il est désactivé si cette catégorie n'en a aucune.
 
 ## Enregistrer
+
+### Annuler après un enregistrement
+
+Enregistrer un dessin garde son historique d'annulation : Ctrl+Z annule encore les modifications que vous avez faites avant l'enregistrement.
+
+Quand une annulation ou un rétablissement ramène le dessin à ce que vous avez enregistré, le fichier n'a plus de modifications non enregistrées.
+
+_Enregistrer sous_ efface l'historique d'annulation quand ces deux conditions sont réunies :
+
+* le fichier va dans un autre dossier, ou c'est un nouveau fichier ;
+* l'historique contient une modification qui ajoute, retire, déplace, redimensionne ou tourne une image, ou des modifications du texte dans un fichier avec des images.
 
 ### Un dessin qui n'est pas enregistré
 

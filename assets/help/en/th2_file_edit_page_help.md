@@ -58,6 +58,7 @@ On macOS, Ctrl+click on a row of the project tree or on a file tab opens its rig
   - [Options in a window of their own](#options-in-a-window-of-their-own)
 - [Default options](#default-options)
 - [Save](#save)
+  - [Undo after a save](#undo-after-a-save)
   - [A drawing that isn't saved](#a-drawing-that-isnt-saved)
   - [Original file format](#original-file-format)
 - [Images](#images)
@@ -494,7 +495,7 @@ The canvas moves to show the selection. It zooms out only if the selection doesn
 * **After your first edit**, they act only on the text, as in the [project text editor](#undo-and-revert).
 * **Back on the canvas**, all your edits to the text are undone in one step. The changes made on the canvas before them can be undone too.
 
-The undo history of the text starts again each time you enter text mode, and each time you save.
+The undo history of the text starts again each time you enter text mode, and each time you save. The history of the drawing stays: right after a save, Ctrl+Z undoes all the text edits it applied in one step, and Ctrl+Shift+Z redoes them.
 
 _Save as_ checks the text before asking for the name. If you cancel, nothing changes.
 
@@ -783,6 +784,17 @@ A new element only gets the options that its type accepts. For example, a defaul
 ## Save
 
 Press Ctrl+S to save the file, or Shift+Ctrl+S to save it under another name.
+
+### Undo after a save
+
+Saving a drawing keeps its undo history: Ctrl+Z still undoes the changes you made before the save.
+
+When undo or redo brings the drawing back to what you saved, the file has no unsaved changes.
+
+_Save as_ clears the undo history when both of these are true:
+
+* the file goes to another folder, or it is a new file;
+* the history has a change that adds, removes, moves, scales or rotates an image, or text edits in a file with images.
 
 ### A drawing that isn't saved
 
