@@ -10,6 +10,7 @@ import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/widgets/inputs/mp_text_field_input_widget.dart';
 import 'package:mapiah/src/widgets/mp_overlay_window_block_widget.dart';
 import 'package:mapiah/src/widgets/mp_overlay_window_widget.dart';
+import 'package:mapiah/src/widgets/options/mp_option_bottom_widget.dart';
 import 'package:mapiah/src/widgets/options/mp_option_type_being_edited_tracking_mixin.dart';
 import 'package:mapiah/src/widgets/types/mp_option_state_type.dart';
 import 'package:mapiah/src/widgets/types/mp_overlay_window_block_type.dart';
@@ -197,6 +198,10 @@ class _MPStationsOptionWidgetState extends State<MPStationsOptionWidget>
       outerAnchorPosition: widget.outerAnchorPosition,
       innerAnchorType: widget.innerAnchorType,
       th2FileEditController: widget.th2FileEditController,
+      bottom: MPOptionBottomWidget(
+        onPressedOk: _isOkButtonEnabled ? _okButtonPressed : null,
+        onPressedCancel: _cancelButtonPressed,
+      ),
       children: [
         const SizedBox(height: mpButtonSpace),
         MPOverlayWindowBlockWidget(
@@ -278,23 +283,6 @@ class _MPStationsOptionWidgetState extends State<MPStationsOptionWidget>
                 ],
               ),
             ],
-          ],
-        ),
-        const SizedBox(height: mpButtonSpace),
-        Row(
-          children: [
-            ElevatedButton(
-              onPressed: _isOkButtonEnabled ? _okButtonPressed : null,
-              style: ElevatedButton.styleFrom(
-                elevation: _isOkButtonEnabled ? null : 0.0,
-              ),
-              child: Text(appLocalizations.mpButtonOK),
-            ),
-            const SizedBox(width: mpButtonSpace),
-            ElevatedButton(
-              onPressed: _cancelButtonPressed,
-              child: Text(appLocalizations.mpButtonCancel),
-            ),
           ],
         ),
       ],

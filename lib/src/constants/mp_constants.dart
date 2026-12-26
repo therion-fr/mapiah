@@ -817,6 +817,10 @@ const EdgeInsets mpOverlayWindowBlockEdgeInsets = EdgeInsets.only(
 const double mpOverlayWindowBlockExtraLeftPadding = 8.0;
 const double mpOverlayWindowBlockExtraBottomPadding = 8.0;
 const double mpOverlayWindowMinWidth = 180;
+
+/// The least width of an overlay window with OK and Cancel below its content:
+/// they fit side by side, so the content is as wide as they are.
+const double mpOverlayWindowWithBottomMinWidth = 240;
 const double mpCompactHelpDialogMaxWidth = 640;
 
 /// The largest second-level window of a popped-out overlay window (phase 3A,
@@ -852,6 +856,9 @@ const double mpIntSpinBoxButtonIconSize = 22;
 /// The height of the text editor font list on the settings page.
 const double mpSettingsTextEditorFontMenuHeight = 320;
 const double mpSketchFilenameFieldWidth = 520;
+
+/// The size of the text of Material's text fields at 100 %.
+const double mpTextFieldFontSize = 16;
 const int mpDefaultMinDigitsForTextFields = 6;
 const int mpDefaultMinCharsForTextFields = 10;
 const int mpDefaultMaxCharsForTextFields = 20;

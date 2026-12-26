@@ -173,6 +173,11 @@ class MPInteractionAux {
     ];
   }
 
+  /// How many times larger than at 100 % the text of a field is.
+  static double textScaleOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(mpTextFieldFontSize) /
+      mpTextFieldFontSize;
+
   static double calculateTextFieldWidth(int maxDigits) {
     return (maxDigits * 10.0) + 24;
   }

@@ -17,11 +17,15 @@ import 'package:mapiah/src/widgets/types/mp_overlay_window_type.dart';
 import 'package:mapiah/src/widgets/mp_popped_out_overlay_window_scope.dart';
 import 'package:mapiah/src/widgets/types/mp_widget_position_type.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mobx/mobx.dart' hide Listener;
 
 class MPOverlayWindowWidget extends StatefulWidget {
   final TH2FileEditController th2FileEditController;
   final String title;
   final List<Widget> children;
+
+  /// What stays in view below the title and the [children], which scroll.
+  final Widget? bottom;
   final MPOverlayWindowType overlayWindowType;
   final Offset outerAnchorPosition;
   final MPWidgetPositionType innerAnchorType;
@@ -34,6 +38,7 @@ class MPOverlayWindowWidget extends StatefulWidget {
     required this.title,
     required this.overlayWindowType,
     required this.children,
+    this.bottom,
     required this.outerAnchorPosition,
     required this.innerAnchorType,
     this.onKeyDownEvent,
@@ -51,7 +56,12 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
   final GlobalKey _windowKey = GlobalKey();
 
   final ScrollController _scrollController = ScrollController();
+  final ScrollController _horizontalScrollController = ScrollController();
   bool _initialPositionSet = false;
+
+  /// Whether this window goes back into the drawing area after this frame.
+  bool _isFitScheduled = false;
+  late final ReactionDisposer _stopFollowingDrawingArea;
   LogicalKeyboardKey? logicalKeyPressed;
 
   bool _isRightDragging = false;
@@ -71,11 +81,17 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _updateCoordinates();
     });
+    _stopFollowingDrawingArea = reaction(
+      (_) => th2FileEditController.screenBoundingBox,
+      (Rect _) => _scheduleFitInDrawingArea(),
+    );
   }
 
   @override
   void dispose() {
+    _stopFollowingDrawingArea();
     _scrollController.dispose();
+    _horizontalScrollController.dispose();
     super.dispose();
   }
 
@@ -204,6 +220,46 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
     return newPosition;
   }
 
+  bool _onSizeChanged(SizeChangedLayoutNotification _) {
+    _scheduleFitInDrawingArea();
+
+    return true;
+  }
+
+  /// Fits this window in the drawing area after this frame: its size and the
+  /// drawing area's change during the layout, too late to build it again.
+  void _scheduleFitInDrawingArea() {
+    if (!_initialPositionSet || _isFitScheduled) {
+      return;
+    }
+
+    _isFitScheduled = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _isFitScheduled = false;
+        _fitInDrawingArea();
+      })
+      ..ensureVisualUpdate();
+  }
+
+  /// Builds this window again, with the drawing area's largest size, and moves
+  /// it only where it is out of the drawing area.
+  void _fitInDrawingArea() {
+    final RenderBox? renderBox =
+        _windowKey.currentContext?.findRenderObject() as RenderBox?;
+
+    if (!mounted || (renderBox == null)) {
+      return;
+    }
+
+    setState(() {
+      position = _clampPositionToBoundingBox(
+        newPosition: position,
+        size: renderBox.size,
+      );
+    });
+  }
+
   void _onPointerDown(PointerDownEvent event) {
     if (!_initialPositionSet) {
       return;
@@ -278,64 +334,138 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
     if (MPPoppedOutOverlayWindowScope.maybeOf(context) != null) {
       return Material(
         color: Theme.of(context).colorScheme.primaryFixed,
-        child: Padding(
-          padding: const EdgeInsets.all(mpOverlayWindowPadding),
-          child: _buildPanelContent(context),
+        child: _buildWithBottom(
+          Padding(
+            padding: const EdgeInsets.all(mpOverlayWindowPadding),
+            child: _buildPanelContent(context),
+          ),
+          isInPanel: true,
         ),
       );
     }
+
+    /// The drawing area's size, as its last layout recorded it: its widget
+    /// can't be measured here, as it can be on its way out of the tree while
+    /// this window still builds.
+    final Size maxSize = th2FileEditController.screenBoundingBox.size;
+
+    final double minWidth = (widget.bottom == null)
+        ? mpOverlayWindowMinWidth
+        : mpOverlayWindowWithBottomMinWidth;
 
     return Positioned(
       left: position.dx,
       top: position.dy,
       child: Visibility.maintain(
         visible: _initialPositionSet,
-        child: Material(
-          key: _windowKey,
-          color: Theme.of(context).colorScheme.primaryFixed,
-          borderRadius: BorderRadius.circular(mpOverlayWindowCornerRadius),
-          clipBehavior: Clip.antiAlias,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              /// The drawing area's height, as its last layout recorded it:
-              /// its widget can't be measured here, as it can be on its way
-              /// out of the tree while this window still builds.
-              maxHeight: th2FileEditController.screenBoundingBox.height,
-              minWidth: mpOverlayWindowMinWidth,
-            ),
-            child: IntrinsicWidth(
-              child: Padding(
-                padding: const EdgeInsets.all(mpOverlayWindowPadding),
-                child: SingleChildScrollView(
-                  controller: _scrollController,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children:
-                        <Widget>[
-                          MouseRegion(
-                            cursor: _isRightDragging
-                                ? MPMouseCursorAux.moving
-                                : MPMouseCursorAux.move,
-                            child: Listener(
-                              behavior: HitTestBehavior.translucent,
-                              onPointerDown: _onPointerDown,
-                              onPointerMove: _onPointerMove,
-                              onPointerUp: (_) => _stopRightDrag(),
-                              onPointerCancel: (_) => _stopRightDrag(),
-                              child: _opensInPanel(context)
-                                  ? _buildPanelTitleRow(context)
-                                  : _buildTitle(context),
-                            ),
-                          ),
-                        ] +
-                        widget.children,
+        child: NotificationListener<SizeChangedLayoutNotification>(
+          onNotification: _onSizeChanged,
+          child: SizeChangedLayoutNotifier(
+            child: Material(
+              key: _windowKey,
+              color: Theme.of(context).colorScheme.primaryFixed,
+              borderRadius: BorderRadius.circular(mpOverlayWindowCornerRadius),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: BoxConstraints.loose(maxSize),
+                child: _buildWithBottom(
+                  _buildScrollableContent(
+                    context,
+                    minWidth: math.min(minWidth, maxSize.width),
                   ),
+                  isInPanel: false,
                 ),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// [content], which scrolls, with this window's bottom under it: at the
+  /// bottom of the panel with [isInPanel], else both as wide as the wider one.
+  Widget _buildWithBottom(Widget content, {required bool isInPanel}) {
+    final Widget? bottom = widget.bottom;
+
+    if (bottom == null) {
+      return content;
+    }
+
+    final Widget column = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Flexible(
+          fit: isInPanel ? FlexFit.tight : FlexFit.loose,
+          child: content,
+        ),
+        bottom,
+      ],
+    );
+
+    return isInPanel ? column : IntrinsicWidth(child: column);
+  }
+
+  /// The title and the content in the drawing area, at least [minWidth] wide
+  /// with their margins. Where they are larger than the drawing area, they
+  /// scroll both ways, and a bar in the bottom margin shows it sideways.
+  Widget _buildScrollableContent(
+    BuildContext context, {
+    required double minWidth,
+  }) {
+    /// The default color of the bar barely shows on this window.
+    final Color barColor = Theme.of(context).colorScheme.onPrimaryFixedVariant;
+
+    return ScrollbarTheme(
+      data: ScrollbarThemeData(
+        thumbColor: WidgetStatePropertyAll<Color>(barColor),
+      ),
+      child: Scrollbar(
+        controller: _horizontalScrollController,
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          controller: _horizontalScrollController,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.all(mpOverlayWindowPadding),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: math.max(0, minWidth - (2 * mpOverlayWindowPadding)),
+            ),
+            child: IntrinsicWidth(
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children:
+                      <Widget>[_buildDrawingAreaTitle(context)] +
+                      widget.children,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The title in the drawing area, which moves this window with the secondary
+  /// button.
+  Widget _buildDrawingAreaTitle(BuildContext context) {
+    return MouseRegion(
+      cursor: _isRightDragging
+          ? MPMouseCursorAux.moving
+          : MPMouseCursorAux.move,
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _onPointerDown,
+        onPointerMove: _onPointerMove,
+        onPointerUp: (_) => _stopRightDrag(),
+        onPointerCancel: (_) => _stopRightDrag(),
+        child: _opensInPanel(context)
+            ? _buildPanelTitleRow(context)
+            : _buildTitle(context),
       ),
     );
   }
@@ -457,17 +587,16 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
   }
 
   /// The size of this overlay window's panel, given its [size] in the drawing
-  /// area: with the height of the whole content, even where the drawing area
-  /// is too low for it. Only the screen limits it.
+  /// area: with the whole content, even where the drawing area is too small for
+  /// it. Only the screen limits it.
   Size _panelSize(Size size) {
-    final double hiddenHeight = _scrollController.hasClients
-        ? _scrollController.position.maxScrollExtent
-        : 0;
+    final double hiddenWidth = _hiddenExtent(_horizontalScrollController);
+    final double hiddenHeight = _hiddenExtent(_scrollController);
     final Size screenSize = MPDisplayAux.logicalSize(View.of(context).display);
 
     return Size(
       math.min(
-        size.width + mpPanelSizeRoundingMargin,
+        size.width + hiddenWidth + mpPanelSizeRoundingMargin,
         screenSize.width - mpPanelScreenMargin,
       ),
       math.min(
@@ -476,6 +605,9 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
       ),
     );
   }
+
+  double _hiddenExtent(ScrollController controller) =>
+      controller.hasClients ? controller.position.maxScrollExtent : 0;
 
   Widget _buildTitle(BuildContext context) {
     return Padding(

@@ -113,13 +113,15 @@ class _MPIntRangeInputWidgetState extends State<MPIntRangeInputWidget> {
           children: [
             IconButton(icon: const Icon(Icons.remove), onPressed: _decrement),
             SizedBox(
-              width: MPInteractionAux.calculateTextFieldWidth(
-                MPInteractionAux.insideRange(
-                  value: widget.max.toString().length,
-                  min: mpDefaultMinDigitsForTextFields,
-                  max: mpDefaultMaxCharsForTextFields,
-                ),
-              ),
+              width:
+                  MPInteractionAux.calculateTextFieldWidth(
+                    MPInteractionAux.insideRange(
+                      value: widget.max.toString().length,
+                      min: mpDefaultMinDigitsForTextFields,
+                      max: mpDefaultMaxCharsForTextFields,
+                    ),
+                  ) *
+                  MPInteractionAux.textScaleOf(context),
               child: TextField(
                 controller: _controller,
                 keyboardType: TextInputType.number,

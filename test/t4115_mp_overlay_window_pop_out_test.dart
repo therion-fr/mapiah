@@ -39,6 +39,7 @@ import 'package:mapiah/src/widgets/types/mp_widget_position_type.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import 'mp_long_options_test_aux.dart';
 import 'th2_file_tabs_page_test_aux.dart';
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
@@ -621,6 +622,53 @@ void main() {
           reason: 'nothing is hidden',
         );
       });
+    }
+
+    for (final double textScale in <double>[1, 2]) {
+      for (final THCommandOption option in mpTestLongOptions()) {
+        testWidgets('ten ${option.type.name} leave OK and Cancel in view in '
+            'a sub-panel, with a text at '
+            '${(textScale * 100).round()} %', (WidgetTester tester) async {
+          await pumpPageWithDefaultOptions(tester);
+          tester.platformDispatcher.textScaleFactorTestValue = textScale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          overlayWindowController.showOptionChoicesOverlayWindow(
+            outerAnchorPosition: rowEdge,
+            optionInfo: MPOptionInfo(
+              type: option.type,
+              state: MPOptionStateType.set,
+              option: option,
+            ),
+            fromPoppedOutType: MPWindowType.defaultOptions,
+          );
+          await tester.pumpAndSettle();
+
+          await tester.pumpWidget(
+            Align(
+              key: UniqueKey(),
+              alignment: Alignment.topLeft,
+              child: MPContentSizedPanelWidget(
+                child: MPMaterialAppWidget(
+                  navigatorKey: GlobalKey<NavigatorState>(),
+                  home: Builder(builder: host.subPanels.last.builder),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(
+            find.widgetWithText(ElevatedButton, 'Cancel').hitTestable(),
+            findsOne,
+          );
+          await tester.tap(mpTestRemoveButton(option.type));
+          await tester.pumpAndSettle();
+          expect(
+            find.widgetWithText(ElevatedButton, 'OK').hitTestable(),
+            findsOne,
+          );
+        });
+      }
     }
 
     testWidgets('hiding it closes the sub-panel', (WidgetTester tester) async {
@@ -1256,6 +1304,33 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(scrollExtent(tester), 0);
+    });
+
+    testWidgets('also when the drawing area is too narrow for it', (
+      WidgetTester tester,
+    ) async {
+      await pumpPageWithLine(tester);
+      show(MPWindowType.snapTargets);
+      await tester.pumpAndSettle();
+
+      final double wideWidth = host.panels.single.size.width;
+
+      overlayWindowController.setShowOverlayWindow(
+        MPWindowType.snapTargets,
+        false,
+      );
+      host.panels.clear();
+      fileController.updateScreenSize(Size(wideWidth / 2, 1000));
+      show(MPWindowType.snapTargets);
+      await tester.pumpAndSettle();
+
+      expect(host.panels.single.anchorRect!.width, wideWidth / 2);
+      expect(host.panels.single.size.width, wideWidth);
+
+      await pumpPanelAtItsSize(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(scrollExtent(tester, axis: Axis.horizontal), 0);
     });
 
     testWidgets('up to the screen\'s height', (WidgetTester tester) async {

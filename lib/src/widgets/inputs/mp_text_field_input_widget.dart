@@ -35,7 +35,7 @@ class MPTextFieldInputWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double altitudeFieldWidth = max(
+    final double widthAtDefaultTextSize = max(
       MPInteractionAux.calculateTextFieldWidth(
         MPInteractionAux.insideRange(
           value: controller.text.toString().length,
@@ -47,13 +47,15 @@ class MPTextFieldInputWidget extends StatelessWidget {
         errorText == null ? 0 : errorText!.length,
       ),
     );
+    final double fieldWidth =
+        widthAtDefaultTextSize * MPInteractionAux.textScaleOf(context);
 
     return Padding(
       padding: EdgeInsets.only(
         bottom: ((errorText == null) || errorText!.isEmpty) ? 0 : 16,
       ),
       child: SizedBox(
-        width: altitudeFieldWidth,
+        width: fieldWidth,
         child: TextField(
           controller: controller,
           keyboardType: keyboardType,

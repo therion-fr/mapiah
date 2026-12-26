@@ -876,13 +876,16 @@ const steps = {
     await page.keyboard.type('10');
     await press('Tab');
     await page.keyboard.type('20');
-    // The option has grown out of the frame: the right button moves it by its title.
-    const title = await mapiah().getByText('Sketch', { exact: true }).last().boundingBox();
-    await page.mouse.move(title.x + 5, title.y + title.height / 2);
-    await page.mouse.down({ button: 'right' });
-    await page.mouse.move(title.x + 5, title.y - 300, { steps: 5 });
-    await page.mouse.up({ button: 'right' });
-    await capture(page, `${name}-sketch`);
+    // The option has grown, but stays in the frame with its buttons.
+    const frame = await page.locator('#frame').boundingBox();
+    for (const textScale of [2, 1]) {
+      await shell('notify', 'appearance/changed', { textScale, theme: 'light' });
+      await page.waitForTimeout(START_SETTLE_MS);
+      await capture(page, `${name}-sketch-${textScale * 100}`);
+      const ok = await button('OK').boundingBox();
+      assert.ok(ok.x >= frame.x && ok.x + ok.width <= frame.x + frame.width
+        && ok.y >= frame.y && ok.y + ok.height <= frame.y + frame.height, `OK in the frame at ${textScale * 100} %`);
+    }
     await button('OK').click();
     assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
     assert.match(draft.files['plan.th2'], /^scrap s1 .*-sketch \.\/img\/Releve-1\.png 10 20$/m);
