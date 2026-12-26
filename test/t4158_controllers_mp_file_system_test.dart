@@ -225,10 +225,8 @@ void _defineTests({
       expect(
         fileSystem.readAsBytesSync(inRoot('renamed.th')),
 
-        /// Save As writes the paths of a project file anew.
-        latin1.encode(
-          _sideTh.replaceFirst('input drawing.th2', 'input ./drawing.th2'),
-        ),
+        /// In the same folder, its paths still lead to their files.
+        latin1.encode(_sideTh),
       );
       expect(
         fileSystem.readAsBytesSync(inRoot('side.th')),

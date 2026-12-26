@@ -73,9 +73,7 @@ import 'package:mapiah/src/elements/th_station_index/th_fix_plan.dart';
 import 'package:mapiah/src/elements/th_station_index/th_station_index.dart';
 import 'package:mapiah/src/elements/th_station_index/th_written_join.dart';
 import 'package:mapiah/src/mp_file_read_write/grammar_utils.dart';
-import 'package:mapiah/src/mp_file_read_write/th_config_file_writer.dart';
 import 'package:mapiah/src/mp_file_read_write/th_directive_rewrite_aux.dart';
-import 'package:mapiah/src/mp_file_read_write/th_file_writer.dart';
 import 'package:mapiah/src/mp_file_read_write/th_project_parser.dart';
 import 'package:mapiah/src/mp_file_read_write/th_project_path_resolver.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -1646,7 +1644,9 @@ abstract class THProjectControllerBase with Store {
   /// Builds the destination bytes/content for the moved file (its own
   /// relative directives rewritten against its new directory) and the
   /// rewritten content for every dependent that references [oldPath] (its
-  /// matching directive(s) retargeted at [newPath]). Operates on freshly
+  /// matching directive(s) retargeted at [newPath]). Only the paths change:
+  /// the texts are not rebuilt from the parsed nodes, and the bytes are in
+  /// the encoding the text is read with. Operates on freshly
   /// shallow-parsed copies of each file's *effective* (pending-if-dirty)
   /// content, never on the live tree's nodes, so nothing is mutated before
   /// the caller has decided to commit.
@@ -1658,48 +1658,45 @@ abstract class THProjectControllerBase with Store {
     final THProjectShape ownShape = (node is THConfigFileNode)
         ? THProjectShape.config
         : THProjectShape.data;
+    final String ownText = fileContentsCache[oldPath]!;
 
     final THProjectFileNode ownParsedNode = await _operations.parseFileContent(
       canonicalPath: oldPath,
-      content: fileContentsCache[oldPath] ?? '',
+      content: ownText,
       shape: ownShape,
       sourceFilePath: oldPath,
       lineNumber: 0,
     );
 
-    final Uint8List destinationBytes;
     final String destinationContent;
 
     if (ownParsedNode is THConfigFileNode) {
-      THDirectiveRewriteAux.rewriteOwnOutgoingConfigDirectives(
-        configFile: ownParsedNode.configFile,
-        oldAbsolutePath: oldPath,
-        newAbsolutePath: newPath,
-      );
-
-      destinationContent = THConfigFileWriter().serialize(
-        ownParsedNode.configFile,
-      );
-      destinationBytes = THConfigFileWriter().serializeToBytes(
-        ownParsedNode.configFile,
-      );
+      destinationContent =
+          THDirectiveRewriteAux.rewriteOwnOutgoingConfigDirectives(
+            text: ownText,
+            configFile: ownParsedNode.configFile,
+            oldAbsolutePath: oldPath,
+            newAbsolutePath: newPath,
+          );
     } else if (ownParsedNode is THDataFileNode) {
-      THDirectiveRewriteAux.rewriteOwnOutgoingDataDirectives(
-        dataFile: ownParsedNode.dataFile,
-        oldAbsolutePath: oldPath,
-        newAbsolutePath: newPath,
-      );
-
-      destinationContent = THFileWriter().serialize(ownParsedNode.dataFile);
-      destinationBytes = THFileWriter().serializeToBytes(
-        ownParsedNode.dataFile,
-      );
+      destinationContent =
+          THDirectiveRewriteAux.rewriteOwnOutgoingDataDirectives(
+            text: ownText,
+            dataFile: ownParsedNode.dataFile,
+            oldAbsolutePath: oldPath,
+            newAbsolutePath: newPath,
+          );
     } else {
       throw StateError(
         'THProjectController: unsupported node type '
         '${ownParsedNode.runtimeType} for Save As rewrite.',
       );
     }
+
+    final Uint8List destinationBytes = _operations.encodeText(
+      destinationContent,
+      THProjectParser.encodingOfContent(destinationContent),
+    );
 
     final Map<String, String> dependentRewrittenContent = <String, String>{};
 
@@ -1716,42 +1713,39 @@ abstract class THProjectControllerBase with Store {
           ? THProjectShape.config
           : THProjectShape.data;
 
+      final String dependentText = fileContentsCache[dependentPath]!;
+
       final THProjectFileNode dependentParsedNode = await _operations
           .parseFileContent(
             canonicalPath: dependentPath,
-            content: fileContentsCache[dependentPath] ?? '',
+            content: dependentText,
             shape: dependentShape,
             sourceFilePath: dependentPath,
             lineNumber: 0,
           );
 
-      final int rewrittenCount;
       final String rewrittenContent;
 
       if (dependentParsedNode is THConfigFileNode) {
-        rewrittenCount = THDirectiveRewriteAux.rewriteIncomingConfigDirectives(
-          dependentConfigFile: dependentParsedNode.configFile,
-          dependentAbsolutePath: dependentPath,
-          oldTargetCanonicalPath: oldPath,
-          newTargetCanonicalPath: newPath,
-        );
-        rewrittenContent = THConfigFileWriter().serialize(
-          dependentParsedNode.configFile,
-        );
+        rewrittenContent =
+            THDirectiveRewriteAux.rewriteIncomingConfigDirectives(
+              text: dependentText,
+              dependentConfigFile: dependentParsedNode.configFile,
+              dependentAbsolutePath: dependentPath,
+              oldTargetCanonicalPath: oldPath,
+              newTargetCanonicalPath: newPath,
+            );
       } else {
-        final THDataFileNode dataDependentNode =
-            dependentParsedNode as THDataFileNode;
-
-        rewrittenCount = THDirectiveRewriteAux.rewriteIncomingDataDirectives(
-          dependentDataFile: dataDependentNode.dataFile,
+        rewrittenContent = THDirectiveRewriteAux.rewriteIncomingDataDirectives(
+          text: dependentText,
+          dependentDataFile: (dependentParsedNode as THDataFileNode).dataFile,
           dependentAbsolutePath: dependentPath,
           oldTargetCanonicalPath: oldPath,
           newTargetCanonicalPath: newPath,
         );
-        rewrittenContent = THFileWriter().serialize(dataDependentNode.dataFile);
       }
 
-      if (rewrittenCount > 0) {
+      if (rewrittenContent != dependentText) {
         dependentRewrittenContent[dependentPath] = rewrittenContent;
       }
     }

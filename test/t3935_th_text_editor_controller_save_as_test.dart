@@ -315,8 +315,8 @@ void main() {
     /// new name, as `THTextEditorTabBodyWidget` does.
     for (final (String sourceName, String destinationName)
         in <(String, String)>[
-          ('thconfig', 'renamed.thconfig'),
-          ('cave_one.th', 'renamed.th'),
+          ('thconfig', p.join('moved', 'renamed.thconfig')),
+          ('cave_one.th', p.join('moved', 'renamed.th')),
         ]) {
       test('the tab of $sourceName shows its text after it is saved as '
           '$destinationName', () async {
@@ -328,6 +328,8 @@ void main() {
           p.join(tempDir!.path, destinationName),
         );
         const String addedLine = '# edited\n';
+
+        Directory(p.dirname(destination)).createSync();
 
         await mpLocator.thProjectController.openProject(thconfigPath);
 
@@ -369,6 +371,50 @@ void main() {
         );
       });
     }
+
+    /// In the same folder, every relative path still leads to its file.
+    test('a copy in the same folder is the text of the tab', () async {
+      tempDir = THProjectControllerTestAux.copyFixtureToTemp(
+        'multiple-sources',
+      );
+      final String destination = canonicalPath(
+        p.join(tempDir!.path, 'renamed.thconfig'),
+      );
+      const String text =
+          'encoding UTF-8\r\n'
+          'source cave_one.th\n'
+          'source\n'
+          '  survey open\r\n'
+          '  input cave_two.th\n'
+          'endsource';
+
+      await mpLocator.thProjectController.openProject(
+        p.join(tempDir!.path, 'thconfig'),
+      );
+
+      final THTextEditorController controller = THTextEditorController(
+        projectController: mpLocator.thProjectController,
+        saveAsFilePicker: ({
+          required String dialogTitle,
+          required String fileName,
+          String? initialDirectory,
+          required FileType type,
+          List<String>? allowedExtensions,
+        }) async => Uri.file(destination),
+      );
+      activeController = controller;
+
+      await controller.loadFile(p.join(tempDir!.path, 'thconfig'));
+      controller.setContent(text);
+
+      expect((await controller.saveAs()).status, THTextFileSaveAsStatus.saved);
+      expect(File(destination).readAsBytesSync(), utf8.encode(text));
+
+      await controller.loadFile(destination);
+
+      expect(controller.content, text);
+      expect(controller.isDirty, isFalse);
+    });
 
     test(
       'a destination collision leaves identity and dirty state unchanged',

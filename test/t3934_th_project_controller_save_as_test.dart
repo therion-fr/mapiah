@@ -298,6 +298,153 @@ void main() {
     });
   });
 
+  group('THProjectController.saveTextProjectFileAs changes only the paths', () {
+    /// Writes [bytes] as the file [name] of the temporary folder.
+    void writeFile(String name, List<int> bytes) {
+      final File file = File(p.join(tempDir!.path, name));
+
+      file.parent.createSync(recursive: true);
+      file.writeAsBytesSync(bytes);
+    }
+
+    /// Opens the project of the temporary folder and saves its file [from]
+    /// as [to]. Returns the bytes written.
+    Future<List<int>> saveAs(String from, String to) async {
+      final String destination = canonicalPath(p.join(tempDir!.path, to));
+
+      Directory(p.dirname(destination)).createSync(recursive: true);
+      await controller.openProject(
+        canonicalPath(p.join(tempDir!.path, 'thconfig')),
+      );
+
+      final THTextFileSaveAsResult result = await controller
+          .saveTextProjectFileAs(
+            oldCanonicalPath: canonicalPath(p.join(tempDir!.path, from)),
+            newCanonicalPath: destination,
+            requestedRevision: 0,
+            expectedProjectEpoch: controller.projectEpoch,
+            expectedRootPath: controller.rootConfigPath,
+          );
+
+      expect(result.status, THTextFileSaveAsStatus.saved);
+
+      return File(destination).readAsBytesSync();
+    }
+
+    String? textOf(String name) =>
+        controller.fileContentsCache[canonicalPath(
+          p.join(tempDir!.path, name),
+        )];
+
+    setUp(() {
+      tempDir = Directory.systemTemp.createTempSync('mapiah_save_as_test_');
+      writeFile('thconfig', utf8.encode('source cave.th\n'));
+      writeFile('annex.th', utf8.encode('survey annex\nendsurvey\n'));
+    });
+
+    for (final (String name, String text, String expected)
+        in <(String, String, String)>[
+          (
+            'a survey without its endsurvey',
+            'survey cave\n  input annex.th\n',
+            'survey cave\n  input ../annex.th\n',
+          ),
+          (
+            'an endsurvey too many',
+            'survey cave\nendsurvey\nendsurvey\ninput annex.th',
+            'survey cave\nendsurvey\nendsurvey\ninput ../annex.th',
+          ),
+          (
+            'mixed line endings',
+            'survey cave\r\ninput annex.th\r\n# one\nendsurvey\r\n\n',
+            'survey cave\r\ninput ../annex.th\r\n# one\nendsurvey\r\n\n',
+          ),
+          (
+            'a line that is not parsed',
+            '"not a command\ninput annex.th\n',
+            '"not a command\ninput ../annex.th\n',
+          ),
+        ]) {
+      test('in the copy, with $name', () async {
+        writeFile('cave.th', utf8.encode(text));
+
+        expect(
+          utf8.decode(await saveAs('cave.th', p.join('moved', 'cave.th'))),
+          expected,
+        );
+        expect(textOf(p.join('moved', 'cave.th')), expected);
+        expect(textOf('thconfig'), 'source ./moved/cave.th\n');
+      });
+
+      test('in the file that includes it, with $name', () async {
+        writeFile('cave.th', utf8.encode(text));
+
+        await saveAs('annex.th', p.join('moved', 'annex.th'));
+
+        expect(
+          textOf('cave.th'),
+          text.replaceFirst('annex.th', './moved/annex.th'),
+        );
+        expect(textOf('thconfig'), 'source cave.th\n');
+      });
+    }
+
+    for (final (String name, String text) in <(String, String)>[
+      (
+        'ISO8859-1',
+        'encoding ISO8859-1\nsurvey cave # été\ninput annex.th\nendsurvey\n',
+      ),
+      (
+        'an encoding line after another command, which does not count',
+        'survey cave # été\ninput annex.th\nencoding ISO8859-1\nendsurvey\n',
+      ),
+    ]) {
+      test('in the encoding the file is read with: $name', () async {
+        final Encoding encoding = text.startsWith('encoding') ? latin1 : utf8;
+
+        writeFile('cave.th', encoding.encode(text));
+
+        expect(
+          await saveAs('cave.th', p.join('moved', 'cave.th')),
+          encoding.encode(text.replaceFirst('annex.th', '../annex.th')),
+        );
+      });
+    }
+
+    test('in the copy of the root thconfig', () async {
+      const String text =
+          'encoding UTF-8\r\n'
+          'source cave.th # main\n'
+          'source\r\n'
+          '  survey inline\n'
+          '  input "annex.th"\r\n'
+          'endsource\n'
+          'layout l\n'
+          '  scale 1 500\r\n'
+          'endlayout';
+
+      writeFile('thconfig', utf8.encode(text));
+      writeFile('cave.th', utf8.encode('survey cave\nendsurvey\n'));
+
+      expect(
+        utf8.decode(await saveAs('thconfig', p.join('moved', 'thconfig'))),
+        text
+            .replaceFirst('cave.th', '../cave.th')
+            .replaceFirst('"annex.th"', '../annex.th'),
+      );
+    });
+
+    test('and none in the same folder', () async {
+      const String text =
+          'survey cave\r\n  input annex.th\n  input ./annex.th\r\n';
+
+      writeFile('cave.th', utf8.encode(text));
+
+      expect(utf8.decode(await saveAs('cave.th', 'copy.th')), text);
+      expect(textOf('thconfig'), 'source ./copy.th\n');
+    });
+  });
+
   group('THProjectController.saveTextProjectFileAs failure rollback', () {
     test('rebuildFailed leaves the destination on disk but the project '
         'identity fully unchanged', () async {
