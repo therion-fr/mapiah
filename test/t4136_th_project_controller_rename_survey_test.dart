@@ -21,6 +21,7 @@ import 'package:mapiah/src/elements/th_station_index/th_survey_rename_plan.dart'
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations_en.dart';
 import 'package:mapiah/src/mp_file_read_write/th_project_path_resolver.dart';
+import 'package:mapiah/src/widgets/mp_rename_name_dialog_widget.dart';
 import 'package:mapiah/src/widgets/mp_rename_survey_dialog_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -262,6 +263,22 @@ void main() {
     );
   });
 
+  test('a .th2 file that can\'t be read is named by the plan', () async {
+    controller.closeProject();
+    locator.mpGeneralController.reset();
+    File(p.join(dir.path, 'cave.th2'))
+        .writeAsStringSync('encoding  utf-8\nendline\n');
+    await controller.openProject(p.join(dir.path, 'thconfig'));
+
+    final THSurveyRenamePlan plan = await controller.planSurveyRename(
+      surveyFullPath: mainPath,
+      newName: 'gallery',
+    );
+
+    expect(plan.problem, THSurveyRenameProblem.th2NotLoaded);
+    expect(plan.filePath, pathOf('cave.th2'));
+  });
+
   group('MPRenameSurveyDialogWidget', () {
     late List<String> applied;
     late THSurveyRenameResult applyResult;
@@ -341,16 +358,16 @@ void main() {
       final List<THSurveyEntry> surveys = controller.projectSurveys();
 
       expect(
-        MPRenameSurveyDialogWidget.resolve('main.cave', surveys)?.fullName,
+        MPRenameNameDialogWidget.resolve('main.cave', surveys)?.fullName,
         'main.cave',
       );
       expect(
-        MPRenameSurveyDialogWidget.resolve('main', surveys)?.fullName,
+        MPRenameNameDialogWidget.resolve('main', surveys)?.fullName,
         'main.cave',
       );
-      expect(MPRenameSurveyDialogWidget.resolve('nowhere', surveys), isNull);
+      expect(MPRenameNameDialogWidget.resolve('nowhere', surveys), isNull);
       expect(
-        MPRenameSurveyDialogWidget.suggestions(
+        MPRenameNameDialogWidget.suggestions(
           'S',
           surveys,
         ).map((THSurveyEntry entry) => entry.fullName).toList(),

@@ -54,6 +54,7 @@ No macOS, Ctrl+clique numa linha da árvore do projeto ou numa aba de arquivo ab
   - [Duplicar](#duplicar)
   - [Criar IDs](#criar-ids)
 - [Opções do elemento](#opções-do-elemento)
+  - [Fechar uma linha](#fechar-uma-linha)
   - [Esboços de um croqui](#esboços-de-um-croqui)
   - [Opções em uma janela própria](#opções-em-uma-janela-própria)
 - [Opções padrão](#opções-padrão)
@@ -734,6 +735,21 @@ Para editar as opções de um croqui, clique com o botão direito na linha dele 
 
 Em um projeto, _Renomear croqui…_, na mesma janela, muda o ID do croqui e todas as referências a ele.
 
+### Fechar uma linha
+
+Mude a opção _Fechar_ de uma linha para _Ligado_ para fechar a linha. Se o início e o fim dela não estão no mesmo lugar, o Mapiah acrescenta um segmento de linha que os une:
+
+* um reto, se o primeiro e o último segmentos da linha são retos;
+* uma curva Bézier nos outros casos.
+
+A curva se une de forma suave a uma curva Bézier, e em ângulo a um segmento reto.
+
+Ctrl+Z desfaz a opção e o novo segmento de linha juntos.
+
+Se _Fechar_ está _Ligado_ nas [opções padrão](#opções-padrão), cada nova linha é fechada do mesmo modo quando você termina de desenhá-la.
+
+Mudar a opção depois para _Desligado_ ou _Automático_, ou removê-la, não remove o segmento de linha.
+
 ### Esboços de um croqui
 
 A opção _Esboço_ de um croqui define as imagens que o Therion desenha embaixo dele. Elas são desenhadas quando o layout tem `sketches on`.
@@ -756,6 +772,8 @@ No build Mapiah Multiwindow, estas janelas sempre abrem em uma janela própria, 
 * os tipos de ponto, linha e área, e os tipos de segmento de linha;
 * as imagens e os alvos de ajuste;
 * as listas _Vários elementos clicados_ e _Vários pontos clicados_, exibidas quando um clique atinge mais de um.
+
+O diálogo _Simplificar linhas interativamente_ também: veja [Simplificar com uma prévia](#simplificar-com-uma-prévia).
 
 Você pode mover essa janela para qualquer lugar, inclusive para outro monitor. Arraste o seu título para movê-la e as suas bordas para redimensioná-la.
 
@@ -1003,6 +1021,10 @@ _Simplificar linhas interativamente_ (Ctrl+Alt+Shift+L) mostra o resultado enqua
 
 * **Para ficar com o resultado**, clique em _Salvar_ ou _Fechar_, ou clique fora do diálogo. Ctrl+Z o desfaz em um só passo.
 * **Para desistir dele**, clique em _Cancelar_. As linhas ficam como estavam.
+
+No build Mapiah Multiwindow, ele abre em uma [janela própria](#opções-em-uma-janela-própria), que você pode mover para outro monitor. Enquanto ela está aberta, você pode aplicar zoom e deslocar o desenho com o mouse, o trackpad e as teclas de zoom, para ver o resultado de perto. O zoom não muda o resultado: a tolerância continua a do zoom com que a janela foi aberta.
+
+Todo o resto na janela do desenho espera até você fechá-la. Um clique ali a fecha e fica com o resultado, como o Esc.
 
 ### Como as linhas são simplificadas
 

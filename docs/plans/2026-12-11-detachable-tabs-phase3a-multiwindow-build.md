@@ -595,6 +595,13 @@ Where the implementation differs from the steps above, or adds to them.
 * **macOS:** `MPMacOSPanelFrame` asks `AppDelegate.takeTitleBarOff`, already used for the sub-panels, which hides the title bar and its buttons and lets the content fill the window (`fullSizeContentView`). The window stays a titled one: the first version left it only the resizable style, but on the user's Mac the title bar was still there, as macOS said that such a window can't take the keyboard and the code then put the bar back. The window follows the mouse, as on Windows, with `startMovingPanel` and `movePanel`; `isMovable` is off, so that the hidden title bar doesn't move it too. Flutter only follows the mouse over the window with the keyboard, so `followMouseWhenInactive` widens that for these windows: otherwise the pointer didn't change over the title while the user typed in an attached window.
 * Tests: `t4171` (new) and `t4110`. The native part was tried by hand on KDE with Wayland; not yet on GNOME or macOS. X11 has no popped-out windows.
 
+**Rounded corners** (2026-12-27, asked by the user):
+
+* **Linux:** no desktop rounds a window without its title bar. `MPGtkPanelFrame.makeTransparent` makes the windows of the panels and of the second-level popups transparent, with Flutter's `setAppPaintable` and `setBackgroundColor`, and `MPPanelBorderWidget` and `MPMultiWindowRoot` clip their content with `mpPanelBorderRadius`. Tried by hand on KDE with Wayland.
+* **Windows:** `MPWin32PanelFrame` asks Windows 11 for them (`DWMWA_WINDOW_CORNER_PREFERENCE`). Not yet tried by hand.
+* **macOS:** nothing to change: the windows are still titled ones, which the system rounds.
+* Tests: `t4171`.
+
 **Panels that stay in place and lists that fit their content on Windows** (2026-12-22, asked by the user):
 
 * Flutter's engine moves a satellite window along with its parent (`HostWindowSatellite::OnParentMoved`), with no option to leave it. `windows/runner/panel_move_filter.cpp`, only in the Multiwindow build, sees the messages of every window Flutter creates and takes the move out of those requests (`WM_WINDOWPOSCHANGING`), known by their exact `SetWindowPos` flags. It is in the runner, not in Dart, as a window procedure can be called when no Dart code can run.
@@ -645,6 +652,7 @@ Where the implementation differs from the steps above, or adds to them.
 
 **Option windows always in a panel** (2026-12-24, asked by the user): where `mpWindowHost.supportsDetachedPanels`, the `poppableOverlayWindowTypes` never show in the drawing area.
 * **The place:** the overlay window is still inserted in the drawing area, hidden, for the frame that measures it. `MPOverlayWindowWidget` then knows the place and size it would have there, and `_popOutIfNeeded` opens the panel at that place before anything is painted. Windows and macOS open it there; Wayland lets no one place a window, so the desktop still chooses.
+* **After the frame** (issue #50): `_popOutAfterFrame` opens the panel in a `Timer.run`, not in the post-frame callback that measures it. On Windows, the engine waits for a resized window to be drawn (`FlutterWindowsView::OnWindowSizeChanged`), which can run a whole frame inside the current one: the outer frame's next callback then fails with _Null check operator used on a null value_. The overlay window stays hidden in the drawing area until the panel opens. Never create or resize a native window during a frame. Tests: `t4115`.
 * The hidden window has a panel's title row, with _Close_, so the panel gets the right size without adding a button's width.
 * `opensInPanel(type)` is new. `putBackOverlayWindow`, the two buttons and the strings `mpOverlayWindowPopOut` and `mpOverlayWindowPutBack` are gone.
 * The second-level windows opened from a panel's row stay sub-panels, attached to it. A type window without a panel to belong to opens in a panel of its own.

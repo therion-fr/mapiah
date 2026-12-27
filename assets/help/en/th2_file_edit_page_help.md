@@ -54,6 +54,7 @@ On macOS, Ctrl+click on a row of the project tree or on a file tab opens its rig
   - [Duplicate](#duplicate)
   - [Create IDs](#create-ids)
 - [Element options](#element-options)
+  - [Close a line](#close-a-line)
   - [Sketches of a scrap](#sketches-of-a-scrap)
   - [Options in a window of their own](#options-in-a-window-of-their-own)
 - [Default options](#default-options)
@@ -734,6 +735,21 @@ To edit the options of a scrap, right-click its row in the project tree and choo
 
 In a project, _Rename scrap…_, in the same window, changes the ID of the scrap and every reference to it.
 
+### Close a line
+
+Set the _Close_ option of a line to _On_ to close the line. If its start and its end aren't at the same place, Mapiah adds a line segment that joins them:
+
+* a straight one, if the first and the last line segments of the line are straight;
+* a Bézier curve otherwise.
+
+The curve joins another Bézier curve smoothly, and a straight line segment with a corner.
+
+Ctrl+Z takes back the option and the new line segment together.
+
+If _Close_ is _On_ in the [default options](#default-options), each new line is closed in the same way when you finish drawing it.
+
+Setting the option to _Off_ or _Auto_ later, or removing it, doesn't remove the line segment.
+
 ### Sketches of a scrap
 
 The _Sketch_ option of a scrap sets the images that Therion draws under it. They are drawn when the layout has `sketches on`.
@@ -756,6 +772,8 @@ In the Mapiah Multiwindow build, these windows always open in a window of their 
 * the point, line and area types, and the line segment types;
 * the images and the snap targets;
 * the lists _Multiple elements clicked_ and _Multiple points clicked_, shown when a click hits more than one.
+
+The dialog _Interactive simplify lines_ also does: see [Simplify with a preview](#simplify-with-a-preview).
 
 You can move such a window anywhere, including to another monitor. Drag its title to move it and its edges to resize it.
 
@@ -1003,6 +1021,10 @@ _Interactive simplify lines_ (Ctrl+Alt+Shift+L) shows the result as you choose t
 
 * **To keep the result**, click _Save_ or _Close_, or click outside the dialog. Ctrl+Z undoes it in one step.
 * **To give it up**, click _Cancel_. The lines stay as they were.
+
+In the Mapiah Multiwindow build, it opens in a [window of its own](#options-in-a-window-of-their-own), which you can move to another monitor. While it is open, you can zoom and pan the drawing with the mouse, the trackpad and the zoom keys, to see the result up close. Zooming doesn't change the result: the tolerance stays that of the zoom it was opened with.
+
+Everything else in the drawing's window waits until you close it. A click there closes it and keeps the result, as Esc does.
 
 ### How lines are simplified
 
