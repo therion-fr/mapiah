@@ -12,7 +12,7 @@ import 'package:mapiah/src/elements/th_station_index/th_renameable_entry.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/widgets/auxiliary/mp_suggestion_field.dart';
 import 'package:mapiah/src/widgets/mp_autocomplete_options_widget.dart';
-import 'package:mapiah/src/widgets/mp_dialog_bottom_widget.dart';
+import 'package:mapiah/src/widgets/mp_project_command_dialog_widget.dart';
 import 'package:mapiah/src/widgets/mp_suggestions_dialog_dismiss_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -31,12 +31,16 @@ class MPNameRenamePreview {
   /// What the user should know before renaming.
   final String? warning;
 
+  /// What the user must confirm, with a checkbox, before renaming.
+  final String? confirmation;
+
   const MPNameRenamePreview({
     required this.textEdits,
     required this.th2Edits,
     required this.canRename,
     this.error,
     this.warning,
+    this.confirmation,
   });
 }
 
@@ -59,13 +63,17 @@ class _MPRenameChange {
   const _MPRenameChange(this.place, this.text);
 }
 
-/// Asks for one of [entries] and its new name, lists every change the rename
+/// Asks for an entry and its new name, lists every change the rename
 /// makes in the project's files, and renames it. Closes with true when
-/// renamed. The dialog of _Rename survey…_ and _Rename scrap…_.
+/// renamed. The dialog of _Rename station…_, _Rename survey…_ and
+/// _Rename scrap…_.
 class MPRenameNameDialogWidget<T extends THRenameableEntry>
     extends StatefulWidget {
-  /// What the entry field suggests, in order.
-  final List<T> entries;
+  /// The entry the text of the entry field names; null when none.
+  final T? Function(String text) resolveEntry;
+
+  /// What the entry field suggests for its text, in order.
+  final List<T> Function(String text) suggestionsFor;
 
   /// What the dialog starts with, as when opened from its row.
   final T? initialEntry;
@@ -88,7 +96,8 @@ class MPRenameNameDialogWidget<T extends THRenameableEntry>
 
   const MPRenameNameDialogWidget({
     super.key,
-    required this.entries,
+    required this.resolveEntry,
+    required this.suggestionsFor,
     required this.texts,
     required this.keyPrefix,
     required this.entryKey,
@@ -160,6 +169,9 @@ class _MPRenameNameDialogWidgetState<T extends THRenameableEntry>
   /// Counts the plans asked, so only the latest one is shown.
   int _planRequest = 0;
 
+  /// Whether the user confirmed what the plan asks to confirm.
+  bool _isConfirmed = false;
+
   String? _applyError;
 
   bool _isBusy = false;
@@ -192,10 +204,7 @@ class _MPRenameNameDialogWidgetState<T extends THRenameableEntry>
       return;
     }
 
-    final T? entry = MPRenameNameDialogWidget.resolve(
-      _entryField.controller.text,
-      widget.entries,
-    );
+    final T? entry = widget.resolveEntry(_entryField.controller.text);
 
     if (entry?.fullName == _entry?.fullName) {
       return;
@@ -222,6 +231,7 @@ class _MPRenameNameDialogWidgetState<T extends THRenameableEntry>
 
     setState(() {
       _plan = null;
+      _isConfirmed = false;
       _applyError = null;
     });
 
@@ -245,7 +255,10 @@ class _MPRenameNameDialogWidgetState<T extends THRenameableEntry>
   bool get _canRename {
     final MPNameRenamePreview? plan = _plan;
 
-    return !_isBusy && (plan != null) && plan.canRename;
+    return !_isBusy &&
+        (plan != null) &&
+        plan.canRename &&
+        ((plan.confirmation == null) || _isConfirmed);
   }
 
   Future<void> _rename() async {
@@ -298,61 +311,27 @@ class _MPRenameNameDialogWidgetState<T extends THRenameableEntry>
     final ThemeData theme = Theme.of(context);
 
     return MPSuggestionsDialogDismissWidget(
-      child: AlertDialog(
-        contentPadding: EdgeInsets.zero,
-        content: SizedBox(
-          width: mpRenameNameDialogWidth,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        widget.texts.title,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: mpButtonSpace),
-                      _buildEntryField(appLocalizations),
-                      const SizedBox(height: mpButtonSpace),
-                      _buildNameField(appLocalizations),
-                      ..._buildMessages(appLocalizations, theme),
-                    ],
-                  ),
-                ),
-              ),
-              MPDialogBottomWidget(
-                child: Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: mpButtonSpace,
-                  runSpacing: mpButtonSpace,
-                  children: [
-                    OutlinedButton(
-                      key: ValueKey<String>('${widget.keyPrefix}Cancel'),
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(appLocalizations.mpButtonCancel),
-                    ),
-                    FilledButton(
-                      key: ValueKey<String>('${widget.keyPrefix}Rename'),
-                      onPressed: _canRename ? () => unawaited(_rename()) : null,
-                      child: Text(appLocalizations.renameStationRenameButton),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+      child: MPProjectCommandDialogWidget(
+        width: mpRenameNameDialogWidth,
+        title: widget.texts.title,
+        cancelKey: ValueKey<String>('${widget.keyPrefix}Cancel'),
+        actionButton: FilledButton(
+          key: ValueKey<String>('${widget.keyPrefix}Rename'),
+          onPressed: _canRename ? () => unawaited(_rename()) : null,
+          child: Text(appLocalizations.renameStationRenameButton),
         ),
+        children: [
+          const SizedBox(height: mpButtonSpace),
+          _buildEntryField(appLocalizations),
+          const SizedBox(height: mpButtonSpace),
+          _buildNameField(appLocalizations),
+          ..._buildMessages(appLocalizations, theme),
+        ],
       ),
     );
   }
 
-  /// The entry field: suggestions from the widget's entries, and an
+  /// The entry field, with its suggestions, and an
   /// error for text that names none of them.
   Widget _buildEntryField(AppLocalizations appLocalizations) {
     final bool isUnknown =
@@ -365,7 +344,7 @@ class _MPRenameNameDialogWidgetState<T extends THRenameableEntry>
       // Choosing a suggestion, by click or Enter, goes on to the new name.
       onSelected: (T entry) => _nameFocusNode.requestFocus(),
       optionsBuilder: (TextEditingValue value) =>
-          MPRenameNameDialogWidget.suggestions(value.text, widget.entries),
+          widget.suggestionsFor(value.text),
       fieldViewBuilder:
           (
             BuildContext context,
@@ -482,7 +461,8 @@ class _MPRenameNameDialogWidgetState<T extends THRenameableEntry>
     return changes;
   }
 
-  /// The list of changes and the error of a failed _Rename_.
+  /// The warning, what to confirm, the list of changes, and the error of a
+  /// failed _Rename_.
   List<Widget> _buildMessages(
     AppLocalizations appLocalizations,
     ThemeData theme,
@@ -497,6 +477,7 @@ class _MPRenameNameDialogWidgetState<T extends THRenameableEntry>
     );
 
     final String? warning = plan?.warning;
+    final String? confirmation = plan?.confirmation;
 
     return <Widget>[
       if (warning != null) ...[
@@ -505,6 +486,27 @@ class _MPRenameNameDialogWidgetState<T extends THRenameableEntry>
           warning,
           key: ValueKey<String>('${widget.keyPrefix}Warning'),
           style: TextStyle(color: theme.colorScheme.error),
+        ),
+      ],
+      if (confirmation != null) ...[
+        const SizedBox(height: mpButtonSpace),
+        Text(
+          confirmation,
+          key: ValueKey<String>('${widget.keyPrefix}Confirmation'),
+          style: TextStyle(color: theme.colorScheme.tertiary),
+        ),
+        CheckboxListTile(
+          key: ValueKey<String>('${widget.keyPrefix}Confirm'),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          dense: true,
+          value: _isConfirmed,
+          title: Text(appLocalizations.renameStationConfirmMerge),
+          onChanged: _isBusy
+              ? null
+              : (bool? value) => setState(() {
+                  _isConfirmed = value ?? false;
+                }),
         ),
       ],
       if (changes.isNotEmpty) ...[

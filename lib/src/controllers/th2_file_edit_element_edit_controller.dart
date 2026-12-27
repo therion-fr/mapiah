@@ -78,6 +78,11 @@ abstract class TH2FileEditElementEditControllerBase with Store {
 
   int? _interactiveLineSimplificationUndoCountAtStart;
 
+  /// The tolerance of intensity 1 while the interactive simplification is
+  /// open: that of the zoom it was opened with, so zooming to look at the
+  /// result doesn't change it.
+  double? _interactiveLineSimplifyEpsilonOnCanvasIncrease;
+
   @readonly
   double? _linePointOrientation;
 
@@ -2017,6 +2022,32 @@ abstract class TH2FileEditElementEditControllerBase with Store {
     return null;
   }
 
+  /// The command that adds the line segment that closes [line], or null if the
+  /// line is already closed or has no line segment.
+  MPCommand? getCloseLineCommand(THLine line) {
+    final TH2File th2File = _th2FileEditController.th2File;
+    final THLine currentLine = th2File.lineByMPID(line.mpID);
+    final List<THLineSegment> lineSegments = currentLine.getLineSegments(
+      th2File,
+    );
+    final THLineSegment? closingLineSegment =
+        MPElementEditAux.createClosingLineSegment(
+          lineMPID: currentLine.mpID,
+          lineSegments: lineSegments,
+        );
+
+    if (closingLineSegment == null) {
+      return null;
+    }
+
+    return MPAddLineSegmentCommand(
+      newLineSegment: closingLineSegment,
+      lineSegmentPositionInParent:
+          currentLine.getChildPosition(lineSegments.last) + 1,
+      posCommand: null,
+    );
+  }
+
   @action
   void toggleSelectedLinesReverseOption() {
     final TH2FileEditSelectionController selectionController =
@@ -2375,6 +2406,9 @@ abstract class TH2FileEditElementEditControllerBase with Store {
   }
 
   void startInteractiveLineSimplification() {
+    _interactiveLineSimplifyEpsilonOnCanvasIncrease = null;
+    _interactiveLineSimplifyEpsilonOnCanvasIncrease =
+        getLineSimplifyEpsilonOnCanvasIncrease();
     _originalFileForLineSimplification = _th2File.copyWith();
     _isFirstLineSimplification = true;
     _interactiveLineSimplificationUndoCountAtStart =
@@ -2427,6 +2461,7 @@ abstract class TH2FileEditElementEditControllerBase with Store {
   void finishInteractiveLineSimplification() {
     _lineSimplificationMethod = _interactiveLineSimplificationMethod;
     _interactiveLineSimplificationUndoCountAtStart = null;
+    _interactiveLineSimplifyEpsilonOnCanvasIncrease = null;
     resetOriginalFileForLineSimplification();
   }
 
@@ -2440,6 +2475,7 @@ abstract class TH2FileEditElementEditControllerBase with Store {
     }
 
     _interactiveLineSimplificationUndoCountAtStart = null;
+    _interactiveLineSimplifyEpsilonOnCanvasIncrease = null;
     resetOriginalFileForLineSimplification();
     _th2FileEditController.stateController.state.updateStatusBarMessage();
   }
@@ -2783,7 +2819,8 @@ abstract class TH2FileEditElementEditControllerBase with Store {
   }
 
   double getLineSimplifyEpsilonOnCanvasIncrease() {
-    return mpLineSimplifyEpsilonOnScreen / _th2FileEditController.canvasScale;
+    return _interactiveLineSimplifyEpsilonOnCanvasIncrease ??
+        (mpLineSimplifyEpsilonOnScreen / _th2FileEditController.canvasScale);
   }
 
   void _markStationCacheDirtyForAddedElement(THElement newElement) {

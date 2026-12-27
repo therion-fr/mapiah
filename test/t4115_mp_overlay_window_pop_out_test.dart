@@ -2,6 +2,7 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
 
+import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapiah/src/auxiliary/mp_interaction_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
@@ -105,6 +106,9 @@ class _FakePanelHost implements MPWindowHost {
   final List<_FakeSubPanel> subPanels = <_FakeSubPanel>[];
   bool showsSubPanels = true;
 
+  /// Where Flutter was in its frame when each panel was opened.
+  final List<SchedulerPhase> openingPhases = <SchedulerPhase>[];
+
   @override
   bool get supportsMultipleWindows => true;
 
@@ -144,6 +148,7 @@ class _FakePanelHost implements MPWindowHost {
       onClosed: onClosed,
     );
 
+    openingPhases.add(WidgetsBinding.instance.schedulerPhase);
     panels.add(panel);
 
     return panel;
@@ -304,9 +309,14 @@ void main() {
       true,
     );
 
-    /// The frame that measures it, hidden, opens the panel.
+    /// The frame that measures it, hidden, doesn't open the panel: on Windows,
+    /// a native window created inside a frame breaks that frame.
     await tester.pump();
-    expect(host.panels, hasLength(1));
+    expect(host.panels, isEmpty);
+
+    /// Still hidden in a frame drawn before the panel opens.
+    await tester.pump();
+    expect(host.panels, isEmpty);
     expect(
       tester
           .widget<Visibility>(
@@ -321,8 +331,9 @@ void main() {
       isFalse,
     );
 
-    await tester.pump();
+    await tester.pump(Duration.zero);
     expect(find.byType(MPDefaultOptionsOverlayWindowWidget), findsNothing);
+    expect(host.openingPhases, everyElement(SchedulerPhase.idle));
     expect(host.panels.single.title, 'Default options');
     expect(host.panels.single.owner, mpLocator.mpGeneralController.mainWindow);
     expect(
@@ -339,6 +350,32 @@ void main() {
       overlayWindowController.canPopOut(MPWindowType.defaultOptions),
       isFalse,
     );
+  });
+
+  testWidgets('an overlay window closed before its panel opens opens none', (
+    WidgetTester tester,
+  ) async {
+    await pumpPageWithDefaultOptions(tester);
+    overlayWindowController.setShowOverlayWindow(
+      MPWindowType.defaultOptions,
+      false,
+    );
+    await tester.pumpAndSettle();
+    host.panels.clear();
+
+    overlayWindowController.setShowOverlayWindow(
+      MPWindowType.defaultOptions,
+      true,
+    );
+    await tester.pump();
+    overlayWindowController.setShowOverlayWindow(
+      MPWindowType.defaultOptions,
+      false,
+    );
+    await tester.pumpAndSettle();
+
+    expect(host.panels, isEmpty);
+    expect(overlayWindowController.overlayWindows, isEmpty);
   });
 
   testWidgets('the panel shows the same content, without its frame in the '
@@ -890,6 +927,37 @@ void main() {
       expect(cursor(), SystemMouseCursors.grab);
       await gesture.removePointer();
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('in the drawing area its title has no drag pointer, and the '
+        'secondary button still moves it', (WidgetTester tester) async {
+      useSingleWindowHost();
+      await pumpPageWithDefaultOptions(tester);
+
+      final Finder title = find.descendant(
+        of: find.byType(MPOverlayWindowWidget),
+        matching: find.text('Default options'),
+      );
+      final Offset start = tester.getCenter(title);
+      final TestGesture gesture = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      MouseCursor? cursor() =>
+          RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+
+      await gesture.addPointer(location: start);
+      await tester.pump();
+      expect(cursor(), SystemMouseCursors.basic);
+
+      await gesture.down(start);
+      await gesture.moveBy(const Offset(-20, -10));
+      await tester.pump();
+      expect(cursor(), SystemMouseCursors.basic);
+      expect(tester.getCenter(title), isNot(start));
+
+      await gesture.up();
+      await gesture.removePointer();
+    });
 
     testWidgets('its title does nothing with the system\'s title bar', (
       WidgetTester tester,
