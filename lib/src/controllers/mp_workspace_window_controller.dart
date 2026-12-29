@@ -62,9 +62,10 @@ abstract class MPWorkspaceWindowControllerBase with Store {
   final ValueNotifier<bool> isActivatedBySystem = ValueNotifier<bool>(true);
 
   /// Moves the keyboard focus to the pane so many panes after the one that
-  /// has it, or before it when negative. Set by the window's widget, for the
-  /// overlay windows, which aren't inside of it.
-  void Function(int offset)? moveToPane;
+  /// has it, or before it when negative. It goes around at both ends, unless
+  /// `wraps` is false: then it stays, and returns false. Set by the window's
+  /// widget, for what isn't inside of it, such as the overlay windows.
+  bool Function(int offset, {bool wraps})? moveToPane;
 
   /// What a command of the window does now, or null when it doesn't apply.
   /// Set by the window's widget, for the menu bar of macOS.

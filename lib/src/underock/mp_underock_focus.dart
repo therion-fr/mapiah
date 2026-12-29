@@ -9,13 +9,14 @@ import 'package:mapiah/src/controllers/mp_workspace_window_controller.dart';
 import 'package:mapiah/src/underock/mp_underock_browser.dart';
 import 'package:mapiah/src/underock/mp_underock_constants.dart';
 import 'package:mapiah/src/underock/mp_underock_veil.dart';
+import 'package:mapiah/src/widgets/mp_dialog_buttons_widget.dart';
 
 /// The control that takes the focus when it enters the frame (T-PMW-33).
 enum MPUnderockFocusTarget { first, last, previous }
 
 /// Why the focus leaves the frame (T-PMW-31).
 enum MPUnderockFocusCause {
-  /// F6.
+  /// F6, past the last pane or before the first one.
   key,
 
   /// Tab, past the last control or before the first one.
@@ -87,6 +88,7 @@ class MPUnderockFocus {
       ..listenFocusArrival(_arrive)
       ..listenLeavingKey(
         ({required bool isBackward}) =>
+            _moveToPane(isBackward: isBackward) ||
             leave(isBackward: isBackward, cause: MPUnderockFocusCause.key),
       );
 
@@ -96,6 +98,38 @@ class MPUnderockFocus {
         ..refuseFocus(() => _isShut && !_browser.hasFocus);
     }
   }
+
+  /// F6 first goes through the panes of the window, and leaves past the last
+  /// one, or past the first one with Shift. Returns false when it is to leave:
+  /// also from a dialog, from the veil and before Flutter is there.
+  bool _moveToPane({required bool isBackward}) {
+    if (!_isAttached || _isVeiled) {
+      return false;
+    }
+
+    if (_isDialogOpen) {
+      return false;
+    }
+
+    /// The control that keeps the focus would take it back.
+    _release();
+
+    return _window.moveToPane?.call(isBackward ? -1 : 1, wraps: false) ?? false;
+  }
+
+  static MPWorkspaceWindowController get _window =>
+      MPLocator().mpGeneralController.activeWindow;
+
+  /// Whether a dialog is over the window: a route, or one that is not, as the
+  /// help.
+  bool get _isDialogOpen =>
+      (_window.navigatorKey.currentState?.canPop() ?? false) ||
+      _gate.descendants.whereType<FocusScopeNode>().any(
+        (FocusScopeNode scope) =>
+            scope.context
+                ?.findAncestorWidgetOfExactType<MPDialogKeysWidget>() !=
+            null,
+      );
 
   bool get _isShut => !_gate.descendantsAreFocusable;
 
@@ -249,13 +283,10 @@ class MPUnderockFocus {
     }
 
     final FocusNode? node = _find(MPUnderockFocusTarget.previous);
-    final MPWorkspaceWindowController window =
-        MPLocator().mpGeneralController.activeWindow;
+    final MPWorkspaceWindowController window = _window;
 
     /// A file that was read again has a new control in its tab.
-    if ((node != _last) &&
-        (window.activeFilename != null) &&
-        !(window.navigatorKey.currentState?.canPop() ?? false)) {
+    if ((node != _last) && (window.activeFilename != null) && !_isDialogOpen) {
       window.requestTabFocus();
       _afterFrame(() {
         final FocusNode? focused = _focused;
@@ -347,12 +378,10 @@ class MPUnderockFocus {
     final FocusNode? held = _held;
 
     if ((held != null) && (FocusManager.instance.primaryFocus != held)) {
-      final FocusScopeNode? scope = _shownScope;
-
       /// A dialog that opens takes the focus.
       if (held.canRequestFocus &&
           (held.context != null) &&
-          ((held == _veil) || held.ancestors.contains(scope))) {
+          ((held == _veil) || _isShown(held))) {
         held.requestFocus();
 
         return;
@@ -382,6 +411,16 @@ class MPUnderockFocus {
     return (top is FocusScopeNode) ? top : (childOf(navigator) ?? navigator);
   }
 
+  /// Whether [node] is in the page or the dialog on top, or in an option
+  /// window, which is above the page but in none of its scopes.
+  bool _isShown(FocusNode node) {
+    final FocusScopeNode? scope = _shownScope;
+
+    return (scope != null) &&
+        (node.ancestors.contains(scope) ||
+            ((node.enclosingScope == scope.enclosingScope) && !_isDialogOpen));
+  }
+
   FocusNode? _find(MPUnderockFocusTarget target) {
     if (_isVeiled) {
       return _veil;
@@ -398,7 +437,7 @@ class MPUnderockFocus {
     if ((target == MPUnderockFocusTarget.previous) &&
         (last?.context != null) &&
         last!.canRequestFocus &&
-        last.ancestors.contains(scope)) {
+        _isShown(last)) {
       return last;
     }
 

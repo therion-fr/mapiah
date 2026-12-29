@@ -48,7 +48,9 @@ void main() {
     late List<String> leaves;
     late bool isShellThere;
 
-    setUp(() {
+    setUp(() async {
+      /// F6 asks for the window, whose first use starts what takes time.
+      await TH2TextModeTestAux.setUp();
       browser = MPUnderockFakeBrowser();
       first = FocusNode(debugLabel: 'first');
       last = FocusNode(debugLabel: 'last');

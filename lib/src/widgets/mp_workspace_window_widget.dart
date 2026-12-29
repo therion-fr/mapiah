@@ -1722,8 +1722,9 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
   /// Moves the focus to the pane [offset] panes after the one that has it,
   /// going around at both ends. The panes are the sidebar, the active tab and
   /// the option windows open in its drawing area, but not those in windows of
-  /// their own.
-  void _moveToPane(int offset) {
+  /// their own. Returns whether it moved: past an end, it doesn't when [wraps]
+  /// is false.
+  bool _moveToPane(int offset, {bool wraps = true}) {
     /// Null is the active tab.
     final List<FocusNode?> panes = <FocusNode?>[
       if (_sidebarFocusNode.parent != null) _sidebarFocusNode,
@@ -1732,7 +1733,7 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
     ];
 
     if (panes.isEmpty) {
-      return;
+      return false;
     }
 
     int current = panes.indexWhere(
@@ -1752,13 +1753,21 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
 
     _lastFocusInPane.removeWhere((FocusNode pane, _) => !panes.contains(pane));
 
-    final FocusNode? pane = panes[(current + offset) % panes.length];
+    final int next = current + offset;
+
+    if (!wraps && ((next < 0) || (next >= panes.length))) {
+      return false;
+    }
+
+    final FocusNode? pane = panes[next % panes.length];
 
     if (pane == null) {
       _scheduleActiveTabFocus();
     } else {
       _focusPane(pane);
     }
+
+    return true;
   }
 
   /// Focuses what had the focus in [pane] or, the first time, the selected row

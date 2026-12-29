@@ -52,7 +52,8 @@ abstract interface class MPUnderockBrowser {
   void sendToParent(String text);
 
   /// Calls [onKey] when F6 is pressed anywhere in the page, even before
-  /// Flutter starts. When it returns true, nobody else gets the key.
+  /// Flutter starts. When it returns true, the browser does nothing with it.
+  /// Flutter listens first, and gets the key in any case.
   void listenLeavingKey(bool Function({required bool isBackward}) onKey);
 
   /// Asks the person before the page closes or loads again when

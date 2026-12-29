@@ -136,7 +136,12 @@ enum MPShortcut {
   nextTab(<MPShortcutKeys>[
     MPShortcutKeys(LogicalKeyboardKey.tab, control: true),
   ], isRepeating: true),
-  nextPane(<MPShortcutKeys>[MPShortcutKeys(LogicalKeyboardKey.f6)]),
+
+  /// On the web, the page takes F6 to leave Mapiah: see `MPUnderockFocus`. It
+  /// can't stop the key from coming here too.
+  nextPane(<MPShortcutKeys>[
+    MPShortcutKeys(LogicalKeyboardKey.f6),
+  ], webKeys: <MPShortcutKeys>[]),
   openContextMenu(
     <MPShortcutKeys>[
       MPShortcutKeys(LogicalKeyboardKey.f10, shift: true),
@@ -161,7 +166,7 @@ enum MPShortcut {
   ]),
   previousPane(<MPShortcutKeys>[
     MPShortcutKeys(LogicalKeyboardKey.f6, shift: true),
-  ]),
+  ], webKeys: <MPShortcutKeys>[]),
   previousTab(<MPShortcutKeys>[
     MPShortcutKeys(LogicalKeyboardKey.tab, control: true, shift: true),
   ], isRepeating: true),

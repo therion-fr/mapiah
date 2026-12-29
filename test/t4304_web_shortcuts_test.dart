@@ -21,8 +21,10 @@ void main() {
     mpLocator.appLocalizations = AppLocalizationsEn();
   });
 
-  test('the zoom of the page and the full screen are left to the browser', () {
+  test('F6, the full screen and the zoom of the page are left to the page', () {
     const Map<MPShortcut, List<String>> expected = <MPShortcut, List<String>>{
+      MPShortcut.nextPane: <String>[],
+      MPShortcut.previousPane: <String>[],
       MPShortcut.toggleFullScreen: <String>[],
       MPShortcut.zoomIn: <String>['=', '+'],
       MPShortcut.zoomOneToOne: <String>['1'],
