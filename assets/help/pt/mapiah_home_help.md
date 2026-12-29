@@ -4,9 +4,13 @@ Esta é a página principal do Mapiah. A árvore do projeto fica à esquerda, e 
 
 É novo no Mapiah? Comece por [Abrir um projeto ou um arquivo](#abrir-um-projeto-ou-um-arquivo) ou [Novo projeto](#novo-projeto).
 
-_Observação: no Mapiah as teclas Ctrl e Meta (Command no macOS) são intercambiáveis. Nas menções de atalhos abaixo usa-se "Ctrl" por brevidade._
+<!-- keys-note -->
 
-No macOS, Ctrl+clique numa linha da árvore do projeto ou numa aba de arquivo abre o menu do botão direito dela. Para selecionar várias linhas, use Command+clique.
+_Observação: no macOS, use Command (⌘) onde aparece "Ctrl" abaixo. Alguns atalhos têm outras teclas nele: a ajuda dentro do Mapiah as mostra._
+
+<!-- /keys-note -->
+
+No macOS, Control+clique faz o que faz um clique com o botão direito, em todo o Mapiah. Para selecionar várias linhas, use Command+clique.
 
 A documentação completa para impressão, incluindo instruções de instalação, páginas de ajuda e atalhos de teclado, está em `Mapiah-Guia_do_usuario-pt.pdf` na raiz do [repositório do Mapiah](https://github.com/rsevero/mapiah). Uma cópia acompanha cada versão lançada.
 
@@ -34,7 +38,10 @@ A documentação completa para impressão, incluindo instruções de instalaçã
   - [Juntar](#juntar)
   - [Listar e editar joins](#listar-e-editar-joins)
   - [Renomear uma base](#renomear-uma-base)
+  - [Renomear um croqui](#renomear-um-croqui)
   - [Renomear uma topografia](#renomear-uma-topografia)
+  - [Renomear um arquivo](#renomear-um-arquivo)
+  - [Desfazer um comando do projeto](#desfazer-um-comando-do-projeto)
 - [Executar Therion](#executar-therion)
 - [Salvar, atualizar e fechar](#salvar-atualizar-e-fechar)
   - [Salvar todos](#salvar-todos)
@@ -70,7 +77,7 @@ O Therion precisa de um arquivo de configuração, por isso _Executar Therion_ f
 
 ### Projetos e arquivos recentes
 
-O Mapiah lembra os projetos e arquivos que você abre, do mais recente ao mais antigo.
+O Mapiah lembra os projetos e arquivos que você abre, do mais recente ao mais antigo. No macOS, eles também estão em _Arquivo → Abrir recente_, na barra de menus.
 
 * **Sem projeto aberto**, eles aparecem na árvore do projeto, abaixo dos botões dela.
 * **Com um projeto aberto**, clique em _Abrir projeto/arquivo recente_ (ícone de relógio), no topo da árvore do projeto.
@@ -91,12 +98,16 @@ Algumas coisas não são lembradas:
 
 A configuração _Projetos/arquivos recentes_ diz quantos são guardados (5 por padrão). Para esvaziar a lista, escolha _Limpar lista_ no fim do menu do botão.
 
+No Linux e no macOS, o Mapiah também os adiciona aos arquivos recentes do sistema. _Limpar lista_ não esvazia essa lista.
+
 ## Novo projeto
 
 Cria um pequeno projeto Therion e o abre. O botão fica na árvore do projeto quando nenhum projeto está aberto.
 
-1. Clique em _Novo projeto_.
-2. Clique em _Procurar..._ para escolher uma pasta que já existe, ou em _Criar pasta_ para criar uma nova.
+Ctrl+N também funciona com um projeto aberto. O novo projeto então toma o lugar dele, e o Mapiah pergunta antes sobre as alterações não salvas.
+
+1. Clique em _Novo projeto_, ou pressione Ctrl+N.
+2. Clique em _Procurar…_ para escolher uma pasta que já existe, ou em _Criar pasta_ para criar uma nova.
 3. Confira o nome do projeto e os arquivos listados.
 4. Clique em _Criar_.
 
@@ -194,7 +205,7 @@ Cria um arquivo `.th` ou `.th2` e adiciona a linha que faz o Therion lê-lo.
 2. Escolha _Incluir novo arquivo antes_, _Incluir novo arquivo dentro_ ou _Incluir novo arquivo depois_.
 3. Escolha _Arquivo .th…_ ou _Arquivo .th2…_.
 4. Digite o nome do arquivo, sem extensão.
-5. Para usar outra pasta, clique em _Procurar..._.
+5. Para usar outra pasta, clique em _Procurar…_.
 6. Confira o arquivo e a linha que será adicionada.
 7. Clique em _Criar_.
 8. Salve o arquivo que inclui.
@@ -418,7 +429,7 @@ Diz ao Therion que dois croquis, ou duas ou mais linhas ou pontos, se conectam n
 
 Na área de desenho, selecione os pontos ou linhas e clique no botão _Juntar…_. A partir de croquis, pontos ou linhas, o diálogo já começa com eles preenchidos.
 
-Isto não é _Juntar linhas em extremidades coincidentes_ (Ctrl+J), que transforma várias linhas de um croqui em uma só.
+Isto não é _Juntar linhas em extremidades coincidentes_ (Ctrl+J<!-- macos: ⇧⌘J -->), que transforma várias linhas de um croqui em uma só.
 
 **Escolhendo os itens**
 
@@ -429,7 +440,7 @@ O Mapiah primeiro lê os arquivos `.th2` do projeto, e diz quais não conseguiu 
 * Todos os itens precisam ter a mesma projeção.
 * Um item que não é encontrado é escrito como você o digitou, com um aviso.
 
-Um item sem ID recebe um quando você junta. Desfazer no arquivo `.th2` dele retira o ID, separadamente da linha `join`.
+Um item sem ID recebe um quando você junta. Para retirar os IDs e a linha `join` juntos, veja [Desfazer um comando do projeto](#desfazer-um-comando-do-projeto).
 
 **Opções**
 
@@ -458,7 +469,7 @@ Para abrir a lista, clique com o botão direito no arquivo raiz e escolha _Joins
 
 Uma topografia não pode nomear um item que está fora dela. Se você adicionar um, a linha vai para onde _Juntar…_ a escreveria, o que pode ser em outro arquivo. O diálogo avisa antes.
 
-Para reverter uma alteração, use _Desfazer_ na aba do arquivo.
+Para reverter uma alteração, use _Desfazer_ na aba do arquivo. Se a linha foi para outro arquivo, veja [Desfazer um comando do projeto](#desfazer-um-comando-do-projeto).
 
 As linhas `join` dos arquivos `.th2` ficam no fim da lista. Elas não podem ser editadas nem removidas ali: clique em uma para alterá-la no texto do arquivo dela. A árvore do projeto também as mostra, dentro do arquivo ou croqui delas.
 
@@ -475,6 +486,8 @@ Renomeia uma base no projeto inteiro, inclusive nos desenhos.
 7. Salve os arquivos alterados.
 
 Na área de desenho, o comando fica na janela de opções de um ponto de base selecionado (clique nele com o botão direito, ou pressione O). A partir de um ponto, o diálogo começa com a base dele.
+
+Num projeto grande, encontrar as alterações demora um pouco. Uma barra em movimento mostra que o Mapiah ainda está procurando.
 
 A base continua na sua topografia, e cada referência mantém a sua forma: `2@cave` vira `20@cave`.
 
@@ -495,10 +508,10 @@ Se outra base já tem o novo nome, renomear faz das duas **uma só base**. Para 
 **Desfazer e arquivos abertos**
 
 * Os arquivos `.th` recebem alterações não salvas, mesmo que não estejam abertos numa aba.
-* Cada arquivo `.th2` recebe uma alteração, com o seu próprio desfazer. Os desenhos que não estão abertos são carregados, e as alterações deles também ficam sem salvar.
+* Cada arquivo `.th2` recebe uma alteração. Os desenhos que não estão abertos são carregados, e as alterações deles também ficam sem salvar.
 * Um arquivo `.th2` no modo texto também é renomeado, e continua no modo texto. Se o texto dele tiver problemas, nada é renomeado até que você os corrija.
 
-Para desfazer a renomeação inteira de uma vez, renomeie a base de volta.
+Para desfazer a renomeação em todos os arquivos de uma vez, veja [Desfazer um comando do projeto](#desfazer-um-comando-do-projeto).
 
 ### Renomear um croqui
 
@@ -568,6 +581,90 @@ Uma referência dentro da própria topografia não a cita, por isso fica como es
 
 Desfazer e arquivos abertos funcionam como em [Renomear uma base](#renomear-uma-base). Os arquivos de configuração recebem alterações não salvas, como os arquivos `.th`.
 
+### Renomear um arquivo
+
+Renomeia um arquivo de configuração, `.th` ou `.th2` no disco e altera todas as linhas do projeto que o leem.
+
+1. Clique com o botão direito no arquivo e escolha _Renomear arquivo…_.
+2. Digite o novo nome.
+3. Confira a lista de alterações.
+4. Clique em _Renomear_, ou pressione Enter.
+5. Salve os arquivos alterados.
+
+Para renomear o arquivo da aba ativa, pressione Ctrl+Shift+N. Com o foco na linha de um arquivo na árvore do projeto, ele renomeia esse arquivo. No macOS, _Renomear arquivo…_ também está no menu _Projeto_ da barra de menus, para esse mesmo arquivo.
+
+**Salve os arquivos alterados**
+
+O arquivo recebe o novo nome no disco na hora. As linhas que o leem também mudam, mas ficam sem salvar, mesmo que os arquivos delas não estejam abertos numa aba.
+
+Até você salvá-las, o projeto no disco ainda lê o nome antigo, e o Therion não encontra o arquivo. Se você as descartar, a árvore do projeto mostra o arquivo como ausente.
+
+**O que não muda**
+
+* O arquivo continua na pasta dele.
+* Um arquivo `.th` ou `.th2` mantém a extensão, que aparece ao lado do nome. O nome de um arquivo de configuração é editado inteiro.
+* O arquivo mantém a aba, o histórico de desfazer e as alterações não salvas.
+* Os nomes das topografias e os IDs dos croquis não mudam.
+
+**Nomes recusados**
+
+O diálogo diz o motivo quando um nome não pode ser usado. Por exemplo:
+
+* outro arquivo, ou um arquivo ausente do projeto, já tem o nome;
+* o Therion leria outro arquivo com esse nome, em uma das pastas em que ele procura;
+* o nome de um arquivo de configuração termina em `.th` ou `.th2`.
+
+Um arquivo não pode ser renomeado enquanto o Therion está em execução. _Renomear arquivo…_ não está disponível para arquivos ausentes, nem para arquivos não incluídos no projeto.
+
+Para devolver ao arquivo o nome antigo, veja [Desfazer um comando do projeto](#desfazer-um-comando-do-projeto).
+
+### Desfazer um comando do projeto
+
+Estes comandos podem alterar vários arquivos, e podem ser desfeitos em todos eles de uma vez:
+
+* _Renomear base…_, _Renomear croqui…_ e _Renomear topografia…_;
+* _Renomear arquivo…_, que também devolve ao arquivo o nome antigo no disco;
+* _Juntar…_, quando também cria IDs, e _Editar join_, quando a linha vai para outro arquivo;
+* _Sistemas de coordenadas…_;
+* _Substituir todas_ em _Pesquisar nos arquivos_, que salva os arquivos que altera.
+
+Para desfazer um deles:
+
+1. Abra um dos arquivos que ele alterou.
+2. Pressione Ctrl+Z, ou clique em _Desfazer_, até chegar ao comando. O Mapiah pergunta o que fazer e lista os arquivos.
+3. Escolha _Desfazer nos … arquivos_.
+
+* _Só neste arquivo_ deixa a alteração nos outros arquivos. A partir daí, cada arquivo é desfeito separadamente, sem pergunta.
+* _Cancelar_ não altera nada.
+
+Os arquivos que não estão abertos numa aba também são desfeitos. Nada é salvo: salve os arquivos depois. Salvar os arquivos depois do comando não impede de desfazê-lo.
+
+Refazer (Ctrl+Shift+Z) faz a mesma pergunta.
+
+**Pela árvore do projeto**
+
+Você também pode desfazer o último desses comandos sem abrir um arquivo: clique com o botão direito no arquivo raiz e escolha, por exemplo, _Desfazer 'Renomear base'_. Ele é desfeito em todos os arquivos, sem pergunta. Depois disso, o menu também tem _Refazer 'Renomear base'_.
+
+Com o foco na árvore do projeto, ou sem nenhum arquivo aberto, Ctrl+Z e Ctrl+Shift+Z fazem o mesmo, mas perguntam antes. Pressione F6 para levar o foco à árvore: clicar em um arquivo nela o abre e leva o foco para a aba dele.
+
+A opção fica cinza quando um dos arquivos mudou depois do comando, ou quando um arquivo renomeado não pode receber o nome antigo de volta.
+
+**Desfazer a renomeação de um arquivo**
+
+O arquivo recebe o nome antigo de volta no disco na hora. As linhas que o leem são restauradas, e ficam sem salvar.
+
+Você pode desfazê-la em um arquivo que lê o renomeado, ou no próprio arquivo renomeado. O Mapiah pergunta antes. A renomeação não pode ser desfeita em um arquivo só.
+
+No arquivo renomeado, Ctrl+Z chega à renomeação na ordem em que você fez as coisas: primeiro ele desfaz o que você alterou depois dela. Se você tinha alterado o arquivo antes de renomeá-lo, a pergunta também tem _Desfazer a alteração anterior_. Essa opção mantém o novo nome e desfaz essa alteração. Depois disso, só a árvore do projeto pode desfazer a renomeação.
+
+Se o arquivo não pode receber o nome antigo de volta, por exemplo porque outro arquivo tem esse nome, só a alteração do arquivo atual é desfeita. Uma mensagem então diz que o arquivo mantém o nome.
+
+**Quando só um arquivo é desfeito**
+
+O comando só pode ser desfeito em todos os arquivos enquanto é a última alteração de cada um deles. Se outro arquivo mudou depois, o Mapiah desfaz o comando só neste arquivo, e uma mensagem diz quais arquivos mudaram. Se você desfizer antes essas mudanças, o comando pode ser desfeito em todos.
+
+O mesmo acontece se um desenho perdeu o histórico de desfazer, como quando ele foi recarregado.
+
 ## Executar Therion
 
 Clique em _Executar Therion_ na barra superior, ou pressione T, para executar o Therion no projeto aberto.
@@ -586,7 +683,7 @@ Os problemas que o Therion relata aparecem na árvore do projeto e nos arquivos 
 
 ### Salvar todos
 
-Clique em _Salvar todos_ (Ctrl+Alt+S) para salvar todos os arquivos com alterações não salvas, sem perguntas sobre cada um. O botão fica na barra de ferramentas, e no menu _Mais ações_ dela, enquanto há algo para salvar.
+Clique em _Salvar todos_ (Ctrl+Shift+E) para salvar todos os arquivos com alterações não salvas, sem perguntas sobre cada um. O botão fica na barra de ferramentas, e no menu _Mais ações_ dela, enquanto há algo para salvar.
 
 Isso inclui arquivos sem aba, como os alterados por um comando do projeto. Um arquivo novo é mostrado antes, para que você escolha o nome dele.
 
@@ -625,19 +722,27 @@ Se um arquivo não puder ser salvo, o Mapiah interrompe como em _Cancelar_.
 
 A pergunta segue a ordem da árvore do projeto. Quando você sai, o Mapiah pergunta depois sobre os arquivos fora do projeto, na ordem das abas. Nos outros casos esses arquivos continuam abertos, por isso ele não pergunta sobre eles.
 
-No macOS, sair com Cmd+Q ou pelo Dock também pergunta.
+Sair com Ctrl+Q também pergunta e, no macOS, sair pelo Dock também.
+
+O título da janela mostra o nome do arquivo ativo. Enquanto algum arquivo da janela tem alterações não salvas, um `•` aparece antes dele. No macOS, o botão de fechar tem um ponto em vez disso.
 
 ## Barra superior
 
 * _Salvar_ (Ctrl+S) e _Salvar como_ (Shift+Ctrl+S): salvam o arquivo da aba ativa. Aparecem quando há um arquivo aberto.
-* _Salvar todos_ (Ctrl+Alt+S): salva todos os arquivos com alterações não salvas (veja [Salvar todos](#salvar-todos)).
+* _Salvar todos_ (Ctrl+Shift+E): salva todos os arquivos com alterações não salvas (veja [Salvar todos](#salvar-todos)).
 * _Executar Therion_ (T): executa o Therion no projeto aberto (veja [Executar Therion](#executar-therion)).
-* _Configurações_: abre as configurações do Mapiah.
+* _Configurações_ (Ctrl+,): abre as configurações do Mapiah.
 * _Atalhos de teclado_ (Ctrl+K): mostra os atalhos desta página ou, quando há um arquivo aberto, os do editor de desenho.
 * _Ajuda_ (F1): mostra esta página ou, quando há um arquivo aberto, a ajuda do editor de desenho.
 * _Sobre o Mapiah_: mostra a versão do Mapiah e outras informações.
 
 Numa janela estreita, tudo isso fica no menu _Mais ações_.
+
+No macOS, tudo isso também está na barra de menus, no alto da tela, com os comandos de projetos, arquivos, abas e janelas. Os menus agem na janela em uso, e ficam desabilitados enquanto um diálogo ou as configurações estão abertos.
+
+Na barra de menus, _Editar_ age onde você está trabalhando: em um texto, no texto; fora dele, no desenho.
+
+_Desenhar_ cria pontos, linhas e outras coisas no desenho, e _Elemento_ altera os elementos selecionados. Um comando com uma só letra como atalho, como A para _Criar área_, não a mostra ali. As letras funcionam na área de desenho.
 
 ## Tamanho e posição da janela
 
@@ -795,6 +900,17 @@ MAPIAH_IDE_BRIDGE_TOKEN=<chave> mapiah --ide_bridge=127.0.0.1:41234 caverna.th2
 * `--ide_bridge 127.0.0.1:<porta>`, com um espaço, também funciona.
 * Um Mapiah iniciado assim sempre roda por conta própria, como com `--new_instance`.
 
+#### --help e --version
+
+Escrevem a lista de opções, ou a versão do Mapiah, no terminal. O Mapiah não abre. `-h` é o mesmo que `--help`.
+
+```bash
+mapiah --help
+mapiah --version
+```
+
 #### Erros
+
+Uma opção que o Mapiah não conhece é ignorada, e os arquivos abrem mesmo assim. Uma mensagem no terminal diz qual é, a não ser que os arquivos abram em um Mapiah que já está em execução.
 
 O Mapiah sai com um erro quando falta o valor de uma opção, ou quando `--thconfig` é usado mais de uma vez.

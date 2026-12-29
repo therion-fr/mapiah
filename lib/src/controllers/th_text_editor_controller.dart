@@ -255,9 +255,14 @@ abstract class THTextEditorControllerBase
   bool get hasTextEdits => true;
 
   @override
-  String get savedContent => isProjectBound
+  String get savedContent => !isDirty
+      ? content
+      : isProjectBound
       ? (_projectController.savedContentOf(canonicalPath) ?? '')
       : _localSavedContent;
+
+  @override
+  int get contextLinesAroundChange => 0;
 
   /// Project tabs keep their scroll behavior: no offset is remembered.
   @override
@@ -265,6 +270,16 @@ abstract class THTextEditorControllerBase
 
   @override
   set lastScrollOffset(double offset) {}
+
+  @override
+  bool hasHistory({required bool redo}) =>
+      (redo ? canRedo : canUndo) ||
+      (isProjectBound &&
+          (_projectController.nextFileRenameOf(canonicalPath, redo: redo) !=
+              null));
+
+  @override
+  bool wantsCanvasHistory({required bool redo}) => false;
 
   /// Project editors keep their native text undo: never called.
   @override
@@ -1118,6 +1133,35 @@ abstract class THTextEditorControllerBase
     }
 
     return _noteSaveAsResult(result, requestedText: requestedText);
+  }
+
+  /// The project file [oldPath] is now [newPath], and the project's root
+  /// [oldRootPath], [newRootPath]: the same one, unless the file is the
+  /// root. This editor follows both, still of the same project.
+  @action
+  void followFileMove({
+    required String oldPath,
+    required String newPath,
+    required String oldRootPath,
+    required String newRootPath,
+  }) {
+    if (canonicalPath == oldPath) {
+      canonicalPath = newPath;
+    }
+
+    followRootMove(oldRootPath: oldRootPath, newRootPath: newRootPath);
+  }
+
+  /// The root [oldRootPath] of the project is now [newRootPath]: this editor
+  /// is still of the same project.
+  void followRootMove({
+    required String oldRootPath,
+    required String newRootPath,
+  }) {
+    if ((_ownedProjectEpoch == _projectController.projectEpoch) &&
+        (_ownedRootPath == oldRootPath)) {
+      _ownedRootPath = newRootPath;
+    }
   }
 
   THTextFileSaveAsStatus _mapSaveStatusToSaveAsStatus(

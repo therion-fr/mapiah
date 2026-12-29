@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'package:mapiah/src/widgets/mp_dialog_buttons_widget.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -8,10 +10,13 @@ import 'package:flutter/services.dart';
 import 'package:mapiah/src/auxiliary/mp_display_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_interaction_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
+import 'package:mapiah/src/auxiliary/mp_text_context_menu_aux.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_overlay_window_controller.dart';
 import 'package:mapiah/src/controllers/types/mp_window_type.dart';
+import 'package:mapiah/src/widgets/mp_workspace_window_scope.dart';
 import 'package:mapiah/src/widgets/types/mp_overlay_window_type.dart';
 import 'package:mapiah/src/widgets/mp_panel_title_mover_widget.dart';
 import 'package:mapiah/src/widgets/mp_popped_out_overlay_window_scope.dart';
@@ -57,6 +62,10 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
 
   final ScrollController _scrollController = ScrollController();
   final ScrollController _horizontalScrollController = ScrollController();
+  final FocusNode _paneFocusNode = FocusNode(
+    debugLabel: 'MPOverlayWindow',
+    skipTraversal: true,
+  );
   bool _initialPositionSet = false;
 
   /// Whether this window goes back into the drawing area after this frame.
@@ -88,6 +97,8 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
   @override
   void dispose() {
     _stopFollowingDrawingArea();
+    overlayWindowController.paneFocusNodes.remove(_paneFocusNode);
+    _paneFocusNode.dispose();
     _scrollController.dispose();
     _horizontalScrollController.dispose();
     super.dispose();
@@ -179,6 +190,11 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
           position = newPosition;
           _initialPositionSet = true;
         });
+
+        if (!_opensInPanel(context)) {
+          overlayWindowController.paneFocusNodes.add(_paneFocusNode);
+        }
+
         _popOutAfterFrame(size);
       }
     }
@@ -256,6 +272,41 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
         size: renderBox.size,
       );
     });
+  }
+
+  /// The keys of the window that also work in this overlay window, which isn't
+  /// inside of the window's widget, even in its text fields.
+  KeyEventResult _onPaneKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) {
+      return KeyEventResult.ignored;
+    }
+
+    final bool isNext = MPShortcut.nextPane.matches(event);
+
+    if (isNext || MPShortcut.previousPane.matches(event)) {
+      final BuildContext? drawingContext = th2FileEditController
+          .getTH2FileWidgetGlobalKey()
+          .currentContext;
+
+      if (drawingContext != null) {
+        MPWorkspaceWindowScope.maybeOf(
+          drawingContext,
+          listen: false,
+        )?.moveToPane?.call(isNext ? 1 : -1);
+      }
+
+      return KeyEventResult.handled;
+    }
+
+    final EditableTextState? field = MPTextContextMenuAux.focusedField;
+
+    if ((field != null) && MPShortcut.openContextMenu.matches(event)) {
+      unawaited(MPTextContextMenuAux.open(field));
+
+      return KeyEventResult.handled;
+    }
+
+    return KeyEventResult.ignored;
   }
 
   void _onPointerDown(PointerDownEvent event) {
@@ -366,12 +417,20 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
               clipBehavior: Clip.antiAlias,
               child: ConstrainedBox(
                 constraints: BoxConstraints.loose(maxSize),
-                child: _buildWithBottom(
-                  _buildScrollableContent(
-                    context,
-                    minWidth: math.min(minWidth, maxSize.width),
+                child: Focus(
+                  focusNode: _paneFocusNode,
+                  onKeyEvent: _onPaneKeyEvent,
+                  child: MPPanelKeyForwardingWidget(
+                    actuator: th2FileEditController.stateController,
+                    autofocus: false,
+                    child: _buildWithBottom(
+                      _buildScrollableContent(
+                        context,
+                        minWidth: math.min(minWidth, maxSize.width),
+                      ),
+                      isInPanel: false,
+                    ),
                   ),
-                  isInPanel: false,
                 ),
               ),
             ),
@@ -383,11 +442,12 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
 
   /// [content], which scrolls, with this window's bottom under it: at the
   /// bottom of the panel with [isInPanel], else both as wide as the wider one.
+  /// The buttons have their keys in both.
   Widget _buildWithBottom(Widget content, {required bool isInPanel}) {
     final Widget? bottom = widget.bottom;
 
     if (bottom == null) {
-      return content;
+      return MPDialogKeysWidget(child: content);
     }
 
     final Widget column = Column(
@@ -402,7 +462,9 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
       ],
     );
 
-    return isInPanel ? column : IntrinsicWidth(child: column);
+    return MPDialogKeysWidget(
+      child: isInPanel ? column : IntrinsicWidth(child: column),
+    );
   }
 
   /// The title and the content in the drawing area, at least [minWidth] wide

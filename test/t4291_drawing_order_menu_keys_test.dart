@@ -5,10 +5,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/src/auxiliary/mp_shortcut_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_text_to_user.dart';
 import 'package:mapiah/src/auxiliary/th_project_tree_visible_row.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
+import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations_en.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,61 +30,59 @@ void main() {
     tearDown(() => debugDefaultTargetPlatformOverride = null);
 
     /// The keys of _Bring forward_ and _Bring to front_, then every modifier.
-    Future<List<String>> labelsIn(String languageCode) async {
-      final MaterialLocalizations localizations =
-          await GlobalMaterialLocalizations.delegate.load(Locale(languageCode));
+    List<String> labelsIn(String languageCode) {
+      mpLocator.appLocalizations = lookupAppLocalizations(Locale(languageCode));
 
-      return <SingleActivator>[
-            MPShortcutAux.primary(LogicalKeyboardKey.bracketRight),
-            MPShortcutAux.primary(LogicalKeyboardKey.bracketRight, shift: true),
-            const SingleActivator(
+      return <MPShortcutKeys>[
+            MPShortcut.bringForward.keys.first,
+            MPShortcut.bringToFront.keys.first,
+            const MPShortcutKeys(
               LogicalKeyboardKey.keyX,
               alt: true,
               control: true,
-              meta: true,
+              main: true,
               shift: true,
             ),
           ]
-          .map(
-            (SingleActivator activator) =>
-                MPShortcutAux.label(activator, localizations, isWeb: true),
-          )
+          .map((MPShortcutKeys keys) => MPShortcutAux.label(keys, isWeb: true))
           .toList();
     }
 
     const Map<String, List<String>> expectedByLanguage = <String, List<String>>{
-      'en': <String>['Command+]', 'Command+Shift+]'],
-      'pt': <String>['Command+]', 'Command+Shift+]'],
-      'fr': <String>['Commande+]', 'Commande+Maj+]'],
+      'en': <String>[
+        'Command+]',
+        'Command+Shift+]',
+        'Ctrl+Alt+Command+Shift+X',
+      ],
+      'pt': <String>[
+        'Command+]',
+        'Command+Shift+]',
+        'Ctrl+Alt+Command+Shift+X',
+      ],
+      'fr': <String>['Commande+]', 'Commande+Maj+]', 'Ctrl+Alt+Commande+Maj+X'],
     };
 
     for (final MapEntry<String, List<String>> expected
         in expectedByLanguage.entries) {
-      test('names the keys on macOS in ${expected.key}', () async {
+      test('names the keys on macOS in ${expected.key}', () {
         debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
 
-        final List<String> labels = await labelsIn(expected.key);
+        final List<String> labels = labelsIn(expected.key);
 
-        expect(labels.take(expected.value.length), expected.value);
+        expect(labels, expected.value);
         expect(labels.where(_symbols.hasMatch), isEmpty);
       });
     }
 
-    test('stays the same on Linux and Windows', () async {
+    test('stays the same on Linux and Windows', () {
       for (final TargetPlatform platform in <TargetPlatform>[
         TargetPlatform.linux,
         TargetPlatform.windows,
       ]) {
         debugDefaultTargetPlatformOverride = platform;
 
-        expect((await labelsIn('en')).take(2), <String>[
-          'Ctrl+]',
-          'Ctrl+Shift+]',
-        ]);
-        expect((await labelsIn('fr')).take(2), <String>[
-          'Ctrl+]',
-          'Ctrl+Maj+]',
-        ]);
+        expect(labelsIn('en').take(2), <String>['Ctrl+]', 'Ctrl+Shift+]']);
+        expect(labelsIn('fr').take(2), <String>['Ctrl+]', 'Ctrl+Maj+]']);
       }
     });
   });
@@ -150,10 +150,10 @@ void main() {
         await tester.pump();
 
         const Map<String, String> labelByAction = <String, String>{
-          'BringForward': '⌘ ]',
-          'SendBackward': '⌘ [',
-          'BringToFront': '⇧ ⌘ ]',
-          'SendToBack': '⇧ ⌘ [',
+          'BringForward': '⌘]',
+          'SendBackward': '⌘[',
+          'BringToFront': '⇧⌘]',
+          'SendToBack': '⇧⌘[',
         };
 
         for (final MapEntry<String, String> entry in labelByAction.entries) {

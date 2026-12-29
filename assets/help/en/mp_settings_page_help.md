@@ -2,7 +2,11 @@
 <!-- Copyright (C) 2023- Mapiah Ltda -->
 In this page you change how Mapiah works. The settings are in groups, such as _Main_ and _TH2 edit_.
 
-_Note: Mapiah treats the Ctrl and Meta (Command on macOS) keys as interchangeable. Shortcut mentions below use "Ctrl" for brevity._
+<!-- keys-note -->
+
+_Note: on macOS, use Command (⌘) wherever "Ctrl" is shown below. A few shortcuts have other keys there: the help inside Mapiah shows them._
+
+<!-- /keys-note -->
 
 ## Index
 - [Index](#index)
@@ -11,6 +15,7 @@ _Note: Mapiah treats the Ctrl and Meta (Command on macOS) keys as interchangeabl
   - [Buttons](#buttons)
   - [Fields with up and down buttons](#fields-with-up-and-down-buttons)
   - [Numbers with decimals](#numbers-with-decimals)
+  - [Where the settings are](#where-the-settings-are)
 - [Main section](#main-section)
   - [Auto save backup interval (minutes)](#auto-save-backup-interval-minutes)
   - [Language](#language)
@@ -27,6 +32,7 @@ _Note: Mapiah treats the Ctrl and Meta (Command on macOS) keys as interchangeabl
   - [Area pattern opacity (%)](#area-pattern-opacity-)
   - [Area symbol unit](#area-symbol-unit)
   - [Enable element transforms](#enable-element-transforms)
+  - [Enable snap](#enable-snap)
   - [Enable special border for ID set](#enable-special-border-for-id-set)
   - [Enable special border for slope line without l-size](#enable-special-border-for-slope-line-without-l-size)
   - [Enable special border for visibility off](#enable-special-border-for-visibility-off)
@@ -68,7 +74,7 @@ Click the reset button (↺) at the right of a setting to go back to its default
 
 * _Save & close_: applies the changes and closes the page. If a value isn't valid, the page stays open and shows which one.
 * _Apply_: applies the changes and keeps the page open.
-* _Cancel_: drops the changes and closes the page.
+* _Cancel_, or Esc: drops the changes and closes the page.
 * _Reset all settings_: puts the default value in every setting. Save or apply it afterwards.
 
 ### Fields with up and down buttons
@@ -78,6 +84,21 @@ Some numbers can be changed in steps of one. Type the number, or use the buttons
 ### Numbers with decimals
 
 Type a comma or a point, as in 0,5 or 0.5. Mapiah changes the comma to a point as you type.
+
+### Where the settings are
+
+On Linux, Mapiah keeps two files. `settings.json` has what you choose in this page and the default options of the elements. `state.json` has what Mapiah remembers by itself, such as the recent projects and the place of the window.
+
+| System | Place |
+|---|---|
+| Linux (native and AppImage) | `~/.config/org.mapiah.mapiah/settings.json` and `~/.local/state/org.mapiah.mapiah/state.json` |
+| Linux (Flatpak) | The same files, in `~/.var/app/org.mapiah.mapiah/config/org.mapiah.mapiah` and `~/.var/app/org.mapiah.mapiah/.local/state/org.mapiah.mapiah` |
+| macOS | The preferences `org.mapiah.mapiah`, in `~/Library/Preferences` |
+| Windows | `%APPDATA%\Mapiah developers\Mapiah\shared_preferences.json` |
+
+On Linux, `XDG_CONFIG_HOME` and `XDG_STATE_HOME` replace `~/.config` and `~/.local/state` when they are set.
+
+Up to version 1.7.0, everything was in `~/.local/share/org.mapiah.mapiah/shared_preferences.json` on Linux. Mapiah copies your settings from there the first time you open a newer version. It keeps the old file, so an older Mapiah still works, but later changes don't reach it.
 
 ## Main section
 
@@ -130,8 +151,8 @@ These settings are for the text of configuration files, `.th` files and `.th2` f
 
 When the list of suggestions opens:
 
-* _Automatic_ (the default): while you type, and with Ctrl+Space.
-* _Only with Ctrl+Space_.
+* _Automatic_ (the default): while you type, and with Ctrl+Space<!-- macos: ⌥Esc -->.
+* _Only with Ctrl+Space<!-- macos: ⌥Esc -->_.
 * _Off_: never.
 
 See _Autocomplete_ in the help of the drawing editor.
@@ -185,6 +206,14 @@ Points and lines have units of their own: _Point symbol unit_ and _Line symbol u
 Lets you scale, rotate and mirror the selected elements with the mouse and the keyboard. It is off by default.
 
 See _Scale, rotate and mirror elements_ in the help of the drawing editor.
+
+### Enable snap
+
+Makes what you draw or move jump to nearby targets, such as a station or a line point. It is on by default.
+
+When it is off, nothing snaps, in any file. The targets you chose are kept. Shift+S, in the drawing editor, also changes it.
+
+See _Snap_ in the help of the drawing editor.
 
 ### Enable special border for ID set
 
@@ -267,7 +296,7 @@ How close to an element you must click to select it, in pixels. The default is 7
 
 Shows the direction ticks of all the lines of the active scrap. When it is off, the default, only the selected lines have them.
 
-You can also press Ctrl+Alt+R.
+You can also press D in the drawing area.
 
 ### Show last used PLA type buttons
 
@@ -283,7 +312,7 @@ The dots appear on all the lines, also those of inactive scraps.
 
 Shows the loupe, which enlarges the drawing around the pointer. It is on by default.
 
-You can also press Ctrl+Alt+Z.
+You can also press Z in the drawing area.
 
 * The pointer is always at the center of the loupe, marked with a small cross.
 * When the pointer leaves the canvas, the loupe keeps showing the last place. Before the pointer first gets there, it shows the middle of the canvas.

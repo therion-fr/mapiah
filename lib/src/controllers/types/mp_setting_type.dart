@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 // ignore_for_file: constant_identifier_names
+import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/types/mp_new_line_creation_method.dart';
 import 'package:mapiah/src/controllers/types/mp_pan_mouse_button.dart';
@@ -35,6 +36,7 @@ enum MPSettingID {
   TH2Edit_AreaPatternOpacityPercent,
   TH2Edit_AreaSymbolUnit,
   TH2Edit_EnableElementTransforms,
+  TH2Edit_EnableSnap,
   TH2Edit_EnableSpecialBorderForIDSet,
   TH2Edit_EnableSpecialBorderForSlopeLineWithoutLSize,
   TH2Edit_EnableSpecialBorderForVisibilityOff,
@@ -93,6 +95,7 @@ enum MPSettingID {
     MPSettingID.TH2Edit_AreaPatternOpacityPercent: MPSettingType.int,
     MPSettingID.TH2Edit_AreaSymbolUnit: MPSettingType.double,
     MPSettingID.TH2Edit_EnableElementTransforms: MPSettingType.bool,
+    MPSettingID.TH2Edit_EnableSnap: MPSettingType.bool,
     MPSettingID.TH2Edit_EnableSpecialBorderForIDSet: MPSettingType.bool,
     MPSettingID.TH2Edit_EnableSpecialBorderForSlopeLineWithoutLSize:
         MPSettingType.bool,
@@ -191,7 +194,9 @@ enum MPSettingID {
                         .mpSettingsEnumTextEditorAutocompleteAutomatic;
                   case MPTextEditorAutocomplete.manual:
                     return appLocalizations
-                        .mpSettingsEnumTextEditorAutocompleteManual;
+                        .mpSettingsEnumTextEditorAutocompleteManual(
+                          MPShortcut.autocomplete.label,
+                        );
                   case MPTextEditorAutocomplete.off:
                     return appLocalizations
                         .mpSettingsEnumTextEditorAutocompleteOff;

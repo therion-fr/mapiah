@@ -225,7 +225,7 @@ void _defineTests({
       expect(
         fileSystem.readAsBytesSync(inRoot('renamed.th')),
 
-        /// In the same folder, its paths still lead to their files.
+        /// In the same folder, its lines still read the same files.
         latin1.encode(_sideTh),
       );
       expect(

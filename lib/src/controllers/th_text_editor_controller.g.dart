@@ -473,6 +473,27 @@ mixin _$THTextEditorController on THTextEditorControllerBase, Store {
   }
 
   @override
+  void followFileMove({
+    required String oldPath,
+    required String newPath,
+    required String oldRootPath,
+    required String newRootPath,
+  }) {
+    final _$actionInfo = _$THTextEditorControllerBaseActionController
+        .startAction(name: 'THTextEditorControllerBase.followFileMove');
+    try {
+      return super.followFileMove(
+        oldPath: oldPath,
+        newPath: newPath,
+        oldRootPath: oldRootPath,
+        newRootPath: newRootPath,
+      );
+    } finally {
+      _$THTextEditorControllerBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void takeTextOnDisk() {
     final _$actionInfo = _$THTextEditorControllerBaseActionController
         .startAction(name: 'THTextEditorControllerBase.takeTextOnDisk');

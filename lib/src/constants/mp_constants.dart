@@ -921,22 +921,54 @@ const int mpCanvasTileSize = 512;
 /// How many tiles a reused recording keeps at most, each of
 /// [mpCanvasTileSize] squared pixels (1 MB at 512): beyond it, those
 /// farthest from the screen are dropped. A pan back over the kept ones
-/// costs nothing.
+/// costs nothing. A drawing area of 3840 by 2160 pixels shows about 40, or
+/// 70 with the ring around it that pans make beforehand.
 const int mpCanvasTilesMaxCount = 512;
 
-/// The size, in bytes (`Picture.approximateBytesUsed`), from which a reused
-/// recording of the canvas is drawn into tiles for pans (see
-/// `THElementsPainter`'s `rasterizeRecording`). Lighter recordings draw
-/// about as fast as tiles, without the cost of making them (about 0.1 s for
-/// an image of the screen and half a screen around it):
-/// the layers of small and medium files stay under about 250 KB, those of a
-/// file with about 74,000 elements and its XVI sketch reach 1 to 1.7 MB.
-const int mpCanvasRecordingRasterizeMinBytes = 512 * 1024;
+/// As [mpCanvasTileSize], for the zoom loupe. Making an image takes longer the
+/// larger it is, however little it draws, and the loupe is small.
+const int mpLoupeTileSize = 128;
 
-/// How far, in logical pixels, an element's drawing may reach beyond its
-/// points (symbols, decorations, labels) and still be drawn when its points
-/// are outside a reused recording's area.
-const double mpCanvasCullingElementMarginOnScreen = 256.0;
+/// As [mpCanvasTilesMaxCount], for the zoom loupe's magnified tiles, each of
+/// [mpLoupeTileSize] squared pixels (64 KB at 128). It shows from 4 to 9 at a
+/// device pixel ratio of 1, and up to 25 at 2.5.
+const int mpLoupeTilesMaxCount = 384;
+
+/// The size, in bytes (`Picture.approximateBytesUsed`), from which a reused
+/// recording of the canvas is drawn into tiles (see `THElementsPainter`'s
+/// `rasterizeRecording`). Lighter recordings, of nearly empty drawings, draw
+/// about as fast as tiles. It is low because the tiles serve every frame of
+/// the window, also those that only move the loupe: drawing the recording
+/// of a drawing of some 2,000 lines of text takes about 50 ms each time.
+const int mpCanvasRecordingRasterizeMinBytes = 16 * 1024;
+
+/// How long the canvas must stay without being recorded again, as zooms and
+/// edits do, before its recording is drawn into tiles (see
+/// `THElementsPainter`'s `onTilesNeeded`).
+const Duration mpCanvasTilesIdleDelay = Duration(milliseconds: 250);
+
+/// How far, in logical pixels, the drawing of an image's painter may reach
+/// beyond its points and still be drawn when they are outside a reused
+/// recording's area. The painters of elements give their own area instead (see
+/// `MPElementPainter.cullBounds`).
+const double mpCanvasCullingMarginOnScreen = 256.0;
+
+/// How far, in logical pixels, the smoothed edges of an element may reach
+/// beyond its `MPElementPainter.cullBounds`.
+const double mpElementEdgeMarginOnScreen = 2.0;
+
+/// How far a Therion symbol, a line's decoration or an area's pattern may
+/// reach from its element's points, in symbol units. `t4261` draws them all
+/// to check it.
+const double mpSymbolReachInSymbolUnits = 6.0;
+
+/// How far a placeholder shape, with its highlight borders, may reach from
+/// its point, in point radii.
+const double mpPointShapeReachInRadii = 6.0;
+
+/// How far the strokes, ticks and marks of a line may reach from it, in line
+/// thicknesses.
+const double mpLineStrokeReachInThicknesses = 12.0;
 
 /// How many XVI segments share a bounding box for culling.
 const int mpXVISegmentsPerCullingChunk = 256;
@@ -989,6 +1021,10 @@ const double mpWhiteBackgroundIncrease = 1.5;
 const double mpOverlayWindowOuterAnchorMargin = 15.0;
 const double mpDiamondLongerDiagonalRatio = math.sqrt2;
 const int mpAreaFillTransparency = 30;
+
+/// The alpha of the fill of a selected area: stronger than
+/// [mpAreaFillTransparency], but still showing what is under the area.
+const int mpSelectedAreaFillTransparency = 80;
 
 /// Default, minimum and maximum of the `TH2Edit_AreaPatternOpacityPercent`
 /// setting: the opacity, in percent, of a Therion area's fill (its
@@ -1218,6 +1254,8 @@ const String mpHttpHeaderAcceptEncoding = 'Accept-Encoding';
 const String mpHttpHeaderUserAgent = 'User-Agent';
 const String mpHttpHeaderAcceptEncodingGzip = 'gzip';
 const String mpHttpUserAgent = 'Mapiah';
+const String mpApplicationName = 'Mapiah';
+const String mpMultiWindowApplicationName = 'Mapiah Multiwindow';
 const String mpMapiahGithubReleasesURL =
     'https://github.com/rsevero/mapiah/releases/tag/';
 // The GitHub API address of a release, by its tag name, listing its assets.
@@ -1612,9 +1650,26 @@ const int mpTextEditorReparseDebounceMilliseconds = 300;
 /// filter (`MPTypingPause`).
 const int mpTypingPauseMilliseconds = 250;
 
+/// The length, in characters, of the `.th` and thconfig files of a project
+/// from which the references to rename are looked for in another isolate.
+const int mpBackgroundReferencesSearchMinLength = 50000;
+
+/// How many parsed `.th` texts `THParsedTextCache` keeps: moving a `join`
+/// line to another file reads two.
+const int mpParsedTextCacheSize = 2;
+
 /// The longest pause between two typed changes that still makes them one
-/// undo step, as Flutter's text field history does.
-const int mpTextUndoGroupMilliseconds = 500;
+/// undo step. A bit longer than the 500 ms of Flutter's text field history,
+/// so a short hesitation doesn't split a step.
+const int mpTextUndoGroupMilliseconds = 750;
+
+/// How long an undo or redo that read a drawing's text goes on ignoring undo
+/// and redo, for the keys pressed while the app was busy reading it.
+const int mpTextHistoryQueuedKeysMilliseconds = 20;
+
+/// The gzip level of what a drawing's undo history keeps compressed: the
+/// fastest one, as it is done on each text edit.
+const int mpUndoHistoryCompressionLevel = 1;
 
 /// Default of the `TextEditor_FontSize` setting.
 const double mpTextEditorFontSize = 13.0;
@@ -1726,19 +1781,28 @@ const double mpTextEditorLineNumberGutterPadding = 8.0;
 const double mpTextEditorDiagnosticMarkerSize = 8.0;
 const double mpTextEditorFoldToggleSize = 14.0;
 
+/// How many lines the text editor shows above and below the cursor's line when
+/// a `.th2` file enters text mode, and the change when an undo or redo on the
+/// canvas shows the text, if it has as many.
+const int mpTextEditorContextLines = 5;
+
 /// The least number of lines the text editor's syntax overlay lays out
 /// above and below the visible ones.
 const int mpTextEditorOverlayWindowMinMarginLines = 50;
 
-/// The text editor's overview ruler, at its right edge: its width, the
-/// space between its dashes and its sides, the least height of a dash and
-/// the opacity of the box of the visible part of the file.
+/// The stripe of the line marks between the text editor's line numbers and
+/// its text, in the middle of the gutter's right padding, and the height of
+/// the mark of removed lines, as wide as that padding.
+const double mpTextEditorLineMarkWidth = 4.0;
+const double mpTextEditorLineMarkRemovalHeight = 2.0;
+
+/// The text editor's overview ruler, at its right edge: its width, the least
+/// height of a dash and the opacity of the box of the visible part of the
+/// file.
 const double mpTextEditorOverviewRulerWidth = 12.0;
-const double mpTextEditorOverviewRulerDashInset = 2.0;
 const double mpTextEditorOverviewRulerMinDashHeight = 3.0;
 const double mpTextEditorOverviewRulerRemovalDashHeight = 2.0;
 const double mpTextEditorOverviewRulerViewportOpacity = 0.12;
-const double mpTextEditorOverviewRulerSelectionOpacity = 0.55;
 
 /// The most lines of a file the overview ruler measures in the text field's
 /// layout; it interpolates the others.
@@ -1862,3 +1926,11 @@ const Color mpIDEBridgeOverlayWarningColor = Color(0xFFF0A000);
 const Color mpIDEBridgeOverlayInfoColor = Color(0xFF20A0C0);
 const Color mpIDEBridgeOverlayEquatedColor = Color(0xFF9040C0);
 const double mpIDEBridgeStatusIconSize = 14.0;
+
+/// Starts the title of a window with unsaved changes, on Linux and Windows.
+const String mpUnsavedTitleMark = '\u2022 ';
+
+/// How long after a frame the menu bar of macOS is made again.
+const Duration mpMenuBarRefreshDelay = Duration(milliseconds: 100);
+
+const double mpProjectUndoDialogWidth = 480;

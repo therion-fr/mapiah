@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:flutter/services.dart';
+import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/src/auxiliary/mp_interaction_aux.dart';
 import 'package:mapiah/src/controllers/types/mp_window_type.dart';
 import 'package:mapiah/src/widgets/interfaces/mp_actuator_interface.dart';
@@ -65,12 +66,16 @@ class MPOverlayWindowTypeScope extends InheritedWidget {
 class MPPanelKeyForwardingWidget extends StatelessWidget {
   final MPActuatorInterface actuator;
 
-  /// Called on Esc: true when it closed the overlay window.
+  /// Called on Esc, and on the keys that close a tab: true when it closed the
+  /// overlay window. Null in the drawing area.
   final bool Function()? onEscape;
 
   /// Called on Ctrl+K or Command+K. The main window handles these keys in
   /// its own widget, which a panel isn't inside of.
   final VoidCallback? onKeyboardShortcuts;
+
+  /// Whether it takes the focus as it is shown.
+  final bool autofocus;
   final Widget child;
 
   const MPPanelKeyForwardingWidget({
@@ -78,15 +83,33 @@ class MPPanelKeyForwardingWidget extends StatelessWidget {
     required this.actuator,
     this.onEscape,
     this.onKeyboardShortcuts,
+    this.autofocus = true,
     required this.child,
   });
 
   @override
   Widget build(BuildContext context) {
     return Focus(
-      autofocus: true,
+      autofocus: autofocus,
+      canRequestFocus: autofocus,
       onKeyEvent: (FocusNode node, KeyEvent event) {
+        /// The window with the focus is this one, not the file's: its tab
+        /// stays open, also while typing in a field.
+        if ((onEscape != null) &&
+            (event is KeyDownEvent) &&
+            MPShortcut.closeTab.matches(event)) {
+          onEscape!();
+
+          return KeyEventResult.handled;
+        }
+
         if (MPInteractionAux.isTextInputFocused()) {
+          return KeyEventResult.ignored;
+        }
+
+        /// They scroll the window, and don't change the drawing order.
+        if ((event.logicalKey == LogicalKeyboardKey.pageUp) ||
+            (event.logicalKey == LogicalKeyboardKey.pageDown)) {
           return KeyEventResult.ignored;
         }
 
@@ -94,27 +117,30 @@ class MPPanelKeyForwardingWidget extends StatelessWidget {
             (event.logicalKey == LogicalKeyboardKey.backspace) ||
             ((event is KeyDownEvent) &&
                 (event.logicalKey == LogicalKeyboardKey.escape) &&
+                !MPInteractionAux.isAnyModifierPressed() &&
                 (onEscape?.call() ?? false))) {
           return KeyEventResult.handled;
         }
 
         if ((event is KeyDownEvent) &&
-            (event.logicalKey == LogicalKeyboardKey.keyK) &&
-            (MPInteractionAux.isCtrlPressed() ||
-                MPInteractionAux.isMetaPressed()) &&
-            !MPInteractionAux.isAltPressed() &&
-            !MPInteractionAux.isShiftPressed()) {
+            MPShortcut.keyboardShortcuts.matches(event)) {
           onKeyboardShortcuts?.call();
 
           return KeyEventResult.handled;
         }
 
+        bool isUsed = false;
+
         if (event is KeyDownEvent) {
-          actuator.onKeyDownEvent(event);
+          isUsed = actuator.onKeyDownEvent(event);
         } else if (event is KeyRepeatEvent) {
-          actuator.onKeyRepeatEvent(event);
+          isUsed = actuator.onKeyRepeatEvent(event);
         } else if (event is KeyUpEvent) {
-          actuator.onKeyUpEvent(event);
+          isUsed = actuator.onKeyUpEvent(event);
+        }
+
+        if (isUsed) {
+          return KeyEventResult.handled;
         }
 
         /// As in the drawing area: the arrow keys, which pan, stop here.

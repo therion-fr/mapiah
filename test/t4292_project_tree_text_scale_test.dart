@@ -191,7 +191,7 @@ void main() {
       tester.renderObject<RenderParagraph>(
         find
             .descendant(
-              of: find.byType(ListView),
+              of: find.byType(CustomScrollView),
               matching: find.byWidgetPredicate(
                 (Widget widget) =>
                     (widget is RichText) &&
@@ -482,7 +482,7 @@ void main() {
         .state<ScrollableState>(
           find
               .descendant(
-                of: find.byType(ListView),
+                of: find.byType(CustomScrollView),
                 matching: find.byType(Scrollable),
               )
               .first,
@@ -514,7 +514,8 @@ void main() {
       return frames;
     }
 
-    Rect viewport(WidgetTester tester) => tester.getRect(find.byType(ListView));
+    Rect viewport(WidgetTester tester) =>
+        tester.getRect(find.byType(CustomScrollView));
 
     Future<void> openBigTree(
       WidgetTester tester, {

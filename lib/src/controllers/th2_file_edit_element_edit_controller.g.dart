@@ -505,13 +505,17 @@ mixin _$TH2FileEditElementEditController
   }
 
   @override
-  void updateControllersAfterElementEditFinal() {
+  void updateControllersAfterElementEditFinal({
+    bool redrawsNonSelectedElements = true,
+  }) {
     final _$actionInfo = _$TH2FileEditElementEditControllerBaseActionController
         .startAction(
           name: 'TH2FileEditElementEditControllerBase.updateControllersAfterElementEditFinal',
         );
     try {
-      return super.updateControllersAfterElementEditFinal();
+      return super.updateControllersAfterElementEditFinal(
+        redrawsNonSelectedElements: redrawsNonSelectedElements,
+      );
     } finally {
       _$TH2FileEditElementEditControllerBaseActionController.endAction(
         _$actionInfo,
@@ -598,6 +602,21 @@ mixin _$TH2FileEditElementEditController
         .startAction(name: 'TH2FileEditElementEditControllerBase.removeScraps');
     try {
       return super.removeScraps(scrapMPIDs);
+    } finally {
+      _$TH2FileEditElementEditControllerBaseActionController.endAction(
+        _$actionInfo,
+      );
+    }
+  }
+
+  @override
+  void toggleSelectedLinesCloseOption() {
+    final _$actionInfo = _$TH2FileEditElementEditControllerBaseActionController
+        .startAction(
+          name: 'TH2FileEditElementEditControllerBase.toggleSelectedLinesCloseOption',
+        );
+    try {
+      return super.toggleSelectedLinesCloseOption();
     } finally {
       _$TH2FileEditElementEditControllerBaseActionController.endAction(
         _$actionInfo,

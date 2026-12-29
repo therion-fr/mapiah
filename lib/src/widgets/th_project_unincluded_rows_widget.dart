@@ -444,7 +444,7 @@ class _THProjectUnincludedFileRowWidgetState
     final THProjectUnincludedFilesController unincluded =
         mpLocator.thProjectUnincludedFilesController;
 
-    if (MPInteractionAux.isCtrlPressed() || MPInteractionAux.isMetaPressed()) {
+    if (MPInteractionAux.isMainModifierPressed()) {
       unincluded.toggleSelected(row.path);
 
       return;

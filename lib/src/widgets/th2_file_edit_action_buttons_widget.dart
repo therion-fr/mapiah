@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
@@ -63,15 +64,23 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
 
     switch (pla) {
       case MPButtonType.addArea:
-        tooltip = appLocalizations.th2FileEditPageAddArea;
+        tooltip = MPShortcut.addArea.tooltip(
+          appLocalizations.th2FileEditPageAddArea,
+        );
       case MPButtonType.addElement:
         tooltip = appLocalizations.th2FileEditPageAddElementOptions;
       case MPButtonType.addFreehandLine:
-        tooltip = appLocalizations.th2FileEditPageAddFreehandLine;
+        tooltip = MPShortcut.addFreehandLine.tooltip(
+          appLocalizations.th2FileEditPageAddFreehandLine,
+        );
       case MPButtonType.addLine:
-        tooltip = appLocalizations.th2FileEditPageAddLine;
+        tooltip = MPShortcut.addLine.tooltip(
+          appLocalizations.th2FileEditPageAddLine,
+        );
       case MPButtonType.addPoint:
-        tooltip = appLocalizations.th2FileEditPageAddPoint;
+        tooltip = MPShortcut.addPoint.tooltip(
+          appLocalizations.th2FileEditPageAddPoint,
+        );
       default:
         return <Widget>[const SizedBox.shrink()];
     }
@@ -120,7 +129,9 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
                     isPressed: false,
                     onPressed: () => _onButtonPressed(MPButtonType.addImage),
                     imageAssetPath: mpXTherionImageInsertButtonImagePath,
-                    tooltip: appLocalizations.th2FileEditPageAddImageButton,
+                    tooltip: MPShortcut.addImage.tooltip(
+                      appLocalizations.th2FileEditPageAddImageButton,
+                    ),
                   ),
                   const SizedBox(width: mpButtonSpace),
                   _imageAssetButton(
@@ -128,7 +139,9 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
                     isPressed: false,
                     onPressed: () => _onButtonPressed(MPButtonType.addScrap),
                     imageAssetPath: mpScrapButtonImagePath,
-                    tooltip: appLocalizations.th2FileEditPageAddScrapButton,
+                    tooltip: MPShortcut.addScrap.tooltip(
+                      appLocalizations.th2FileEditPageAddScrapButton,
+                    ),
                   ),
                   const SizedBox(width: mpButtonSpace),
                   ..._addElementButton(
@@ -179,7 +192,9 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
             context: context,
             isPressed: isPressed,
             onPressed: () => _toggleOverlayWindow(MPWindowType.changeImage),
-            tooltip: appLocalizations.th2FileEditPageChangeImageTool,
+            tooltip: MPShortcut.changeImage.tooltip(
+              appLocalizations.th2FileEditPageChangeImageTool,
+            ),
             imageAssetPath: mpXTherionImageInsertButtonImagePath,
             heroTag: '${heroPrefix}_change_image_tool',
             key:
@@ -209,7 +224,9 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
         onPressed: enableSelectedButton
             ? () => _onButtonPressed(MPButtonType.select)
             : null,
-        tooltip: appLocalizations.th2FileEditPageSelectTool,
+        tooltip: MPShortcut.selectTool.tooltip(
+          appLocalizations.th2FileEditPageSelectTool,
+        ),
         child: Image.asset(
           'assets/icons/select-tool.png',
           width: mpFloatingActionIconSize,
@@ -233,7 +250,9 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
         onPressed: enableNodeEditButton
             ? () => _onButtonPressed(MPButtonType.nodeEdit)
             : null,
-        tooltip: appLocalizations.th2FileEditPageNodeEditTool,
+        tooltip: MPShortcut.editLine.tooltip(
+          appLocalizations.th2FileEditPageNodeEditTool,
+        ),
         child: Icon(
           Icons.polyline_outlined,
           size: mpFloatingActionIconSize,
@@ -320,7 +339,9 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
                     FloatingActionButton(
                       heroTag: '${heroPrefix}_zoom_in',
                       onPressed: () => _onButtonPressed(MPButtonType.zoomIn),
-                      tooltip: appLocalizations.th2FileEditPageZoomIn,
+                      tooltip: MPShortcut.zoomIn.tooltip(
+                        appLocalizations.th2FileEditPageZoomIn,
+                      ),
                       child: Image.asset(
                         'assets/icons/zoom_plus.png',
                         width: mpFloatingActionZoomIconSize,
@@ -334,7 +355,9 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
                       heroTag: '${heroPrefix}_zoom_1_1',
                       onPressed: () =>
                           _onButtonPressed(MPButtonType.zoomOneToOne),
-                      tooltip: appLocalizations.th2FileEditPageZoomOneToOne,
+                      tooltip: MPShortcut.zoomOneToOne.tooltip(
+                        appLocalizations.th2FileEditPageZoomOneToOne,
+                      ),
                       child: Image.asset(
                         'assets/icons/zoom_one_to_one.png',
                         width: mpFloatingActionZoomIconSize,
@@ -349,7 +372,9 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
                       onPressed: selectedElementsEmpty
                           ? null
                           : () => _onButtonPressed(MPButtonType.zoomSelection),
-                      tooltip: appLocalizations.th2FileEditPageZoomToSelection,
+                      tooltip: MPShortcut.zoomToSelection.tooltip(
+                        appLocalizations.th2FileEditPageZoomToSelection,
+                      ),
                       child: Image.asset(
                         'assets/icons/zoom_selection.png',
                         width: mpFloatingActionZoomIconSize,
@@ -366,7 +391,9 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
                       onPressed: th2FileEditController.hasMultipleScraps
                           ? () => _onButtonPressed(MPButtonType.zoomAllScrap)
                           : null,
-                      tooltip: appLocalizations.th2FileEditPageZoomOutScrap,
+                      tooltip: MPShortcut.zoomToScrap.tooltip(
+                        appLocalizations.th2FileEditPageZoomOutScrap,
+                      ),
                       child: Image.asset(
                         'assets/icons/zoom_out_scrap.png',
                         width: mpFloatingActionZoomIconSize,
@@ -382,7 +409,9 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
                       heroTag: '${heroPrefix}_zoom_out_file',
                       onPressed: () =>
                           _onButtonPressed(MPButtonType.zoomAllFile),
-                      tooltip: appLocalizations.th2FileEditPageZoomOutFile,
+                      tooltip: MPShortcut.zoomToFile.tooltip(
+                        appLocalizations.th2FileEditPageZoomOutFile,
+                      ),
                       child: Icon(
                         Icons.zoom_out_map,
                         size: mpFloatingActionIconSize,
@@ -395,8 +424,9 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
                       heroTag: '${heroPrefix}_zoom_selection_window',
                       onPressed: () =>
                           _onButtonPressed(MPButtonType.zoomSelectionWindow),
-                      tooltip:
-                          appLocalizations.th2FileEditPageZoomToSelectionWindow,
+                      tooltip: MPShortcut.zoomToSelectionWindow.tooltip(
+                        appLocalizations.th2FileEditPageZoomToSelectionWindow,
+                      ),
                       child: Image.asset(
                         'assets/icons/zoom_selection_window.png',
                         width: mpFloatingActionZoomIconSize,
@@ -409,7 +439,9 @@ class TH2FileEditActionButtonsWidget extends StatelessWidget {
                     FloatingActionButton(
                       heroTag: '${heroPrefix}_zoom_out',
                       onPressed: () => _onButtonPressed(MPButtonType.zoomOut),
-                      tooltip: appLocalizations.th2FileEditPageZoomOut,
+                      tooltip: MPShortcut.zoomOut.tooltip(
+                        appLocalizations.th2FileEditPageZoomOut,
+                      ),
                       child: Image.asset(
                         'assets/icons/zoom_minus.png',
                         width: mpFloatingActionZoomIconSize,

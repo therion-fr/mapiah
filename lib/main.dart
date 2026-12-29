@@ -5,7 +5,10 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:mapiah/src/controllers/mp_menu_bar_controller.dart';
+import 'package:mapiah/src/auxiliary/mp_widgets_binding.dart';
 import 'package:mapiah/src/auxiliary/mp_command_line_aux.dart';
+import 'package:mapiah/src/auxiliary/mp_command_line_output_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_ide_bridge_endpoint.dart';
 import 'package:mapiah/src/auxiliary/mp_dialog_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_font_aux.dart';
@@ -165,14 +168,27 @@ Future<void> _startIDEBridge(MPIDEBridgeEndpoint endpoint) async {
 
 /// [appBuilder] puts a widget of an entry point of its own around the whole
 /// app, its dialogs included.
-void main(List<String> arguments, {TransitionBuilder? appBuilder}) {
+Future<void> main(
+  List<String> arguments, {
+  TransitionBuilder? appBuilder,
+}) async {
   late final MPCommandLine commandLine;
 
   try {
     commandLine = MPCommandLineAux.parse(arguments);
   } on MPCommandLineException catch (e) {
-    print(e.message);
+    await MPCommandLineOutputAux.writeError(e.message);
     exit(1);
+  }
+
+  if (commandLine.asksForHelp || commandLine.asksForVersion) {
+    await MPCommandLineOutputAux.writeInformationAndExit(commandLine);
+  }
+
+  if (commandLine.unknownOptions.isNotEmpty) {
+    await MPCommandLineOutputAux.writeUnknownOptions(
+      commandLine.unknownOptions,
+    );
   }
 
   /// Files given without a flag, as file managers pass them: see
@@ -230,15 +246,15 @@ void main(List<String> arguments, {TransitionBuilder? appBuilder}) {
         }
       }
 
-      WidgetsFlutterBinding.ensureInitialized();
+      MPWidgetsBinding.ensureInitialized();
 
       /// The macOS app isn't sandboxed, so it doesn't have the entitlements
       /// file_picker asks for before every dialog. Does nothing elsewhere.
       await FilePicker.skipEntitlementsChecks();
 
-      /// Before the settings controller exists: it reads the settings file
-      /// this may copy (`docs/plans/2026-12-08-single-app-id.md`).
-      MPSettingsMigrationAux.migrateLinuxSettingsIfNeeded();
+      /// Before the settings controller exists: it reads the settings from the
+      /// store this sets.
+      MPSettingsMigrationAux.useLinuxSettingsStoreIfNeeded();
 
       // Wait for settings initialization (reads config file and SharedPreferences)
       await mpLocator.mpSettingsController.initialized;
@@ -311,6 +327,8 @@ void main(List<String> arguments, {TransitionBuilder? appBuilder}) {
         MPIDEBridgeEndpoint.optionValue(arguments),
         raisesWithWindowManager: !runsMultiWindow,
       );
+
+      MPMenuBarController().start();
 
       if (runsMultiWindow) {
         mpRunMultiWindowApp(

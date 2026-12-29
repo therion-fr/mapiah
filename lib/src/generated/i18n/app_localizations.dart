@@ -211,35 +211,41 @@ abstract class AppLocalizations {
   /// **'About Mapiah'**
   String get aboutMapiahDialogWindowTitle;
 
-  /// The title of the application. Used on: MapiahApp.build, TH2FileTabsPage.build
+  /// The title of the application, and of its window with no file tab active. Used on: MapiahApp.build, MPWindowTitleAux.titleFor
   ///
   /// In en, this message translates to:
   /// **'Mapiah'**
   String get appTitle;
 
-  /// The title of a secondary window of the experimental Mapiah Multiwindow build with no file tab active. Used on: MPFlutterWindowHost
+  /// The title of a secondary window of the experimental Mapiah Multiwindow build with no file tab active. Used on: MPWindowTitleAux.multiWindowTitleFor
   ///
   /// In en, this message translates to:
   /// **'Mapiah Multiwindow (experimental)'**
   String get appTitleMultiWindow;
 
-  /// The title of the main window of the experimental Mapiah Multiwindow build with no file tab active. Its first words are the same as in mpMainWindow. Used on: MPFlutterWindowHost, TH2FileTabsPage.build
+  /// The title of the main window of the experimental Mapiah Multiwindow build with no file tab active. Its first words are the same as in mpMainWindow. Used on: MPWindowTitleAux.multiWindowTitleFor
   ///
   /// In en, this message translates to:
   /// **'Main window — Mapiah Multiwindow (experimental)'**
   String get appTitleMultiWindowMain;
 
-  /// The title of the main window of the experimental Mapiah Multiwindow build with a file tab active: the active file's name, that it is the main window, then the build's name. Used on: MPFlutterWindowHost
+  /// The title of the main window of the experimental Mapiah Multiwindow build with a file tab active: the active file's name, that it is the main window, then the build's name. Used on: MPWindowTitleAux.multiWindowTitleFor
   ///
   /// In en, this message translates to:
   /// **'{fileName} — Main window — Mapiah Multiwindow (experimental)'**
   String appTitleMultiWindowMainWithFile(String fileName);
 
-  /// The title of a secondary window of the experimental Mapiah Multiwindow build with a file tab active: the active file's name, then the build's name. Used on: MPFlutterWindowHost
+  /// The title of a secondary window of the experimental Mapiah Multiwindow build with a file tab active: the active file's name, then the build's name. Used on: MPWindowTitleAux.multiWindowTitleFor
   ///
   /// In en, this message translates to:
   /// **'{fileName} — Mapiah Multiwindow (experimental)'**
   String appTitleMultiWindowWithFile(String fileName);
+
+  /// The title of the window with a file tab active, on Linux and Windows: the active file's name, then the application's. Used on: MPWindowTitleAux.titleFor
+  ///
+  /// In en, this message translates to:
+  /// **'{fileName} - Mapiah'**
+  String appTitleWithFile(String fileName);
 
   /// When a file's backup was taken, in the recovery dialog. Used on: lib/src/widgets/mp_autosave_recovery_dialog.dart
   ///
@@ -354,6 +360,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cannot split a line that is part of an area border'**
   String get cannotSplitAreaBorderLine;
+
+  /// Written in the terminal by mapiah --help. The options stay as they are; the descriptions are in one column
+  ///
+  /// In en, this message translates to:
+  /// **'Usage: mapiah [options] [files]\n\nFiles: drawings (.th2) and projects (configuration files) to open.\n\nOptions:\n  --th2 <file>                       Open a drawing. Repeat it for more.\n  --thconfig <file>                  Open a project and run Therion on it.\n  --therion_run_parameters <options> Set the extra options for Therion.\n  --new_instance                     Start another Mapiah.\n  --ide_bridge <host:port>           Link with an IDE, which adds it itself.\n  -h, --help                         Show this help.\n  --version                          Show the version of Mapiah.'**
+  String get commandLineHelp;
+
+  /// Written in the terminal when Mapiah is started with an option it doesn't know
+  ///
+  /// In en, this message translates to:
+  /// **'Mapiah: unknown option ignored: {option}. See mapiah --help.'**
+  String commandLineUnknownOption(String option);
 
   /// Title of the coordinate systems dialog.
   ///
@@ -693,7 +711,7 @@ abstract class AppLocalizations {
   /// The tooltip for the help dialog button. Used on: MPHelpButtonWidget.build
   ///
   /// In en, this message translates to:
-  /// **'Help (F1)'**
+  /// **'Help'**
   String get helpDialogTooltip;
 
   /// Button of the question asked when the IDE linked with --ide_bridge changed a file on disk that has unsaved changes in Mapiah: keeps Mapiah's changes and doesn't reload the file. Used on: MPIDEBridgeReloadDialog
@@ -1011,7 +1029,7 @@ abstract class AppLocalizations {
   /// The tooltip for the keyboard shortcuts help button. Used on: TH2FileTabsPage, _TH2FileEditPageState.build
   ///
   /// In en, this message translates to:
-  /// **'Keyboard shortcuts (Ctrl+K)'**
+  /// **'Keyboard shortcuts'**
   String get mapiahKeyboardShortcutsTooltip;
 
   /// Label for the Run Therion button. Used on: _MPRunTherionDialogWidgetState.build
@@ -1023,7 +1041,7 @@ abstract class AppLocalizations {
   /// The tooltip for the Run Therion button. Used on: _MPRunTherionDialogWidgetState.build, TH2FileTabsPage, _TH2FileEditPageState.build
   ///
   /// In en, this message translates to:
-  /// **'Run Therion (T)'**
+  /// **'Run Therion'**
   String get mapiahRunTherionButtonTooltip;
 
   /// Title for the Run Therion help dialog. Used on: _MPRunTherionDialogWidgetState.build
@@ -1059,7 +1077,7 @@ abstract class AppLocalizations {
   /// Tooltip for the Close button in the Run Therion dialog, indicating the Escape keyboard shortcut. Used on: _MPRunTherionDialogWidgetState.build
   ///
   /// In en, this message translates to:
-  /// **'Close (Esc)'**
+  /// **'Close'**
   String get mapiahTherionRunCloseButtonTooltip;
 
   /// Title for the Therion output dialog. Used on: _MPRunTherionDialogWidgetState.build
@@ -1101,7 +1119,7 @@ abstract class AppLocalizations {
   /// Tooltip of the Open generated files button of the Run Therion dialog. {files} is the comma-separated list of the file names. O is its keyboard shortcut. Used on: _MPRunTherionDialogWidgetState
   ///
   /// In en, this message translates to:
-  /// **'Open {files} with their default applications (O)'**
+  /// **'Open {files} with their default applications'**
   String mapiahTherionRunOpenGeneratedFilesButtonTooltip(String files);
 
   /// Button of the question asked before opening many generated files that opens them all. Used on: _MPRunTherionDialogWidgetState
@@ -1205,6 +1223,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End Therion output'**
   String get mapiahTherionRunTherionOutputEnd;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Bring all to front'**
+  String get menuBarBringAllToFront;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Close tab'**
+  String get menuBarCloseTab;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Convert'**
+  String get menuBarConvert;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get menuBarDraw;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get menuBarEdit;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Element'**
+  String get menuBarElement;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get menuBarFile;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Find next'**
+  String get menuBarFindNext;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Find previous'**
+  String get menuBarFindPrevious;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get menuBarFullScreen;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Hide Mapiah'**
+  String get menuBarHide;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Hide others'**
+  String get menuBarHideOthers;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Mapiah help'**
+  String get menuBarMapiahHelp;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Minimize'**
+  String get menuBarMinimize;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Mirror'**
+  String get menuBarMirror;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'New project…'**
+  String get menuBarNewProject;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Next scrap'**
+  String get menuBarNextScrap;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Next tab'**
+  String get menuBarNextTab;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Open project/file…'**
+  String get menuBarOpen;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Open project and run Therion…'**
+  String get menuBarOpenAndRunTherion;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Open recent'**
+  String get menuBarOpenRecent;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get menuBarOrder;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get menuBarPaste;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Previous tab'**
+  String get menuBarPreviousTab;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get menuBarProject;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Mapiah'**
+  String get menuBarQuit;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Save as…'**
+  String get menuBarSaveAs;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get menuBarSelectAll;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Settings…'**
+  String get menuBarSettings;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get menuBarShowAll;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide'**
+  String get menuBarShowOrHide;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get menuBarView;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get menuBarWindow;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get menuBarZoom;
+
+  /// In the menu bar of macOS. Used on: MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom to'**
+  String get menuBarZoomTo;
 
   /// Snackbar message shown when merge areas finds segments outside the chosen bounding path. Used on: lib/src/controllers/th2_file_edit_split_merge_controller.dart
   ///
@@ -1764,6 +1992,12 @@ abstract class AppLocalizations {
   /// **'Remove image'**
   String get mpCommandDescriptionRemoveXTherionImageInsertConfig;
 
+  /// Name of the command that renames a file of the project, in its undo and redo
+  ///
+  /// In en, this message translates to:
+  /// **'Rename file'**
+  String get mpCommandDescriptionRenameFile;
+
   /// The description for the command that renames a scrap in a .th2 file. Used on: MPTextToUser._initializeCommandDescriptionTypeAsString
   ///
   /// In en, this message translates to:
@@ -1865,6 +2099,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Toggle border option'**
   String get mpCommandDescriptionToggleBorderOption;
+
+  /// The description for the toggle close option command. Used on: MPTextToUser._initializeCommandDescriptionTypeAsString
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle close option'**
+  String get mpCommandDescriptionToggleCloseOption;
 
   /// The description for the toggle reverse option command. Used on: MPTextToUser._initializeCommandDescriptionTypeAsString
   ///
@@ -2105,6 +2345,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Increase'**
   String get mpIntSpinBoxIncrease;
+
+  /// The Alt key, as keyboards and shortcuts name it. Used on: MPShortcutAux.label
+  ///
+  /// In en, this message translates to:
+  /// **'Alt'**
+  String get mpKeyAlt;
+
+  /// The Command key of macOS, in words: in a browser its symbol can't be shown. Used on: MPShortcutAux.label
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get mpKeyCommand;
+
+  /// The Ctrl key, as keyboards and shortcuts name it. Used on: MPShortcutAux.label
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl'**
+  String get mpKeyCtrl;
+
+  /// The Delete key, as keyboards and shortcuts name it. Used on: MPShortcutAux.label
+  ///
+  /// In en, this message translates to:
+  /// **'Del'**
+  String get mpKeyDelete;
+
+  /// The Escape key, as keyboards and shortcuts name it. Used on: MPShortcutAux.label
+  ///
+  /// In en, this message translates to:
+  /// **'Esc'**
+  String get mpKeyEscape;
+
+  /// The Shift key, as keyboards and shortcuts name it. Used on: MPShortcutAux.label
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get mpKeyShift;
+
+  /// The Space key, as keyboards and shortcuts name it. Used on: MPShortcutAux.label
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get mpKeySpace;
 
   /// The label for the size type. Used on: lib/src/widgets/options/mp_double_value_option_widget.dart
   ///
@@ -2687,7 +2969,7 @@ abstract class AppLocalizations {
   /// Tooltip and menu entry that saves every file with unsaved changes, with or without a tab.
   ///
   /// In en, this message translates to:
-  /// **'Save all (Ctrl+Alt+S)'**
+  /// **'Save all'**
   String get mpSaveAllTooltip;
 
   /// The label for the free text scrap type. Used on: lib/src/widgets/options/mp_scrap_option_widget.dart
@@ -2858,11 +3140,11 @@ abstract class AppLocalizations {
   /// **'Automatic'**
   String get mpSettingsEnumTextEditorAutocompleteAutomatic;
 
-  /// Value of the text editor autocomplete setting: the list opens only with Ctrl+Space. Used on: enum-backed settings UI
+  /// Value of the text editor autocomplete setting: the list opens only with its shortcut. Used on: enum-backed settings UI
   ///
   /// In en, this message translates to:
-  /// **'Only with Ctrl+Space'**
-  String get mpSettingsEnumTextEditorAutocompleteManual;
+  /// **'Only with {shortcut}'**
+  String mpSettingsEnumTextEditorAutocompleteManual(String shortcut);
 
   /// Value of the text editor autocomplete setting: the list never opens. Used on: enum-backed settings UI
   ///
@@ -3049,6 +3331,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enable element transforms'**
   String get mpSettingsSettingTH2EditEnableElementTransforms;
+
+  /// Label for the setting that turns all snapping on or off. Used on: lib/src/pages/mp_settings_page.dart, lib/src/widgets/mp_snap_targets_widget.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Enable snap'**
+  String get mpSettingsSettingTH2EditEnableSnap;
 
   /// Label for enabling the special border used when an element has ID set. Used on: lib/src/pages/mp_settings_page.dart
   ///
@@ -3723,6 +4011,48 @@ abstract class AppLocalizations {
   /// **'Parsing warnings'**
   String get parsingWarnings;
 
+  /// Shown when a rename had to be given up and the file couldn't get its old name back
+  ///
+  /// In en, this message translates to:
+  /// **'{oldName} is now {newName} on disk, but the project still reads the old name. Rename the file back outside Mapiah.'**
+  String projectFileLeftRenamedMessage(String oldName, String newName);
+
+  /// Button that redoes a project command in all the files it changed, at least 2. Used on: MPProjectUndoDialog
+  ///
+  /// In en, this message translates to:
+  /// **'Redo in all {count} files'**
+  String projectRedoDialogAll(int count);
+
+  /// Button that leaves the rename of the file undone and redoes the next change to its contents. Used on: MPProjectUndoDialog
+  ///
+  /// In en, this message translates to:
+  /// **'Redo the next change'**
+  String get projectRedoDialogNextChange;
+
+  /// Question asked when redo reaches a project command that changed several files. command: the command's name, such as Rename station. Used on: MPProjectUndoDialog
+  ///
+  /// In en, this message translates to:
+  /// **'Redo \"{command}\" in all its files?'**
+  String projectRedoDialogTitle(String command);
+
+  /// Shown when the rename of a file can't be redone, only the line of this file
+  ///
+  /// In en, this message translates to:
+  /// **'Only the text of this file was redone: {fileName} keeps its name on disk.'**
+  String projectRedoKeepsFileNameMessage(String fileName);
+
+  /// Message after redoing a project command only in one file, because other files prevented the rest. command: the command's name. files: the files' names. Used on: MPProjectUndoAux
+  ///
+  /// In en, this message translates to:
+  /// **'\"{command}\" was redone only in this file. These files changed since, or lost their undo history: {files}.'**
+  String projectRedoOnlyHereMessage(String command, String files);
+
+  /// Title of the question before redoing the rename of a file
+  ///
+  /// In en, this message translates to:
+  /// **'Redo \"{command}\"?'**
+  String projectRedoRenameFileDialogTitle(String command);
+
   /// Tooltip for the back action returning from search mode to the project tree. Used on: THProjectSearchWidget
   ///
   /// In en, this message translates to:
@@ -3774,7 +4104,7 @@ abstract class AppLocalizations {
   /// Tooltip for the project sidebar header action that opens multi-file search. Used on: THProjectTreeWidget._buildHeader
   ///
   /// In en, this message translates to:
-  /// **'Search in files (Ctrl+Shift+F)'**
+  /// **'Search in files'**
   String get projectSearchOpenTooltip;
 
   /// Hint text for the multi-file search query field. Used on: THProjectSearchWidget
@@ -3858,7 +4188,7 @@ abstract class AppLocalizations {
   /// Body of the Replace All confirmation dialog. Used on: THProjectSearchWidget
   ///
   /// In en, this message translates to:
-  /// **'Replace {matchCount, plural, one {1 match} other {{matchCount} matches}} in {fileCount, plural, one {1 file} other {{fileCount} files}}? The affected project files will be saved. This cannot be undone as a single action.'**
+  /// **'Replace {matchCount, plural, one {1 match} other {{matchCount} matches}} in {fileCount, plural, one {1 file} other {{fileCount} files}}? The affected project files will be saved. To undo it, use Undo in any of these files.'**
   String projectSearchReplaceConfirmBody(int matchCount, int fileCount);
 
   /// Confirm button of the Replace All confirmation dialog. Used on: THProjectSearchWidget
@@ -4252,7 +4582,7 @@ abstract class AppLocalizations {
   /// Button that opens the folder picker for the new project's location. Used on: MPNewProjectDialogWidget
   ///
   /// In en, this message translates to:
-  /// **'Browse...'**
+  /// **'Browse…'**
   String get projectTreeNewProjectBrowse;
 
   /// Label for the button that creates a new project, shown in the empty project tree sidebar. Used on: THProjectTreeWidget._buildEmptyState
@@ -4366,7 +4696,7 @@ abstract class AppLocalizations {
   /// Shown in the New project dialog before a folder is chosen. Used on: MPNewProjectDialogWidget
   ///
   /// In en, this message translates to:
-  /// **'No folder chosen. Choose one with Browse... or Create folder.'**
+  /// **'No folder chosen. Choose one with Browse… or Create folder.'**
   String get projectTreeNewProjectNoFolder;
 
   /// Item of the Include new file submenus that creates a .th2 file. Used on: THProjectTreeNodeWidget
@@ -4410,6 +4740,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open recent project/file'**
   String get projectTreeRecentProjectsTooltip;
+
+  /// Project tree right-click entry of the root file that redoes, in all its files, the last project command that changed several. command: the command's name, such as Rename station. Used on: THProjectTreeNodeWidget
+  ///
+  /// In en, this message translates to:
+  /// **'Redo \'{command}\''**
+  String projectTreeRedoCommand(String command);
 
   /// Tooltip for the button that reloads the currently loaded project from disk. Used on: THProjectTreeWidget._buildHeader
   ///
@@ -4475,6 +4811,12 @@ abstract class AppLocalizations {
   /// **'Unsaved changes in {files} are saved first.'**
   String projectTreeRemoveFromProjectUnsaved(String files);
 
+  /// Command of the project tree and of the Project menu of macOS that renames a file of the project. Used on: THProjectTreeNodeWidget, MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Rename file…'**
+  String get projectTreeRenameFile;
+
   /// Entry of the row menus of files and scraps, and button of the scrap options window, that open the Rename scrap dialog. Used on: THProjectTreeNodeWidget, TH2ElementTreeRowWidget, MPScrapOptionsEditWidget
   ///
   /// In en, this message translates to:
@@ -4517,6 +4859,12 @@ abstract class AppLocalizations {
   /// **'Project'**
   String get projectTreeTitle;
 
+  /// Project tree right-click entry of the root file that undoes, in all its files, the last project command that changed several. command: the command's name, such as Rename station. Used on: THProjectTreeNodeWidget
+  ///
+  /// In en, this message translates to:
+  /// **'Undo \'{command}\''**
+  String projectTreeUndoCommand(String command);
+
   /// Heading of the project tree section listing the .th and .th2 files in the project folder that the project does not read. Used on: THProjectUnincludedHeaderWidget
   ///
   /// In en, this message translates to:
@@ -4540,6 +4888,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not every folder was searched'**
   String get projectTreeUnincludedTruncated;
+
+  /// Message when a project command couldn't be undone or redone in all its files, so it wasn't in any. files: the files' names. Used on: MPProjectUndoAux
+  ///
+  /// In en, this message translates to:
+  /// **'No file was changed. These files changed since, or lost their undo history: {files}.'**
+  String projectUndoBlockedMessage(String files);
+
+  /// Button that undoes a project command in all the files it changed, at least 2. Used on: MPProjectUndoDialog
+  ///
+  /// In en, this message translates to:
+  /// **'Undo in all {count} files'**
+  String projectUndoDialogAll(int count);
+
+  /// What undoing or redoing the rename of a file does on disk
+  ///
+  /// In en, this message translates to:
+  /// **'{oldName} is renamed to {newName} on disk at once.'**
+  String projectUndoDialogFileRename(String oldName, String newName);
+
+  /// Heading of the list of files a project command changed, at least 2. Used on: MPProjectUndoDialog
+  ///
+  /// In en, this message translates to:
+  /// **'It changed {count} files:'**
+  String projectUndoDialogFiles(int count);
+
+  /// Button that undoes, or redoes, a project command only in the file where undo was asked for. Used on: MPProjectUndoDialog
+  ///
+  /// In en, this message translates to:
+  /// **'Only in this file'**
+  String get projectUndoDialogOnlyHere;
+
+  /// Button that keeps the rename of the file and undoes the change made to its contents before it. Used on: MPProjectUndoDialog
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the previous change'**
+  String get projectUndoDialogPreviousChange;
+
+  /// Question asked when undo reaches a project command that changed several files. command: the command's name, such as Rename station. Used on: MPProjectUndoDialog
+  ///
+  /// In en, this message translates to:
+  /// **'Undo \"{command}\" in all its files?'**
+  String projectUndoDialogTitle(String command);
+
+  /// Above the names of the files that read the renamed one
+  ///
+  /// In en, this message translates to:
+  /// **'These files also change, without being saved:'**
+  String get projectUndoDialogUnsavedFiles;
+
+  /// Shown when undo or redo, asked for in a renamed file, can't rename it. Used on: MPProjectUndoAux
+  ///
+  /// In en, this message translates to:
+  /// **'{fileName} keeps its name: a file that reads it changed since, or its other name is taken.'**
+  String projectUndoFileKeepsNameMessage(String fileName);
+
+  /// Shown when undoing or redoing the rename of a file fails
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed, because {fileName} couldn\'t be renamed on disk.'**
+  String projectUndoFileNotRenamedMessage(String fileName);
+
+  /// Shown when the rename of a file can't be undone, only the line of this file
+  ///
+  /// In en, this message translates to:
+  /// **'Only the text of this file was undone: {fileName} keeps its name on disk.'**
+  String projectUndoKeepsFileNameMessage(String fileName);
+
+  /// Message when a project command couldn't be undone or redone because a file was being saved. Used on: MPProjectUndoAux
+  ///
+  /// In en, this message translates to:
+  /// **'No file was changed, because a file was busy. Try again.'**
+  String get projectUndoNotNowMessage;
+
+  /// Message after undoing a project command only in one file, because other files prevented the rest. command: the command's name. files: the files' names. Used on: MPProjectUndoAux
+  ///
+  /// In en, this message translates to:
+  /// **'\"{command}\" was undone only in this file. These files changed since, or lost their undo history: {files}.'**
+  String projectUndoOnlyHereMessage(String command, String files);
+
+  /// Title of the question before undoing the rename of a file
+  ///
+  /// In en, this message translates to:
+  /// **'Undo \"{command}\"?'**
+  String projectUndoRenameFileDialogTitle(String command);
+
+  /// Error of the rename file dialog. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'The file wasn\'t renamed, because Therion is running or a file is being read or saved. Try again afterwards.'**
+  String get renameFileBusy;
+
+  /// Title of the rename file dialog. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'Rename {fileName}'**
+  String renameFileDialogTitle(String fileName);
+
+  /// Error of the rename file dialog without a name. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name.'**
+  String get renameFileEmptyName;
+
+  /// Error of the rename file dialog for characters or names the system doesn't accept. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'A file can\'t have this name.'**
+  String get renameFileInvalidName;
+
+  /// Error of the rename file dialog. place: the file and line, such as cave.th:3. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'Mapiah can\'t change the line that reads the file: {place}.'**
+  String renameFileLineNotUnderstood(String place);
+
+  /// Error of the rename file dialog when the name is used on disk, by an open tab or by a missing file of the project. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'This folder, or the project, already has a file or folder with this name.'**
+  String get renameFileNameTaken;
+
+  /// Label of the new name field of the rename file dialog. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'New name'**
+  String get renameFileNewNameLabel;
+
+  /// Error of the rename file dialog. place: the file and line, such as cave.th:3. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'The encoding of the file that reads it can\'t write this name: {place}.'**
+  String renameFileNotInEncoding(String place);
+
+  /// Error of the rename file dialog. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'The file wasn\'t renamed, because the project couldn\'t be read with the new name.'**
+  String get renameFileNotParsed;
+
+  /// Error of the rename file dialog when the project changed since it opened. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'This file is no longer part of the project.'**
+  String get renameFileNotRenameable;
+
+  /// Error of the rename file dialog. error: what the system says. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'The file couldn\'t be renamed on disk: {error}'**
+  String renameFileNotRenamedOnDisk(String error);
+
+  /// Error of the rename file dialog. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'The name of a configuration file can\'t end in .th or .th2: Mapiah would take it for another kind of file.'**
+  String get renameFileOtherKind;
+
+  /// Error of the rename file dialog when the search path of Therion leads a line to another file. place: the file and line, such as cave.th:3. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'With this name, Therion would read the wrong file in {place}, because of the folders it searches.'**
+  String renameFileReadsAnotherFile(String place);
+
+  /// Error of the rename file dialog when the name is the current one. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'This is already the file\'s name.'**
+  String get renameFileSameName;
+
+  /// Under the lines the rename of a file changes. Used on: MPRenameFileDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'The changed files stay unsaved. Save them: until then, the project on disk still reads the old name, and Therion won\'t find the file.'**
+  String get renameFileUnsaved;
+
+  /// Shown over a moving bar while a rename dialog looks for everything a rename changes, which takes a while in a big project. Used on: MPRenameNameDialogWidget
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for the changes…'**
+  String get renameLookingForChanges;
 
   /// Title of the rename scrap dialog. Used on: MPRenameScrapDialogWidget
   ///
@@ -4976,7 +5504,7 @@ abstract class AppLocalizations {
   /// Tooltip for the text editor's redo button. Used on: THTextEditorWidget._buildToolbar
   ///
   /// In en, this message translates to:
-  /// **'Redo (Ctrl+Shift+Z)'**
+  /// **'Redo'**
   String get textEditorRedoTooltip;
 
   /// Label for the text editor find bar's replace-all button. Used on: THTextEditorWidget._buildFindBar
@@ -5018,7 +5546,7 @@ abstract class AppLocalizations {
   /// The label for the save as button/menu entry on a thconfig/.th text-editor tab. Used on: TH2FileTabsPage
   ///
   /// In en, this message translates to:
-  /// **'Save as (Shift+Ctrl+S)'**
+  /// **'Save as'**
   String get textEditorTabSaveAs;
 
   /// Error shown when a text-editor Save As destination is already a project node or an open tab. Used on: TH2FileTabsPage
@@ -5042,7 +5570,7 @@ abstract class AppLocalizations {
   /// Tooltip for the text editor's undo button. Used on: THTextEditorWidget._buildToolbar
   ///
   /// In en, this message translates to:
-  /// **'Undo (Ctrl+Z)'**
+  /// **'Undo'**
   String get textEditorUndoTooltip;
 
   /// Banner above the text of a .th or thconfig tab when Save as was given a file that is open or in the project. Used on: THTextSaveFailureBannerWidget
@@ -5113,7 +5641,7 @@ abstract class AppLocalizations {
   /// Tooltip of the broken-file body's Edit as text button. Used on: TH2BrokenFileBodyWidget._buildEditAsTextButton
   ///
   /// In en, this message translates to:
-  /// **'Edit as text (F2)'**
+  /// **'Edit as text'**
   String get th2BrokenFileEditAsTextTooltip;
 
   /// Explanation at the top of the body shown for a broken .th2 file. Used on: TH2BrokenFileBodyWidget.build
@@ -5155,13 +5683,13 @@ abstract class AppLocalizations {
   /// Tooltip of the button that switches a TH2 tab back to the canvas. Used on: TH2TextEditBodyWidget
   ///
   /// In en, this message translates to:
-  /// **'Canvas (F2)'**
+  /// **'Canvas'**
   String get th2EditModeCanvasTooltip;
 
   /// Tooltip of the button that switches a TH2 tab to text mode. Used on: TH2FileEditActionButtonsWidget
   ///
   /// In en, this message translates to:
-  /// **'Text (F2)'**
+  /// **'Text'**
   String get th2EditModeTextTooltip;
 
   /// Used on: THProjectTreeNodeWidget._menuChildren
@@ -5353,7 +5881,7 @@ abstract class AppLocalizations {
   /// The label for the add area button. Used on: lib/src/pages/th2_file_edit_page.dart
   ///
   /// In en, this message translates to:
-  /// **'Add area (A)'**
+  /// **'Add area'**
   String get th2FileEditPageAddArea;
 
   /// The status bar message for the add area tool. Used on: lib/src/state_machine/mp_th2_file_edit_state_machine/mp_th2_file_edit_state_add_area.dart
@@ -5371,7 +5899,7 @@ abstract class AppLocalizations {
   /// The label for the add freehand line button. Used on: lib/src/pages/th2_file_edit_page.dart
   ///
   /// In en, this message translates to:
-  /// **'Add freehand line (F)'**
+  /// **'Add freehand line'**
   String get th2FileEditPageAddFreehandLine;
 
   /// The status bar message for the freehand line tool. Used on: lib/src/state_machine/mp_th2_file_edit_state_machine/mp_th2_file_edit_state_add_freehand_line.dart
@@ -5383,19 +5911,19 @@ abstract class AppLocalizations {
   /// The label for the add image button. Used on: _MPAvailableImagesWidgetState.build, _TH2FileEditPageState._addElementButtons
   ///
   /// In en, this message translates to:
-  /// **'Add image (I)'**
+  /// **'Add image'**
   String get th2FileEditPageAddImageButton;
 
   /// The label for the add line button. Used on: lib/src/pages/th2_file_edit_page.dart
   ///
   /// In en, this message translates to:
-  /// **'Add line (L)'**
+  /// **'Add line'**
   String get th2FileEditPageAddLine;
 
   /// Tooltip for the add line segments FAB. Used on: lib/src/widgets/th2_file_edit_state_context_fabs/single_line_panel.dart
   ///
   /// In en, this message translates to:
-  /// **'Add line segments between selected line segments (/)'**
+  /// **'Add line segments between selected line segments'**
   String get th2FileEditPageAddLineSegments;
 
   /// The status bar message for the add line tool. Used on: lib/src/state_machine/mp_th2_file_edit_state_machine/mp_th2_file_edit_state_add_line.dart
@@ -5413,7 +5941,7 @@ abstract class AppLocalizations {
   /// The label for the add point button. Used on: lib/src/pages/th2_file_edit_page.dart
   ///
   /// In en, this message translates to:
-  /// **'Add point (P)'**
+  /// **'Add point'**
   String get th2FileEditPageAddPoint;
 
   /// The status bar message for the add point tool. Used on: lib/src/state_machine/mp_th2_file_edit_state_machine/mp_th2_file_edit_state_add_point.dart
@@ -5425,7 +5953,7 @@ abstract class AppLocalizations {
   /// The label for the add scrap button. Used on: TH2FileEditActionButtonsWidget._addElementButtons
   ///
   /// In en, this message translates to:
-  /// **'Add scrap (K)'**
+  /// **'Add scrap'**
   String get th2FileEditPageAddScrapButton;
 
   /// The title for the change image dialog. Used on: _MPAvailableImagesWidgetState.build
@@ -5437,25 +5965,25 @@ abstract class AppLocalizations {
   /// The label for the change image tool button. Used on: _TH2FileEditPageState._changeImageButton
   ///
   /// In en, this message translates to:
-  /// **'Change image (Alt+I)'**
+  /// **'Change image'**
   String get th2FileEditPageChangeImageTool;
 
   /// Tooltip for the convert line segments to Bézier FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Convert line segments to Bézier (J)'**
+  /// **'Convert line segments to Bézier'**
   String get th2FileEditPageConvertLineSegmentsToBezier;
 
   /// Tooltip for the convert line segments to straight FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Convert line segments to straight (Shift+J)'**
+  /// **'Convert line segments to straight'**
   String get th2FileEditPageConvertLineSegmentsToStraight;
 
   /// Tooltip for the copy elements FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Copy elements (Ctrl+C)'**
+  /// **'Copy elements'**
   String get th2FileEditPageCopyElements;
 
   /// The tooltip for the copy scrap button. Used on: TH2ElementTreeRowWidget._menuItems
@@ -5473,7 +6001,7 @@ abstract class AppLocalizations {
   /// Tooltip for the cut elements FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Cut elements (Ctrl+X)'**
+  /// **'Cut elements'**
   String get th2FileEditPageCutElements;
 
   /// The tooltip for the cut scrap button. Used on: TH2ElementTreeRowWidget._menuItems
@@ -5485,13 +6013,13 @@ abstract class AppLocalizations {
   /// Tooltip for the deselect all elements FAB (when all are selected). Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Deselect all elements (Esc)'**
+  /// **'Deselect all elements'**
   String get th2FileEditPageDeselectAllElements;
 
   /// Tooltip for the deselect all end points FAB (when all are selected). Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Deselect all line points (Esc)'**
+  /// **'Deselect all line points'**
   String get th2FileEditPageDeselectAllEndPoints;
 
   /// Tooltip for disabling image edit mode from the available images list. Used on: _MPAvailableImagesWidgetState.build
@@ -5503,7 +6031,7 @@ abstract class AppLocalizations {
   /// Tooltip for the duplicate elements FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Duplicate elements (Ctrl+D)'**
+  /// **'Duplicate elements'**
   String get th2FileEditPageDuplicateElements;
 
   /// The tooltip for the duplicate scrap button. Used on: TH2ElementTreeRowWidget._menuItems
@@ -5539,7 +6067,7 @@ abstract class AppLocalizations {
   /// Tooltip for the context FAB that hides the selected elements. Used on: lib/src/widgets/th2_file_edit_state_context_fabs/non_empty_selection_panel.dart
   ///
   /// In en, this message translates to:
-  /// **'Hide selected elements (Ctrl+H)'**
+  /// **'Hide selected elements'**
   String get th2FileEditPageHideSelectedElements;
 
   /// Tooltip for the grid visibility checkbox on each XVI image row. Used on: _MPAvailableImagesWidgetState.build
@@ -5593,7 +6121,7 @@ abstract class AppLocalizations {
   /// Tooltip for the interactive simplify lines FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Interactive simplify lines (Ctrl+Alt+Shift+L)'**
+  /// **'Interactive simplify lines'**
   String get th2FileEditPageInteractiveSimplifyLines;
 
   /// Label for the canvas tolerance preview in the interactive line simplification dialog. Used on: MPInteractiveLineSimplificationDialogWidget
@@ -5689,7 +6217,7 @@ abstract class AppLocalizations {
   /// Tooltip for the join lines at coinciding extremities FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Join lines at coinciding extremities (Ctrl+J)'**
+  /// **'Join lines at coinciding extremities'**
   String get th2FileEditPageJoinLinesAtCoincidingExtremities;
 
   /// The label for the load image button. Used on: none
@@ -5701,37 +6229,37 @@ abstract class AppLocalizations {
   /// The label for the loading file message. Used on: _TH2FileEditPageState.build
   ///
   /// In en, this message translates to:
-  /// **'Loading file {filename} ...'**
+  /// **'Loading file {filename}…'**
   String th2FileEditPageLoadingFile(Object filename);
 
   /// Tooltip for the merge areas FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Merge areas (Ctrl+Alt+M)'**
+  /// **'Merge areas'**
   String get th2FileEditPageMergeAreas;
 
   /// Tooltip for the mirror elements horizontally FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Mirror elements horizontally (Alt+M)'**
+  /// **'Mirror elements horizontally'**
   String get th2FileEditPageMirrorElementsHorizontally;
 
   /// Tooltip for the mirror elements vertically FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Mirror elements vertically (Ctrl+M)'**
+  /// **'Mirror elements vertically'**
   String get th2FileEditPageMirrorElementsVertically;
 
   /// Tooltip for the mirror image horizontally FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Mirror image horizontally (Alt+M)'**
+  /// **'Mirror image horizontally'**
   String get th2FileEditPageMirrorImageHorizontally;
 
   /// Tooltip for the mirror image vertically FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Mirror image vertically (Ctrl+M)'**
+  /// **'Mirror image vertically'**
   String get th2FileEditPageMirrorImageVertically;
 
   /// The label for the no redo available message. Used on: _TH2FileEditPageState._stateActionButtons
@@ -5749,25 +6277,25 @@ abstract class AppLocalizations {
   /// The label for the node edit tool button. Used on: _TH2FileEditPageState._editElementButtons
   ///
   /// In en, this message translates to:
-  /// **'Edit line (N)'**
+  /// **'Edit line'**
   String get th2FileEditPageNodeEditTool;
 
   /// Tooltip for the open option window FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Open options window (O)'**
+  /// **'Open options window'**
   String get th2FileEditPageOpenOptionWindow;
 
   /// The label for the option tool button. Used on: none
   ///
   /// In en, this message translates to:
-  /// **'Option edit (O)'**
+  /// **'Option edit'**
   String get th2FileEditPageOptionTool;
 
   /// Tooltip for the pan to other line end FAB. Used on: lib/src/widgets/th2_file_edit_state_context_fabs/non_empty_selection_panel.dart, lib/src/widgets/th2_file_edit_state_context_fabs/single_line_panel.dart
   ///
   /// In en, this message translates to:
-  /// **'Pan to other end of line (E)'**
+  /// **'Pan to other end of line'**
   String get th2FileEditPagePanToOtherLineEnd;
 
   /// The label for the pan tool button. Used on: none
@@ -5779,19 +6307,19 @@ abstract class AppLocalizations {
   /// Tooltip for the paste elements FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Paste elements (Ctrl+V)'**
+  /// **'Paste elements'**
   String get th2FileEditPagePasteElements;
 
   /// The label for the redo shortcut. Used on: TH2FileEditControllerBase.updateUndoRedoStatus
   ///
   /// In en, this message translates to:
-  /// **'Redo \'{redoDescription}\' (Ctrl+Shift+Z)'**
+  /// **'Redo \'{redoDescription}\''**
   String th2FileEditPageRedo(Object redoDescription);
 
   /// The label for the remove tool button. Used on: _TH2FileEditPageState._stateActionButtons
   ///
   /// In en, this message translates to:
-  /// **'Remove (Del)'**
+  /// **'Remove'**
   String get th2FileEditPageRemoveButton;
 
   /// The label for the remove image button. Used on: _MPAvailableImagesWidgetState.build
@@ -5815,19 +6343,19 @@ abstract class AppLocalizations {
   /// Tooltip for the reverse line FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Reverse line (R)'**
+  /// **'Reverse line'**
   String get th2FileEditPageReverseLine;
 
   /// The label for the save button. Used on: _TH2FileEditPageState.build
   ///
   /// In en, this message translates to:
-  /// **'Save (Ctrl+S)'**
+  /// **'Save'**
   String get th2FileEditPageSave;
 
   /// The label for the save as button. Used on: _TH2FileEditPageState.build
   ///
   /// In en, this message translates to:
-  /// **'Save as (Shift+Ctrl+S)'**
+  /// **'Save as'**
   String get th2FileEditPageSaveAs;
 
   /// The title for the save as dialog. Used on: TH2FileEditControllerBase.saveAsTH2File
@@ -5959,55 +6487,55 @@ abstract class AppLocalizations {
   /// Tooltip for the select all elements FAB (when not all are selected). Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Select all elements (Ctrl+A)'**
+  /// **'Select all elements'**
   String get th2FileEditPageSelectAllElements;
 
   /// Tooltip for the select all end points FAB (when not all are selected). Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Select all line points (Ctrl+A)'**
+  /// **'Select all line points'**
   String get th2FileEditPageSelectAllEndPoints;
 
   /// The label for the select tool button. Used on: _TH2FileEditPageState._editElementButtons
   ///
   /// In en, this message translates to:
-  /// **'Select (C)'**
+  /// **'Select'**
   String get th2FileEditPageSelectTool;
 
-  /// The status bar message for the selection window zoom tool. Used on: lib/src/state_machine/mp_th2_file_edit_state_machine/mp_th2_file_edit_state_selection_window_zoom.dart
+  /// The status bar message for the draw zoom rectangle tool. Used on: lib/src/state_machine/mp_th2_file_edit_state_machine/mp_th2_file_edit_state_selection_window_zoom.dart
   ///
   /// In en, this message translates to:
-  /// **'Select a zoom area'**
+  /// **'Drag to draw the zoom rectangle'**
   String get th2FileEditPageSelectionWindowZoomStatusBarMessage;
 
   /// Tooltip for the context FAB that shows again every hidden element. Used on: lib/src/widgets/th2_file_edit_state_context_fabs/empty_selection_panel.dart
   ///
   /// In en, this message translates to:
-  /// **'Show all hidden elements (Ctrl+H)'**
+  /// **'Show all hidden elements'**
   String get th2FileEditPageShowAllHiddenElements;
 
   /// Tooltip for the simplify lines FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Simplify lines (Ctrl+L)'**
+  /// **'Simplify lines'**
   String get th2FileEditPageSimplifyLines;
 
   /// Tooltip for the simplify lines forcing Bézier FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Simplify lines forcing Bézier (Ctrl+Alt+L)'**
+  /// **'Simplify lines forcing Bézier'**
   String get th2FileEditPageSimplifyLinesForcingBezier;
 
   /// Tooltip for the simplify lines forcing straight FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Simplify lines forcing straight (Ctrl+Shift+L)'**
+  /// **'Simplify lines forcing straight'**
   String get th2FileEditPageSimplifyLinesForcingStraight;
 
   /// Tooltip for the smooth line segments FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Turn on smooth option on line segments (S)'**
+  /// **'Turn on smooth option on line segments'**
   String get th2FileEditPageSmoothLineSegments;
 
   /// The label for the snap tool button. Used on: _TH2FileEditPageState._stateActionButtons
@@ -6019,37 +6547,37 @@ abstract class AppLocalizations {
   /// Tooltip for the split line at selected end points FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Split at selected line points (Ctrl+P)'**
+  /// **'Split at selected line points'**
   String get th2FileEditPageSplitLineAtSelectedEndPoints;
 
   /// Tooltip for the split selected lines at crossings FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Split selected lines at crossings (Ctrl+Shift+X)'**
+  /// **'Split selected lines at crossings'**
   String get th2FileEditPageSplitLinesAtCrossings;
 
   /// Tooltip for the toggle-all grid visibility button when all grids are visible (clicking will hide all). Used on: _MPAvailableImagesWidgetState.build
   ///
   /// In en, this message translates to:
-  /// **'Hide all grids (Ctrl+G)'**
+  /// **'Hide all grids'**
   String get th2FileEditPageToggleAllGridsVisibilityHideAllTooltip;
 
   /// Tooltip for the toggle-all grid visibility button when any grid is hidden (clicking will show all). Used on: _MPAvailableImagesWidgetState.build
   ///
   /// In en, this message translates to:
-  /// **'Show all grids (Ctrl+G)'**
+  /// **'Show all grids'**
   String get th2FileEditPageToggleAllGridsVisibilityShowAllTooltip;
 
   /// Tooltip for the toggle-all image visibility button when all images are visible (clicking will hide all). Used on: _MPAvailableImagesWidgetState.build
   ///
   /// In en, this message translates to:
-  /// **'Hide all images (Ctrl+I)'**
+  /// **'Hide all images'**
   String get th2FileEditPageToggleAllImagesVisibilityHideAllTooltip;
 
   /// Tooltip for the toggle-all image visibility button when any image is hidden (clicking will show all). Used on: _MPAvailableImagesWidgetState.build
   ///
   /// In en, this message translates to:
-  /// **'Show all images (Ctrl+I)'**
+  /// **'Show all images'**
   String get th2FileEditPageToggleAllImagesVisibilityShowAllTooltip;
 
   /// File-row menu label when all scraps are visible. Used on: THProjectTreeNodeWidget._menuChildren
@@ -6064,16 +6592,22 @@ abstract class AppLocalizations {
   /// **'Show all scraps'**
   String get th2FileEditPageToggleAllScrapsVisibilityShowAllTooltip;
 
+  /// Tooltip of the button that toggles the close option of the selected lines, and its item in the menu bar of macOS. Used on: TH2FileEditStateContextFABs, MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle close option on selected lines'**
+  String get th2FileEditPageToggleCloseOption;
+
   /// Tooltip for the toolbar FAB that toggles direction ticks on non-selected lines. Used on: lib/src/widgets/th2_file_edit_state_action_buttons_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Toggle direction ticks on non-selected lines (Ctrl+Alt+R)'**
+  /// **'Toggle direction ticks on non-selected lines'**
   String get th2FileEditPageToggleDirectionTicks;
 
   /// Tooltip for the toolbar FAB that shows or hides the zoom loupe. Used on: lib/src/widgets/th2_file_edit_state_action_buttons_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Toggle loupe (Ctrl+Alt+Z)'**
+  /// **'Toggle loupe'**
   String get th2FileEditPageToggleLoupe;
 
   /// Tooltip for the scrap-row eye button. Used on: TH2ElementTreeRowWidget._buildScrapVisibilityButton
@@ -6085,31 +6619,37 @@ abstract class AppLocalizations {
   /// Tooltip for the context FAB that toggles the border option on the selected slope lines. Used on: lib/src/widgets/th2_file_edit_state_context_fabs/non_empty_selection_panel.dart, single_line_panel.dart
   ///
   /// In en, this message translates to:
-  /// **'Toggle border option on selected slope lines (B)'**
+  /// **'Toggle border option on selected slope lines'**
   String get th2FileEditPageToggleSlopeBorderOption;
+
+  /// Menu item that turns all snapping on or off. Used on: lib/src/controllers/mp_menu_bar_controller.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle snap'**
+  String get th2FileEditPageToggleSnap;
 
   /// Tooltip for the context FAB that toggles the visibility option on the selected elements. Used on: lib/src/widgets/th2_file_edit_state_context_fabs/non_empty_selection_panel.dart, single_line_panel.dart
   ///
   /// In en, this message translates to:
-  /// **'Toggle visibility option on selected elements (V)'**
+  /// **'Toggle visibility option on selected elements'**
   String get th2FileEditPageToggleVisibilityOption;
 
   /// The label for the undo shortcut. Used on: TH2FileEditControllerBase.updateUndoRedoStatus
   ///
   /// In en, this message translates to:
-  /// **'Undo \'{undoDescription}\' (Ctrl+Z)'**
+  /// **'Undo \'{undoDescription}\''**
   String th2FileEditPageUndo(Object undoDescription);
 
   /// The label for the zoom in button. Used on: _TH2FileEditPageState._zoomButtonWithOptions
   ///
   /// In en, this message translates to:
-  /// **'Zoom in (=)'**
+  /// **'Zoom in'**
   String get th2FileEditPageZoomIn;
 
   /// The label for the zoom 1:1 button. Used on: _TH2FileEditPageState._zoomButtonWithOptions
   ///
   /// In en, this message translates to:
-  /// **'Zoom 1:1 (1)'**
+  /// **'Zoom 1:1'**
   String get th2FileEditPageZoomOneToOne;
 
   /// The label for the zoom options button. Used on: _TH2FileEditPageState._zoomButtonWithOptions
@@ -6121,31 +6661,31 @@ abstract class AppLocalizations {
   /// The label for the zoom out button. Used on: _TH2FileEditPageState._zoomButtonWithOptions
   ///
   /// In en, this message translates to:
-  /// **'Zoom out (-)'**
+  /// **'Zoom out'**
   String get th2FileEditPageZoomOut;
 
   /// The label for the show file zoom button. Used on: _TH2FileEditPageState._zoomButtonWithOptions
   ///
   /// In en, this message translates to:
-  /// **'Show file (4)'**
+  /// **'Show file'**
   String get th2FileEditPageZoomOutFile;
 
   /// The label for the show scrap zoom button. Used on: _TH2FileEditPageState._zoomButtonWithOptions
   ///
   /// In en, this message translates to:
-  /// **'Show scrap (3)'**
+  /// **'Show scrap'**
   String get th2FileEditPageZoomOutScrap;
 
   /// The label for the zoom to selection button. Used on: _TH2FileEditPageState._zoomButtonWithOptions
   ///
   /// In en, this message translates to:
-  /// **'Zoom to selection (2)'**
+  /// **'Zoom to selection'**
   String get th2FileEditPageZoomToSelection;
 
-  /// The label for the zoom selection window button. Used on: _TH2FileEditPageState._zoomButtonWithOptions
+  /// The label for the draw zoom rectangle button, which starts a tool that zooms to the rectangle the user drags. Used on: _TH2FileEditPageState._zoomButtonWithOptions
   ///
   /// In en, this message translates to:
-  /// **'Zoom selection window (5)'**
+  /// **'Draw zoom rectangle'**
   String get th2FileEditPageZoomToSelectionWindow;
 
   /// Label for the height field in the SVG import size dialog. Used on: MPDialogAux.promptSVGImportSize
@@ -6481,8 +7021,14 @@ abstract class AppLocalizations {
   /// Tooltip of the text view's leave button while the file is broken. Used on: TH2TextEditBodyWidget.build
   ///
   /// In en, this message translates to:
-  /// **'Leave text mode (F2)'**
+  /// **'Leave text mode'**
   String get th2TextLeaveBrokenFileTooltip;
+
+  /// Message shown when an undo or redo on the canvas leads to a text with errors, so text mode is opened. Used on: TH2FileEditController
+  ///
+  /// In en, this message translates to:
+  /// **'This step of the text has errors, so Mapiah shows the text instead of the drawing. Keep undoing or redoing: the drawing comes back as soon as the text has no errors.'**
+  String get th2TextShownByHistoryMessage;
 
   /// Message shown when a TH2 file can't be shown as text because of a lone carriage return. Used on: TH2FileEditController
   ///

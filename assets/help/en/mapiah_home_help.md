@@ -4,9 +4,13 @@ This is Mapiah's main page. The project tree is on the left, and the open files 
 
 New to Mapiah? Start with [Open a project or a file](#open-a-project-or-a-file) or [New project](#new-project).
 
-_Note: Mapiah treats the Ctrl and Meta (Command on macOS) keys as interchangeable. Shortcut mentions below use "Ctrl" for brevity._
+<!-- keys-note -->
 
-On macOS, Ctrl+click on a row of the project tree or on a file tab opens its right-click menu instead. To select several rows, use Command+click.
+_Note: on macOS, use Command (⌘) wherever "Ctrl" is shown below. A few shortcuts have other keys there: the help inside Mapiah shows them._
+
+<!-- /keys-note -->
+
+On macOS, Control+click does what a right click does, everywhere in Mapiah. To select several rows, use Command+click.
 
 The complete printable documentation, including installation instructions, help pages, and keyboard shortcuts, is in `Mapiah-User-Guide-en.pdf` at the root of the [Mapiah repository](https://github.com/rsevero/mapiah). A copy is attached to every release.
 
@@ -34,7 +38,10 @@ The complete printable documentation, including installation instructions, help 
   - [Join](#join)
   - [List and edit joins](#list-and-edit-joins)
   - [Rename a station](#rename-a-station)
+  - [Rename a scrap](#rename-a-scrap)
   - [Rename a survey](#rename-a-survey)
+  - [Rename a file](#rename-a-file)
+  - [Undo a project command](#undo-a-project-command)
 - [Run Therion](#run-therion)
 - [Saving, refreshing and closing](#saving-refreshing-and-closing)
   - [Save all](#save-all)
@@ -70,7 +77,7 @@ Therion needs a configuration file, so _Run Therion_ is disabled in a project op
 
 ### Recent projects and files
 
-Mapiah remembers the projects and files you open, the most recent first.
+Mapiah remembers the projects and files you open, the most recent first. On macOS, they are also in _File → Open recent_, in the menu bar.
 
 * **With no project open**, they are listed in the project tree, below its buttons.
 * **With a project open**, click _Open recent project/file_ (clock icon), at the top of the project tree.
@@ -91,12 +98,16 @@ Some things aren't remembered:
 
 The _Recent projects/files_ setting says how many are kept (5 by default). To empty the list, choose _Clear list_ at the end of the button's menu.
 
+On Linux and macOS, Mapiah also adds them to the recent files of the system. _Clear list_ doesn't empty that list.
+
 ## New project
 
 Creates a small Therion project and opens it. The button is in the project tree when no project is open.
 
-1. Click _New project_.
-2. Click _Browse..._ to choose an existing folder, or _Create folder_ to make a new one.
+Ctrl+N also works with a project open. The new project then takes its place, and Mapiah asks first about unsaved changes.
+
+1. Click _New project_, or press Ctrl+N.
+2. Click _Browse…_ to choose an existing folder, or _Create folder_ to make a new one.
 3. Check the project's name and the files listed.
 4. Click _Create_.
 
@@ -194,7 +205,7 @@ Creates a `.th` or `.th2` file and adds the line that makes Therion read it.
 2. Choose _Include new file before_, _Include new file inside_ or _Include new file after_.
 3. Choose _.th file…_ or _.th2 file…_.
 4. Type the file name, without extension.
-5. To use another folder, click _Browse..._.
+5. To use another folder, click _Browse…_.
 6. Check the file and the line that will be added.
 7. Click _Create_.
 8. Save the including file.
@@ -418,7 +429,7 @@ Tells Therion that two scraps, or two or more lines or points, connect on the ma
 
 On the canvas, select the points or lines and click the _Join…_ button. Started from scraps, points or lines, the dialog already has them filled in.
 
-This isn't _Join lines at coinciding extremities_ (Ctrl+J), which turns several lines of a scrap into one.
+This isn't _Join lines at coinciding extremities_ (Ctrl+J<!-- macos: ⇧⌘J -->), which turns several lines of a scrap into one.
 
 **Choosing the items**
 
@@ -429,7 +440,7 @@ Mapiah first reads the `.th2` files of the project, and names those it can't rea
 * All the items must have the same projection.
 * An item that isn't found is written as you typed it, with a warning.
 
-An item without an ID gets one when you join. Undo in its `.th2` file takes the ID back, separately from the `join` line.
+An item without an ID gets one when you join. To take back the IDs and the `join` line together, see [Undo a project command](#undo-a-project-command).
 
 **Options**
 
@@ -458,7 +469,7 @@ To open the list, right-click the root file and choose _Joins…_. From a survey
 
 A survey can't name an item that is outside it. If you add one, the line moves to where _Join…_ would write it, which may be another file. The dialog tells you first.
 
-To take back a change, use _Undo_ in the tab of the file.
+To take back a change, use _Undo_ in the tab of the file. If the line moved to another file, see [Undo a project command](#undo-a-project-command).
 
 The `join` lines of `.th2` files are at the end of the list. They can't be edited or removed there: click one to change it in the text of its file. The project tree also shows them, under their file or scrap.
 
@@ -475,6 +486,8 @@ Renames a station in the whole project, including the drawings.
 7. Save the changed files.
 
 On the canvas, the command is in the options window of a selected station point (right-click it, or press O). From a point, the dialog starts with its station.
+
+In a big project, finding the changes takes a while. A moving bar shows that Mapiah is still looking for them.
 
 The station stays in its survey, and each reference keeps its form: `2@cave` becomes `20@cave`.
 
@@ -495,10 +508,10 @@ If another station already has the new name, renaming makes the two **one statio
 **Undo and open files**
 
 * `.th` files get unsaved changes, even if they aren't open in a tab.
-* Each `.th2` file gets one change, with its own undo. Drawings that aren't open are loaded, and their changes also stay unsaved.
+* Each `.th2` file gets one change. Drawings that aren't open are loaded, and their changes also stay unsaved.
 * A `.th2` file in text mode is renamed too, and stays in text mode. If its text has problems, nothing is renamed until you fix them.
 
-To undo the whole rename at once, rename the station back.
+To undo the rename in all the files at once, see [Undo a project command](#undo-a-project-command).
 
 ### Rename a scrap
 
@@ -568,6 +581,90 @@ A reference inside the survey itself doesn't name it, so it stays as it is.
 
 Undo and open files work as in [Rename a station](#rename-a-station). Configuration files get unsaved changes, as `.th` files do.
 
+### Rename a file
+
+Renames a configuration, `.th` or `.th2` file on disk, and changes every line of the project that reads it.
+
+1. Right-click the file and choose _Rename file…_.
+2. Type the new name.
+3. Check the list of changes.
+4. Click _Rename_, or press Enter.
+5. Save the changed files.
+
+To rename the file of the active tab, press Ctrl+Shift+N. With the focus in the row of a file in the project tree, it renames that file instead. On macOS, _Rename file…_ is also in the _Project_ menu of the menu bar, for that same file.
+
+**Save the changed files**
+
+The file gets its new name on disk at once. The lines that read it change too, but they stay unsaved, even if their files aren't open in a tab.
+
+Until you save them, the project on disk still reads the old name, and Therion doesn't find the file. If you discard them, the project tree shows the file as missing.
+
+**What stays the same**
+
+* The file stays in its folder.
+* A `.th` or `.th2` file keeps its extension, which is shown beside the name. The name of a configuration file is edited whole.
+* The file keeps its tab, its undo history and its unsaved changes.
+* The names of surveys and the IDs of scraps don't change.
+
+**Names that are refused**
+
+The dialog gives the reason when a name can't be used. For example:
+
+* another file, or a missing file of the project, already has the name;
+* Therion would read another file with that name, from one of the folders it searches;
+* the name of a configuration file ends in `.th` or `.th2`.
+
+A file can't be renamed while Therion is running. _Rename file…_ isn't available for missing files, nor for files not included in the project.
+
+To give the file its old name back, see [Undo a project command](#undo-a-project-command).
+
+### Undo a project command
+
+These commands can change several files, and can be undone in all of them at once:
+
+* _Rename station…_, _Rename scrap…_ and _Rename survey…_;
+* _Rename file…_, which also renames the file back on disk;
+* _Join…_, when it also creates IDs, and _Edit join_, when the line moves to another file;
+* _Coordinate systems…_;
+* _Replace all_ in _Search in files_, which saves the files it changes.
+
+To undo one:
+
+1. Open one of the files it changed.
+2. Press Ctrl+Z, or click _Undo_, until you reach the command. Mapiah asks what to do and lists the files.
+3. Choose _Undo in all … files_.
+
+* _Only in this file_ leaves the change in the other files. From then on, each file is undone separately, without a question.
+* _Cancel_ changes nothing.
+
+Files that aren't open in a tab are undone too. Nothing is saved: save the files afterwards. Saving the files after the command doesn't prevent the undo.
+
+Redo (Ctrl+Shift+Z) asks the same question.
+
+**From the project tree**
+
+You can also undo the last of these commands without opening a file: right-click the root file and choose, for example, _Undo 'Rename station'_. It undoes it in all the files, without a question. After that, the menu also has _Redo 'Rename station'_.
+
+With the focus in the project tree, or with no file open, Ctrl+Z and Ctrl+Shift+Z do the same, but ask first. Press F6 to move the focus to the tree: clicking a file there opens it and moves the focus to its tab.
+
+The entry is gray when one of the files changed since the command, or when a renamed file can't be renamed back.
+
+**Undo the rename of a file**
+
+The file gets its old name back on disk at once. The lines that read it are restored, and stay unsaved.
+
+You can undo it in a file that reads the renamed one, or in the renamed file itself. Mapiah asks first. The rename can't be undone in only one file.
+
+In the renamed file, Ctrl+Z reaches the rename in the order you did things: first it undoes what you changed after it. If you had changed the file before renaming it, the question also has _Undo the previous change_. It keeps the new name and undoes that change. After that, only the project tree can undo the rename.
+
+If the file can't be renamed back, for example because another file has the old name, only the change to the current file is undone. A message then says that the file keeps its name.
+
+**When only one file is undone**
+
+The command can be undone in all the files only while it is the last change in each of them. If another file changed since, Mapiah undoes the command only in this file, and a message names the files that changed. If you undo those changes first, the command can be undone everywhere.
+
+The same happens if a drawing lost its undo history, as when it was reloaded.
+
 ## Run Therion
 
 Click _Run Therion_ in the top bar, or press T, to run Therion on the open project.
@@ -586,7 +683,7 @@ The problems Therion reports are shown in the project tree and in the files (see
 
 ### Save all
 
-Click _Save all_ (Ctrl+Alt+S) to save every file with unsaved changes, without being asked about each one. The button is in the toolbar, and in its _More actions_ menu, while there is something to save.
+Click _Save all_ (Ctrl+Shift+E) to save every file with unsaved changes, without being asked about each one. The button is in the toolbar, and in its _More actions_ menu, while there is something to save.
 
 It includes files without a tab, such as those changed by a project command. A new file is shown first, so that you can choose its name.
 
@@ -625,19 +722,27 @@ If a file can't be saved, Mapiah stops as with _Cancel_.
 
 The files are asked about in the order of the project tree. When you quit, Mapiah then asks about the files outside the project, in the order of their tabs. In the other cases those files stay open, so it doesn't ask about them.
 
-On macOS, quitting with Cmd+Q or from the Dock also asks.
+Quitting with Ctrl+Q also asks and, on macOS, so does quitting from the Dock.
+
+The title of the window shows the name of the active file. While any file of the window has unsaved changes, a `•` comes before it. On macOS, the close button has a dot instead.
 
 ## Top bar
 
 * _Save_ (Ctrl+S) and _Save as_ (Shift+Ctrl+S): save the file of the active tab. They are shown when a file is open.
-* _Save all_ (Ctrl+Alt+S): saves every file with unsaved changes (see [Save all](#save-all)).
+* _Save all_ (Ctrl+Shift+E): saves every file with unsaved changes (see [Save all](#save-all)).
 * _Run Therion_ (T): runs Therion on the open project (see [Run Therion](#run-therion)).
-* _Settings_: opens Mapiah's settings.
+* _Settings_ (Ctrl+,): opens Mapiah's settings.
 * _Keyboard shortcuts_ (Ctrl+K): shows the shortcuts of this page or, when a file is open, those of the drawing editor.
 * _Help_ (F1): shows this page or, when a file is open, the help of the drawing editor.
 * _About Mapiah_: shows Mapiah's version and other information.
 
 In a narrow window, all of these are in the _More actions_ menu.
+
+On macOS, they are also in the menu bar, at the top of the screen, with the commands for projects, files, tabs and windows. The menus act on the window in use, and are disabled while a dialog or the settings are open.
+
+In the menu bar, _Edit_ acts where you are working: in a text, on the text, and otherwise on the drawing.
+
+_Draw_ adds points, lines and other things to the drawing, and _Element_ changes the selected elements. A command with a single letter as its key, such as A for _Add area_, doesn't show it there. The letters work in the drawing area.
 
 ## Window size and position
 
@@ -795,6 +900,17 @@ MAPIAH_IDE_BRIDGE_TOKEN=<key> mapiah --ide_bridge=127.0.0.1:41234 cave.th2
 * `--ide_bridge 127.0.0.1:<port>`, with a space, also works.
 * A Mapiah started this way always runs on its own, as with `--new_instance`.
 
+#### --help and --version
+
+Write the list of options, or the version of Mapiah, in the terminal. Mapiah doesn't open. `-h` is the same as `--help`.
+
+```bash
+mapiah --help
+mapiah --version
+```
+
 #### Errors
+
+An option that Mapiah doesn't know is ignored, and the files still open. A message in the terminal names it, unless the files open in a Mapiah already running.
 
 Mapiah exits with an error when an option misses its value, or when `--thconfig` is used more than once.

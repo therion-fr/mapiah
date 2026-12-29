@@ -89,8 +89,7 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
         THCommandOptionType.orientation) {
       forceOrientation = true;
     } else if (_lastLSizeOrientationDragUpdateResult != null) {
-      forceOrientation =
-          MPInteractionAux.isCtrlPressed() || MPInteractionAux.isMetaPressed();
+      forceOrientation = MPInteractionAux.isMainModifierPressed();
     } else {
       forceOrientation = false;
     }
@@ -152,38 +151,29 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
   }
 
   @override
-  void onKeyDownEvent(KeyDownEvent event) {
+  bool onKeyDownEvent(KeyDownEvent event) {
     if (_handleArrowMoveKey(event.logicalKey)) {
-      return;
+      return true;
     }
 
     if (_isLSizeOrientationEdit) {
       updateStatusBarMessage();
     }
 
-    final bool isAltPressed = MPInteractionAux.isAltPressed();
-    final bool isCtrlPressed = MPInteractionAux.isCtrlPressed();
-    final bool isMetaPressed = MPInteractionAux.isMetaPressed();
-    final bool isShiftPressed = MPInteractionAux.isShiftPressed();
-    final LogicalKeyboardKey logicalKey = event.logicalKey;
+    resetLineSimplificationOnKey(event);
 
-    bool keyProcessed = false;
+    return performCommandOfKeys(event);
+  }
 
-    switch (logicalKey) {
-      case LogicalKeyboardKey.backspace:
-      case LogicalKeyboardKey.delete:
-        if (!isCtrlPressed &&
-            !isMetaPressed &&
-            !isAltPressed &&
-            !isShiftPressed) {
+  @override
+  VoidCallback? commandAction(MPShortcut command) {
+    switch (command) {
+      case MPShortcut.remove:
+        return () {
           elementEditController.applyRemoveSelectedLineSegments();
-          keyProcessed = true;
-        }
-      case LogicalKeyboardKey.escape:
-        if (!isCtrlPressed &&
-            !isMetaPressed &&
-            !isAltPressed &&
-            !isShiftPressed) {
+        };
+      case MPShortcut.close:
+        return () {
           if (selectionController.selectedEndControlPoints.isNotEmpty) {
             onDeselectAll();
           } else {
@@ -191,110 +181,91 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
               MPTH2FileEditStateType.selectNonEmptySelection,
             );
           }
-          keyProcessed = true;
-        }
-      case LogicalKeyboardKey.keyA:
-        if ((isCtrlPressed || isMetaPressed) &&
-            !isAltPressed &&
-            !isShiftPressed) {
-          onSelectAll();
-          keyProcessed = true;
-        }
-      case LogicalKeyboardKey.keyB:
-        if (!isCtrlPressed &&
-            !isMetaPressed &&
-            !isAltPressed &&
-            !isShiftPressed) {
-          th2FileEditController.elementEditController
-              .toggleSelectedLinesBorderOption();
-          keyProcessed = true;
-        }
-      case LogicalKeyboardKey.keyE:
-        if (!isCtrlPressed &&
-            !isMetaPressed &&
-            !isAltPressed &&
-            !isShiftPressed) {
+        };
+      case MPShortcut.toggleBorder:
+        return () {
+          elementEditController.toggleSelectedLinesBorderOption();
+        };
+      case MPShortcut.panToOtherLineEnd:
+        return () {
           th2FileEditController.stateController.onButtonPressed(
             MPButtonType.panToOtherLineEnd,
           );
-          keyProcessed = true;
-        }
-      case LogicalKeyboardKey.keyJ:
-        if (!isCtrlPressed && !isMetaPressed && !isAltPressed) {
+        };
+      case MPShortcut.convertToBezier:
+        return () {
           if (th2FileEditController.hasSelectedNonStartEndPoints) {
             th2FileEditController.stateController.onButtonPressed(
-              isShiftPressed
-                  ? MPButtonType.convertLineSegmentsToStraight
-                  : MPButtonType.convertLineSegmentsToBezier,
+              MPButtonType.convertLineSegmentsToBezier,
             );
           }
-          keyProcessed = true;
-        }
-      case LogicalKeyboardKey.keyL:
-        keyProcessed = onKeyLDownEvent(event);
-      case LogicalKeyboardKey.keyO:
-        keyProcessed = onKeyODownEvent(event);
-      case LogicalKeyboardKey.keyP:
-        if ((isCtrlPressed || isMetaPressed) &&
-            !isShiftPressed &&
-            !isAltPressed) {
+        };
+      case MPShortcut.convertToStraight:
+        return () {
+          if (th2FileEditController.hasSelectedNonStartEndPoints) {
+            th2FileEditController.stateController.onButtonPressed(
+              MPButtonType.convertLineSegmentsToStraight,
+            );
+          }
+        };
+      case MPShortcut.openOptions:
+        return () {
+          openOptionEditOverlayWindowOnSelected();
+        };
+      case MPShortcut.splitLineAtPoints:
+        return () {
           th2FileEditController.splitMergeController
               .prepareSplitLineAtSelectedEndPoints();
-          keyProcessed = true;
-        }
-      case LogicalKeyboardKey.keyR:
-        if (!isCtrlPressed &&
-            !isMetaPressed &&
-            !isAltPressed &&
-            !isShiftPressed) {
-          th2FileEditController.elementEditController
-              .toggleSelectedLinesReverseOption();
-          keyProcessed = true;
-        }
-      case LogicalKeyboardKey.keyS:
-        if (!isCtrlPressed &&
-            !isMetaPressed &&
-            !isAltPressed &&
-            !isShiftPressed) {
-          th2FileEditController.elementEditController
-              .toggleSelectedLinePointsSmoothOption();
-          keyProcessed = true;
-        }
-      case LogicalKeyboardKey.keyV:
-        if (!isCtrlPressed &&
-            !isMetaPressed &&
-            !isAltPressed &&
-            !isShiftPressed) {
-          th2FileEditController.elementEditController
-              .toggleSelectedElementsVisibilityOption();
-          keyProcessed = true;
-        }
+        };
+      case MPShortcut.toggleClose:
+        return () {
+          elementEditController.toggleSelectedLinesCloseOption();
+        };
+      case MPShortcut.toggleReverse:
+        return () {
+          elementEditController.toggleSelectedLinesReverseOption();
+        };
+      case MPShortcut.toggleSmooth:
+        return () {
+          elementEditController.toggleSelectedLinePointsSmoothOption();
+        };
+      case MPShortcut.toggleVisibility:
+        return () {
+          elementEditController.toggleSelectedElementsVisibilityOption();
+        };
+      case MPShortcut.addLinePoints:
+        return () {
+          th2FileEditController.stateController.onButtonPressed(
+            MPButtonType.addLineSegments,
+          );
+        };
+      default:
+        return simplifyLinesCommandAction(command) ??
+            super.commandAction(command);
     }
-
-    if (keyProcessed) {
-      return;
-    }
-
-    /// The slash character can be produced with keyboard combinations, for
-    /// example (AltRght + Q) on one of my keyboards.
-    switch (event.character) {
-      case '/':
-        th2FileEditController.stateController.onButtonPressed(
-          MPButtonType.addLineSegments,
-        );
-        keyProcessed = true;
-    }
-
-    if (keyProcessed) {
-      return;
-    }
-
-    _onKeyDownEvent(event);
   }
 
   @override
-  void onKeyRepeatEvent(KeyRepeatEvent event) {
-    _handleArrowMoveKey(event.logicalKey);
+  bool isCommandUseful(MPShortcut command) {
+    switch (command) {
+      case MPShortcut.remove:
+      case MPShortcut.openOptions:
+      case MPShortcut.splitLineAtPoints:
+      case MPShortcut.toggleSmooth:
+        return th2FileEditController.hasSelectedEndPoints;
+      case MPShortcut.addLinePoints:
+        return th2FileEditController.hasMultipleSelectedEndPoints;
+      case MPShortcut.convertToBezier:
+      case MPShortcut.convertToStraight:
+        return th2FileEditController.hasSelectedNonStartEndPoints;
+      default:
+        return super.isCommandUseful(command);
+    }
+  }
+
+  @override
+  bool onKeyRepeatEvent(KeyRepeatEvent event) {
+    return _handleArrowMoveKey(event.logicalKey);
   }
 
   @override
@@ -341,7 +312,7 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
       return;
     }
 
-    final bool shiftPressed = MPInteractionAux.isShiftPressed();
+    final bool isToggle = MPInteractionAux.isSelectionToggleModifierPressed();
     final List<MPSelectableEndControlPoint> clickedEndControlPoints =
         await selectionController.selectableEndControlPointsClicked(
           screenCoordinates: event.localPosition,
@@ -360,7 +331,7 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
       final bool clickedEndControlPointAlreadySelected = selectionController
           .isEndControlPointSelected(clickedEndControlPoint);
 
-      if (shiftPressed) {
+      if (isToggle) {
         if (clickedEndControlPointAlreadySelected) {
           selectionController.removeSelectedEndControlPointsByMPID([
             clickedEndControlPoint.lineSegment.mpID,
@@ -413,7 +384,7 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
       );
 
       if (!isLineSegmentSelected || !isPreviousLineSegmentSelected) {
-        if (shiftPressed) {
+        if (isToggle) {
           if (!isLineSegmentSelected) {
             selectionController.addSelectedEndPoint(clickedLineSegment);
           }
@@ -431,7 +402,7 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
         selectionController.updateSelectableEndAndControlPoints();
         th2FileEditController.triggerEditLineRedraw();
       } else {
-        if (shiftPressed) {
+        if (isToggle) {
           selectionController.removeSelectedEndControlPointsByMPID([
             previousLineSegment.mpID,
             clickedLineSegment.mpID,
@@ -481,7 +452,18 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
 
   @override
   void setCursor() {
-    th2FileEditController.setCanvasCursor(SystemMouseCursors.precise);
+    /// While the l-size and orientation are edited, a click doesn't select
+    /// points.
+    final bool isOverPoint =
+        !_isLSizeOrientationEdit &&
+        isPointerShowingWhatIsUnder &&
+        selectionController.isOverSelectableEndControlPoint(
+          th2FileEditController.mousePosition,
+        );
+
+    th2FileEditController.setCanvasCursor(
+      isOverPoint ? SystemMouseCursors.click : SystemMouseCursors.precise,
+    );
   }
 
   @override
@@ -499,7 +481,7 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
     elementEditController.resetOriginalFileForLineSimplification();
 
     final bool altPressed = MPInteractionAux.isAltPressed();
-    final bool shiftPressed = MPInteractionAux.isShiftPressed();
+    final bool isToggle = MPInteractionAux.isSelectionToggleModifierPressed();
     final List<MPSelectableEndControlPoint> clickedEndControlPoints =
         await selectionController.selectableEndControlPointsClicked(
           screenCoordinates: event.localPosition,
@@ -520,28 +502,21 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
         dragStartCanvasCoordinates: clickedEndControlPoint.position,
       );
 
-      if (!shiftPressed) {
+      /// With the main modifier, dragging a selected point moves it only
+      /// horizontally or vertically, and dragging any other one draws a
+      /// selection window that adds.
+      if (selectionController.isEndControlPointSelected(
+        clickedEndControlPoint,
+      )) {
         _dragShouldMovePoints = true;
-        if (!selectionController.isEndControlPointSelected(
-          clickedEndControlPoint,
-        )) {
-          selectionController.setSelectedEndControlPoint(
-            clickedEndControlPoint,
-          );
-        }
+      } else if (!isToggle) {
+        _dragShouldMovePoints = true;
+        selectionController.setSelectedEndControlPoint(clickedEndControlPoint);
       }
     } else if (clickedEndControlPoints.length > 1) {
-      if (!shiftPressed) {
-        for (final MPSelectableEndControlPoint clickedEndControlPoint
-            in clickedEndControlPoints) {
-          if (selectionController.isEndControlPointSelected(
-            clickedEndControlPoint,
-          )) {
-            _dragShouldMovePoints = true;
-            break;
-          }
-        }
-      }
+      _dragShouldMovePoints = clickedEndControlPoints.any(
+        selectionController.isEndControlPointSelected,
+      );
       _setSingleLineDragContext(
         clickedElement: clickedEndControlPoints.first.element,
         dragStartCanvasCoordinates: clickedEndControlPoints.first.position,
@@ -555,7 +530,8 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
       setClickedElementAtSingleLineEditPointerDown(
         selectedEndControlPoint.originalLineSegmentClone,
       );
-    } else if (!altPressed && !shiftPressed) {
+    } else if (!altPressed) {
+      /// Also with Shift, which bends the curve without snap.
       _dragShouldMoveBezierCurve = await _prepareBezierCurveDrag(
         event.localPosition,
       );
@@ -668,6 +644,7 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
       selectionController.setSelectionWindowScreenEndCoordinates(
         event.localPosition,
       );
+      setCursor();
     }
   }
 
@@ -686,11 +663,11 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
 
     final List<THLineSegment> endpointsInsideSelectionWindow =
         getEndPointsInsideSelectionWindow(event.localPosition);
-    final bool shiftPressed = MPInteractionAux.isShiftPressed();
+    final bool isToggle = MPInteractionAux.isSelectionToggleModifierPressed();
 
     selectionController.clearSelectionWindow();
 
-    if (shiftPressed) {
+    if (isToggle) {
       if (endpointsInsideSelectionWindow.isNotEmpty) {
         selectionController.addSelectedEndPoints(
           endpointsInsideSelectionWindow,
@@ -743,6 +720,7 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
     _isLSizeOrientationEdit = _isLSizeOrientation(newOptionType);
 
     _lSizeOrientationInitialization();
+    setCursor();
     updateStatusBarMessage();
   }
 
@@ -817,8 +795,7 @@ class MPTH2FileEditStateEditSingleLine extends MPTH2FileEditState
           : null,
       orientation:
           (_lSizeOrientationDragStartState!.orientationEnabled ||
-              MPInteractionAux.isCtrlPressed() ||
-              MPInteractionAux.isMetaPressed())
+              MPInteractionAux.isMainModifierPressed())
           ? _lastLSizeOrientationDragUpdateResult!.orientation
           : null,
     );

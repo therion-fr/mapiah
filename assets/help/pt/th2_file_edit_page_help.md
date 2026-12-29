@@ -2,9 +2,13 @@
 <!-- Copyright (C) 2023- Mapiah Ltda -->
 É aqui que você edita os seus desenhos, os arquivos `.th2`.
 
-_Observação: no Mapiah as teclas Ctrl e Meta (Command no macOS) são intercambiáveis. Nas menções de atalhos abaixo usa-se "Ctrl" por brevidade._
+<!-- keys-note -->
 
-No macOS, Ctrl+clique numa linha da árvore do projeto ou numa aba de arquivo abre o menu do botão direito dela. Para selecionar várias linhas, use Command+clique.
+_Observação: no macOS, use Command (⌘) onde aparece "Ctrl" abaixo. Alguns atalhos têm outras teclas nele: a ajuda dentro do Mapiah as mostra._
+
+<!-- /keys-note -->
+
+No macOS, Control+clique faz o que faz um clique com o botão direito, em todo o Mapiah. Para selecionar várias linhas, use Command+clique.
 
 ## Índice
 - [Índice](#índice)
@@ -59,7 +63,6 @@ No macOS, Ctrl+clique numa linha da árvore do projeto ou numa aba de arquivo ab
   - [Opções em uma janela própria](#opções-em-uma-janela-própria)
 - [Opções padrão](#opções-padrão)
 - [Salvar](#salvar)
-  - [Desfazer depois de salvar](#desfazer-depois-de-salvar)
   - [Um desenho que não foi salvo](#um-desenho-que-não-foi-salvo)
   - [Formato original do arquivo](#formato-original-do-arquivo)
 - [Imagens](#imagens)
@@ -103,14 +106,16 @@ No macOS, Ctrl+clique numa linha da árvore do projeto ou numa aba de arquivo ab
 
 * ![Ícone salvar](assets/help/images/iconSave.png "Salvar") _Salvar_ (Ctrl+S): salva o arquivo da aba ativa. Só fica habilitado quando há alterações a salvar.
 * ![Ícone salvar como](assets/help/images/iconSaveAs.png "Salvar como") _Salvar como_ (Shift+Ctrl+S): salva o arquivo ativo com outro nome.
-* _Salvar todos_ (Ctrl+Alt+S): salva todos os arquivos com alterações não salvas. Só aparece enquanto há algum.
+* _Salvar todos_ (Ctrl+Shift+E): salva todos os arquivos com alterações não salvas. Só aparece enquanto há algum.
 * ![Ícone executar Therion](assets/help/images/iconRunTherion.png "Executar Therion") _Executar Therion_ (T): executa o Therion no projeto aberto. Fica desabilitado sem um projeto que tenha arquivo de configuração, e enquanto a aba ativa for um arquivo fora do projeto.
-* ![Ícone configurações](assets/help/images/iconSettings.png "Configurações") _Configurações_: abre as configurações do Mapiah.
+* ![Ícone configurações](assets/help/images/iconSettings.png "Configurações") _Configurações_ (Ctrl+,): abre as configurações do Mapiah.
 * ![Ícone atalhos de teclado](assets/help/images/iconKeyboardShortcuts.png "Atalhos de teclado") _Atalhos de teclado_ (Ctrl+K): mostra os atalhos do editor de desenho ou, quando não há nenhum arquivo aberto, os da página principal.
 * ![Ícone ajuda](assets/help/images/iconHelp.png "Ajuda") _Ajuda_ (F1): mostra esta página ou, quando não há nenhum arquivo aberto, a ajuda da página principal.
 * ![Ícone sobre](assets/help/images/iconAbout.png "Sobre o Mapiah") _Sobre o Mapiah_: mostra a versão do Mapiah e outras informações.
 
 Numa janela estreita, tudo isso fica no menu _Mais ações_.
+
+Para mostrar o Mapiah em tela cheia, pressione F11<!-- macos: ⌃⌘F -->. Pressione de novo para voltar.
 
 Para abrir um projeto ou um arquivo, pressione Ctrl+O. Sem projeto aberto, você também pode usar os botões da árvore do projeto.
 
@@ -118,8 +123,8 @@ Para abrir um projeto ou um arquivo, pressione Ctrl+O. Sem projeto aberto, você
 
 Cada arquivo aberto tem uma aba no topo da janela. A ativa fica destacada.
 
-* **Mudar para um arquivo**: clique na aba dele. Cada arquivo mantém o seu estado, então você pode ir de um a outro sem perder o seu trabalho.
-* **Fechar um arquivo**: clique no **X** da aba dele.
+* **Mudar para um arquivo**: clique na aba dele, ou pressione Ctrl+Tab<!-- macos: ⌃Tab --> para a próxima e Ctrl+Shift+Tab<!-- macos: ⌃⇧Tab --> para a anterior. Cada arquivo mantém o seu estado, então você pode ir de um a outro sem perder o seu trabalho.
+* **Fechar um arquivo**: clique no **X** da aba dele, ou pressione Ctrl+W para a ativa.
 * **Mudar a codificação de um arquivo `.th2`**: clique no botão _Propriedades do arquivo_ da aba dele.
 * **Rolar as abas**: arraste-as para os lados, quando não cabem todas.
 * **Ver o caminho completo de um arquivo**: deixe o ponteiro sobre o nome dele.
@@ -168,6 +173,8 @@ Desfazer até o texto salvo deixa o arquivo sem alterações não salvas.
 
 O que você digita sem pausa é desfeito em um só passo. Cada comando também é um passo, como _Alternar comentário_, uma palavra inserida pelo autocompletar ou uma substituição. O mesmo vale para uma alteração que um comando do projeto faz no arquivo, como _Fixar base…_, mesmo que o arquivo não estivesse aberto numa aba.
 
+Quando um comando do projeto alterou vários arquivos, como _Renomear base…_, o Mapiah pergunta se deve desfazê-lo em todos ou só neste. A ajuda da página principal o descreve, em _Desfazer um comando do projeto_.
+
 Cada arquivo guarda o seu histórico de desfazer enquanto o projeto está aberto, mesmo depois que você salva o arquivo ou fecha a aba dele. Fechar ou atualizar o projeto o apaga.
 
 ### Localizar e substituir
@@ -186,12 +193,12 @@ Enquanto você digita, uma lista ao lado do cursor oferece as palavras que cabem
 * _Seta para cima_ e _Seta para baixo_ movem o destaque, e _Page Up_ e _Page Down_ o movem uma página.
 * _Esc_ fecha a lista. Um segundo _Esc_ fecha a barra de localizar.
 * _Shift+Enter_ fecha a lista e quebra a linha.
-* _Ctrl+Espaço_ abre a lista a qualquer momento, mesmo antes de você digitar algo.
+* _Ctrl+Espaço<!-- macos: ⌥Esc -->_ abre a lista a qualquer momento, mesmo antes de você digitar algo.
 * _Ctrl+Z_ desfaz uma palavra inserida em um só passo.
 
 Digitar um espaço, rolar o texto ou mover o cursor para outro lugar também fecha a lista. Depois de um comando ou opção cuja próxima palavra tem sugestões, como `data` ou `-format`, ela abre de novo para essa palavra.
 
-A configuração _Autocompletar_ pode fazer a lista abrir só com _Ctrl+Espaço_, ou nunca.
+A configuração _Autocompletar_ pode fazer a lista abrir só com _Ctrl+Espaço<!-- macos: ⌥Esc -->_, ou nunca.
 
 O autocompletar também funciona em arquivos `.th2` no modo texto (veja [Modo texto](#modo-texto)).
 
@@ -265,12 +272,11 @@ A faixa estreita na borda direita do texto representa o arquivo inteiro, da prim
 
 Traços coloridos mostram onde estão as coisas:
 
-* **roxo**: linhas alteradas desde que o arquivo foi salvo pela última vez. Uma linha fina mostra onde linhas foram removidas;
-* **cinza**: linhas selecionadas;
-* **verde-azulado**: ocorrências, enquanto a barra de localizar está aberta. A atual é mais escura;
-* **a cor dos pontos da margem**: linhas com problemas.
+* à esquerda, as alterações desde que o arquivo foi salvo pela última vez: **verde** para linhas adicionadas, **azul** para linhas modificadas e um traço fino **vermelho** onde linhas foram removidas;
+* no meio, **laranja** para as ocorrências, enquanto a barra de localizar está aberta, e **cinza** para as linhas selecionadas. A ocorrência atual é mais escura;
+* à direita, as linhas com problemas, na cor dos seus pontos da margem: **vermelho** para erros, **âmbar** para avisos e **azul** para informações.
 
-Onde eles se sobrepõem, os problemas ficam por cima, depois a seleção, as ocorrências e as alterações.
+As mesmas cores marcam as próprias linhas, em uma faixa entre os números das linhas e o texto. Ali, os problemas têm só o seu ponto. Onde as marcas se sobrepõem nessa faixa, a seleção fica por cima, depois as ocorrências e as alterações.
 
 ## Ordem de desenho e árvore de elementos
 
@@ -349,6 +355,8 @@ Você pode mudar a ordem de três maneiras:
 * **Arraste** as linhas selecionadas para o novo lugar.
 * **Clique com o botão direito** em um elemento e escolha _Avançar_, _Recuar_, _Trazer para a frente_ ou _Enviar para trás_. Pontos, linhas e áreas também têm _Mover para o croqui_.
 * **Use o teclado**: Ctrl+] avança, Ctrl+[ recua, Ctrl+Shift+] traz para a frente e Ctrl+Shift+[ envia para trás.
+
+Page Up faz o mesmo que Ctrl+], e Page Down o mesmo que Ctrl+[, também com Shift. Elas são mais fáceis em teclados que precisam de AltGr para digitar os colchetes, como o francês. Em um teclado sem essas teclas, como o de um MacBook, use Fn com as setas para cima e para baixo.
 
 Ctrl+Z desfaz a mudança. Se o arquivo não tem aba, uma é aberta. A ordem não pode ser mudada no modo texto (veja [Modo texto](#modo-texto)).
 
@@ -479,7 +487,7 @@ Outros marcadores aparecem enquanto você edita. Eles não impedem que o texto s
 
 ### Cursor e seleção
 
-O cursor começa no primeiro elemento selecionado ou, sem nada selecionado, no croqui ativo.
+O cursor começa no primeiro elemento selecionado ou, sem nada selecionado, no croqui ativo. O texto rola para mostrar essa linha, com até 5 linhas antes e depois dela.
 
 Quando você volta à área de desenho, a linha do cursor diz o que fica selecionado:
 
@@ -492,11 +500,19 @@ A área de desenho se move para mostrar a seleção. Ela só afasta o zoom se a 
 
 ### Desfazer e salvar
 
-* **Antes de você editar o texto**, Ctrl+Z e Ctrl+Shift+Z desfazem e refazem as alterações feitas na área de desenho, e o texto acompanha.
-* **Depois da sua primeira edição**, eles só agem sobre o texto, como no [editor de texto do projeto](#desfazer-e-reverter).
-* **De volta à área de desenho**, todas as suas edições do texto são desfeitas em um só passo. As alterações feitas antes delas na área de desenho também podem ser desfeitas.
+* **No modo texto**, Ctrl+Z e Ctrl+Shift+Z desfazem e refazem as suas edições do texto uma por vez, como no [editor de texto do projeto](#desfazer-e-reverter).
+* **Quando não há mais edições para desfazer**, Ctrl+Z continua nas alterações feitas antes delas na área de desenho, e o texto acompanha.
+* **De volta à área de desenho**, eles também passam pelas suas edições do texto uma por vez.
 
-O histórico de desfazer do texto recomeça cada vez que você entra no modo texto, e cada vez que você salva. O histórico do desenho continua: logo depois de salvar, Ctrl+Z desfaz em um só passo todas as edições do texto que foram aplicadas, e Ctrl+Shift+Z as refaz.
+Os botões _Desfazer_ e _Refazer_ da barra de ferramentas do editor de texto fazem o mesmo.
+
+Na área de desenho, um passo pode levar a um texto com erros, como uma linha que você não tinha terminado de digitar. O Mapiah mostra então o texto em vez do desenho, na linha que mudou e com os erros marcados. Continue desfazendo ou refazendo: o desenho volta assim que o texto não tiver erros.
+
+Se você digitar nesse texto, fica no modo texto até sair dele.
+
+Se você desfizer algumas edições e depois digitar, as edições desfeitas são descartadas, como no editor de texto do projeto. Se você também tiver desfeito alterações feitas na área de desenho, nada é descartado.
+
+O histórico de desfazer é mantido quando você salva, e quando você sai do modo texto e entra nele de novo.
 
 _Salvar como_ verifica o texto antes de pedir o nome. Se você cancelar, nada muda.
 
@@ -506,9 +522,9 @@ Depois de salvar, desfazer ou refazer, o Mapiah pode não conseguir abrir o text
 
 Estas funcionam como no [editor de texto do projeto](#editor-de-texto-do-projeto):
 
-* **Localizar e substituir** (Ctrl+F). A pesquisa em todos os arquivos não inclui os arquivos `.th2`.
+* **Localizar** (Ctrl+F) e **substituir** (Ctrl+H<!-- macos: ⌥⌘F -->). F3<!-- macos: ⌘G --> vai para a próxima ocorrência, e Shift+F3<!-- macos: ⇧⌘G --> para a anterior. A pesquisa em todos os arquivos não inclui os arquivos `.th2`.
 * **Alternar comentário** (Ctrl+/). Descomentar uma linha `##XTHERION##` deixa `#XTHERION##`, que o XTherion não lê mais.
-* **Régua de visão geral**. As linhas alteradas são as que diferem do texto de quando você entrou no modo texto ou salvou pela última vez.
+* **Régua de visão geral**. As linhas alteradas são as que diferem do arquivo como foi salvo pela última vez. Elas incluem as alterações feitas na área de desenho e por comandos como _Renomear base…_. Em um desenho nunca salvo, são as alteradas desde que você entrou no modo texto.
 
 ### Autocompletar no modo texto
 
@@ -561,12 +577,24 @@ A primeira fileira tem as ações sobre o desenho:
 A segunda fileira tem a visualização e os auxílios de edição:
 
 * _Texto_ (F2): mostra o arquivo como texto (veja [Modo texto](#modo-texto)).
-* ![Botão lupa](assets/help/images/buttonLoupe.png "Lupa") _Alternar lupa_ (Ctrl+Alt+Z): mostra ou oculta a lupa (veja [Lupa](#lupa)).
-* _Alternar marcas de direção em linhas não selecionadas_ (Ctrl+Alt+R): mostra ou oculta as marcas de direção das linhas que não estão selecionadas. É o mesmo que a configuração _Mostrar marcas de direção em linhas não selecionadas_.
+* ![Botão lupa](assets/help/images/buttonLoupe.png "Lupa") _Alternar lupa_ (Z): mostra ou oculta a lupa (veja [Lupa](#lupa)).
+* _Alternar marcas de direção em linhas não selecionadas_ (D): mostra ou oculta as marcas de direção das linhas que não estão selecionadas. É o mesmo que a configuração _Mostrar marcas de direção em linhas não selecionadas_.
 * ![Botão Ajustar a pontos](assets/help/images/buttonSnap.png "Ajustar a pontos") _Ajustar a pontos_: abre as opções de ajuste (veja [Ajuste](#ajuste)).
 * _Opções padrão_ (O, sem nada selecionado): define as opções que os novos elementos recebem (veja [Opções padrão](#opções-padrão)).
 
 **Desfazer nunca perde alterações.** Se você desfaz algumas alterações e depois faz uma nova, as desfeitas não são perdidas: continue pressionando Ctrl+Z para voltar também por elas.
+
+**Desfazer e refazer selecionam o que alteraram**, inclusive os elementos que trazem de volta. Se estiver em outro croqui, ele passa a ser o ativo. Elementos ocultos não são selecionados.
+
+Durante a edição de uma linha, a edição continua se só essa linha foi alterada. Os pontos de linha que mudaram ficam selecionados.
+
+**As edições do texto também são desfeitas aqui**, uma por vez (veja [Desfazer e salvar](#desfazer-e-salvar)).
+
+**Comandos do projeto podem ser desfeitos em todos os arquivos deles.** Quando Ctrl+Z chega a um que alterou vários arquivos, como _Renomear base…_, o Mapiah pergunta se deve desfazê-lo em todos ou só neste.
+
+**Salvar mantém o histórico de desfazer.** Você pode desfazer alterações feitas antes de salvar. O arquivo fica então com alterações não salvas, até você refazê-las ou salvá-lo de novo.
+
+**Recarregar o arquivo ou fechar a aba dele limpa o histórico de desfazer.** Em um projeto, fechar a aba mantém o histórico se o arquivo não tem alterações não salvas e a linha dele na árvore do projeto está expandida.
 
 ### Canto inferior direito
 
@@ -591,6 +619,10 @@ Na edição de linha, você altera os pontos e a forma de uma linha.
 
 **Para sair dela**, pressione Esc. Se há pontos de linha selecionados, o primeiro Esc só os desseleciona. A linha continua selecionada.
 
+**Para selecionar um ponto de linha ou um ponto de controle**, clique nele. O ponteiro, que é uma cruz, vira uma mão apontando sobre um deles.
+
+**Para acrescentar um ponto de linha à seleção, ou tirá-lo dela**, use Ctrl+clique nele. Use Ctrl+clique em um segmento de linha para fazer o mesmo com os pontos das duas pontas dele. Para acrescentar vários pontos de uma vez, segure Ctrl enquanto desenha uma janela de seleção.
+
 **Para curvar uma curva Bézier**, arraste-a por um ponto da própria curva:
 
 * O ponto que você agarrou acompanha o ponteiro, e as pontas do segmento de linha ficam no lugar.
@@ -606,7 +638,7 @@ A lupa mostra o desenho ampliado em volta do ponteiro, enquanto ele está sobre 
 
 * **Mover a lupa**: arraste a aba na borda superior dela. O Mapiah lembra o lugar.
 * **Devolver a lupa ao canto**: clique duas vezes na aba dela.
-* **Ligar ou desligar**: pressione Ctrl+Alt+Z, ou clique no botão dela no canto superior direito.
+* **Ligar ou desligar**: pressione Z, ou clique no botão dela no canto superior direito.
 
 Cliques e arrastos sobre a lupa agem no desenho embaixo dela.
 
@@ -651,7 +683,7 @@ As curvas do Therion, e do Mapiah, são curvas Bézier cúbicas: cada segmento d
 Uma conexão de mapa é uma linha que liga um corte à sua base. O Mapiah pode desenhá-la para você, para cortes com os nomes que o TopoDroid dá.
 
 1. Selecione um ou mais pontos do tipo _Corte_.
-2. Pressione Ctrl+Alt+X, ou clique em _Criar linhas de conexão de mapa_.
+2. Pressione M, ou clique em _Criar linhas de conexão de mapa_.
 
 A opção `-scrap` de cada ponto precisa terminar com `-xs-` e o nome da base, como em `caverna-xs-12`. O croqui ativo precisa ter um ponto `station` com esse nome. Se os dois existem, o Mapiah desenha uma linha do tipo _Conexão de mapa_ entre os dois pontos.
 
@@ -660,25 +692,33 @@ A opção `-scrap` de cada ponto precisa terminar com `-xs-` e o nome da base, c
 Com a ferramenta _Selecionar_ (C):
 
 * **Selecionar um elemento**: clique nele. O que estava selecionado antes é desselecionado.
-* **Acrescentar um elemento à seleção, ou tirá-lo dela**: use Shift+clique nele.
+* **Acrescentar um elemento à seleção, ou tirá-lo dela**: use Ctrl+clique nele.
 * **Selecionar tudo**: pressione Ctrl+A.
 * **Desselecionar tudo**: pressione Esc, ou clique em uma parte vazia da área de desenho.
-* **Selecionar vários de uma vez**: arraste a partir de uma parte vazia da área de desenho para desenhar uma janela de seleção. Segure Shift para acrescentar à seleção.
+* **Selecionar vários de uma vez**: arraste a partir de uma parte vazia da área de desenho para desenhar uma janela de seleção. Segure Ctrl para acrescentar à seleção.
 
 A janela de seleção seleciona os pontos e as linhas que estão inteiramente dentro dela. Ela não seleciona áreas.
 
-Se há mais de um elemento onde você clica, o diálogo _Vários elementos clicados_ deixa você escolher um deles ou todos.
+O ponteiro vira uma mão apontando onde um clique seleciona um elemento: sobre um ponto ou uma linha, ou sobre a linha de borda de uma área.
+
+Se há mais de um elemento onde você clica, o diálogo _Vários elementos clicados_ deixa você escolher um deles ou todos. Depois o ponteiro volta para onde você clicou, sobre o que você escolheu, e você já pode arrastar. No Linux com Wayland, isso depende do ambiente gráfico.
 
 ### Áreas e as suas linhas de borda
 
 Clique na linha de borda de uma área para selecionar a área, a linha ou as duas. As teclas que você segura decidem:
 
 * **Nenhuma tecla**: o diálogo _Vários elementos clicados_ deixa você escolher.
-* **Shift**: o mesmo, mas a sua escolha é acrescentada à seleção ou tirada dela.
-* **Ctrl**: seleciona só linhas de borda, sem diálogo.
-* **Ctrl+Alt**: seleciona só a área, sem diálogo.
+* **Ctrl**: o mesmo, mas a sua escolha é acrescentada à seleção ou tirada dela.
+* **Shift**: seleciona a área, sem diálogo. Clique de novo para selecionar as linhas de borda dela.
+* **Ctrl+Shift**: o mesmo que Shift, mas os outros elementos selecionados continuam selecionados.
 
-Se a área tem várias linhas de borda, o primeiro Ctrl+clique seleciona todas elas. Os próximos selecionam uma linha por vez, na ordem que elas têm na área, e depois todas de novo.
+Continue segurando Shift e clique de novo para percorrer as escolhas:
+
+1. A área.
+2. Todas as linhas de borda dela.
+3. Se há várias, cada linha de borda, na ordem que elas têm na área.
+
+Depois recomeça pela área. Se você clica onde linhas de borda de várias áreas se encontram, as escolhas de cada área vêm uma depois da outra.
 
 ## Operações com elementos
 
@@ -744,6 +784,8 @@ Mude a opção _Fechar_ de uma linha para _Ligado_ para fechar a linha. Se o in�
 
 A curva se une de forma suave a uma curva Bézier, e em ângulo a um segmento reto.
 
+Para alternar _Fechar_ entre _Ligado_ e _Desligado_ sem abrir as opções, selecione as linhas e pressione Shift+C. Se a opção não está _Ligado_ em todas, ela passa a _Ligado_ em todas.
+
 Ctrl+Z desfaz a opção e o novo segmento de linha juntos.
 
 Se _Fechar_ está _Ligado_ nas [opções padrão](#opções-padrão), cada nova linha é fechada do mesmo modo quando você termina de desenhá-la.
@@ -779,7 +821,7 @@ Você pode mover essa janela para qualquer lugar, inclusive para outro monitor. 
 
 Ela abre onde abriria na área de desenho. No Linux, o ambiente gráfico escolhe o lugar.
 
-_Fechar_ ou Esc a fecha. Ela também fecha sozinha, como quando você clica na área de desenho.
+_Fechar_, Esc ou Ctrl+W a fecha. Ela também fecha sozinha, como quando você clica na área de desenho.
 
 As teclas de zoom, de deslocamento e de desfazer pressionadas nela agem no desenho, mas Del e Backspace não.
 
@@ -802,17 +844,6 @@ Um novo elemento só recebe as opções que o tipo dele aceita. Por exemplo, um 
 ## Salvar
 
 Pressione Ctrl+S para salvar o arquivo, ou Shift+Ctrl+S para salvá-lo com outro nome.
-
-### Desfazer depois de salvar
-
-Salvar um desenho mantém o seu histórico de desfazer: Ctrl+Z ainda desfaz as alterações que você fez antes de salvar.
-
-Quando desfazer ou refazer traz o desenho de volta ao que você salvou, o arquivo não tem alterações não salvas.
-
-_Salvar como_ limpa o histórico de desfazer quando as duas condições são verdadeiras:
-
-* o arquivo vai para outra pasta, ou é um arquivo novo;
-* o histórico tem uma alteração que adiciona, remove, move, redimensiona ou rotaciona uma imagem, ou edições do texto em um arquivo com imagens.
 
 ### Um desenho que não foi salvo
 
@@ -869,7 +900,7 @@ Pressione Alt+I, ou clique em _Alterar imagem_ no canto inferior direito. Cada i
 * um botão _Remover imagem_;
 * uma alça (⣿), para mudar o lugar dela na lista.
 
-Acima da lista, dois botões agem sobre todas as imagens: um as mostra ou oculta (Ctrl+I), o outro mostra ou oculta as grades delas (Ctrl+G). Se alguma está oculta, o botão mostra todas.
+Acima da lista, dois botões agem sobre todas as imagens: um as mostra ou oculta (Ctrl+I), o outro mostra ou oculta as grades delas (Ctrl+G<!-- macos: ⌥⌘G -->). Se alguma está oculta, o botão mostra todas.
 
 ### Visibilidade da imagem
 
@@ -901,11 +932,13 @@ Arraste a imagem, ou use as setas. As teclas que você pode segurar estão descr
 
 Arraste uma alça preta. Enquanto arrasta, você pode segurar:
 
-* **Ctrl**, para manter as proporções;
-* **Shift**, para redimensionar a partir do centro para os dois lados;
-* **Alt**, para um controle mais fino.
+* **Shift**, para manter as proporções;
+* **Alt**, para redimensionar a partir do centro para os dois lados;
+* **Ctrl**, para um controle mais fino.
 
-**Para espelhar a imagem**, pressione Alt+M (na horizontal) ou Ctrl+M (na vertical), ou use os dois botões à esquerda da área de desenho.
+No Linux, alguns ambientes usam Alt+arrastar para mover janelas. Se é o caso do seu, escolha outra tecla para isso nas configurações do sistema.
+
+**Para espelhar a imagem**, pressione Alt+M (na horizontal) ou Ctrl+M<!-- macos: ⇧⌘M --> (na vertical), ou use os dois botões à esquerda da área de desenho.
 
 ### Rotação da imagem
 
@@ -935,7 +968,9 @@ As mesmas teclas funcionam quando você move imagens, elementos selecionados e p
 
 ### Mover com o mouse
 
-Arraste o que está selecionado. Enquanto arrasta, você pode segurar:
+Arraste o que está selecionado. O ponteiro vira uma mão aberta onde você pode começar a arrastar: sobre um ponto ou uma linha selecionados, ou sobre a linha de borda de uma área selecionada. No Windows, ele vira quatro setas.
+
+Enquanto arrasta, você pode segurar:
 
 * **Alt**, para começar a arrastar em qualquer lugar da área de desenho. A seleção não muda;
 * **Ctrl**, para mover só na horizontal ou na vertical;
@@ -956,16 +991,18 @@ Isto precisa da configuração _Ativar transformações de elementos_. A seleç�
 
 **Para redimensionar**, arraste uma alça. Enquanto arrasta, você pode segurar:
 
-* **Ctrl**, para manter as proporções;
-* **Shift**, para redimensionar a partir do centro para os dois lados;
-* **Alt**, para um controle mais fino.
+* **Shift**, para manter as proporções;
+* **Alt**, para redimensionar a partir do centro para os dois lados;
+* **Ctrl**, para um controle mais fino.
+
+No Linux, alguns ambientes usam Alt+arrastar para mover janelas. Se é o caso do seu, escolha outra tecla para isso nas configurações do sistema.
 
 **Para rotacionar**, clique nos elementos selecionados, e depois arraste uma alça de um canto. Enquanto arrasta, você pode segurar:
 
 * **Ctrl**, para rotacionar em passos do ângulo preferencial;
 * **Shift**, para manter o canto oposto no lugar.
 
-**Para espelhar**, pressione Alt+M (na horizontal) ou Ctrl+M (na vertical). Enquanto você rotaciona, use H e V.
+**Para espelhar**, pressione Alt+M (na horizontal) ou Ctrl+M<!-- macos: ⇧⌘M --> (na vertical). Enquanto você rotaciona, use H e V.
 
 ## Croquis
 
@@ -1012,19 +1049,19 @@ Simplificar remove os pontos de linha de que uma linha não precisa, mantendo qu
 ### Métodos de simplificação
 
 * **Simplificar linhas** (Ctrl+L): cada segmento de linha mantém o seu tipo, reto ou curva Bézier.
-* **Simplificar linhas forçando Bézier** (Ctrl+Alt+L): antes, tudo vira curva Bézier.
+* **Simplificar linhas forçando Bézier** (Ctrl+Shift+B): antes, tudo vira curva Bézier.
 * **Simplificar linhas forçando reto** (Ctrl+Shift+L): antes, tudo vira segmento de linha reto.
 
 ### Simplificar com uma prévia
 
-_Simplificar linhas interativamente_ (Ctrl+Alt+Shift+L) mostra o resultado enquanto você escolhe o método e a intensidade.
+_Simplificar linhas interativamente_ (Ctrl+Shift+I) mostra o resultado enquanto você escolhe o método e a intensidade.
 
 * **Para ficar com o resultado**, clique em _Salvar_ ou _Fechar_, ou clique fora do diálogo. Ctrl+Z o desfaz em um só passo.
-* **Para desistir dele**, clique em _Cancelar_. As linhas ficam como estavam.
+* **Para desistir dele**, clique em _Cancelar_ ou pressione Esc. As linhas ficam como estavam.
 
 No build Mapiah Multiwindow, ele abre em uma [janela própria](#opções-em-uma-janela-própria), que você pode mover para outro monitor. Enquanto ela está aberta, você pode aplicar zoom e deslocar o desenho com o mouse, o trackpad e as teclas de zoom, para ver o resultado de perto. O zoom não muda o resultado: a tolerância continua a do zoom com que a janela foi aberta.
 
-Todo o resto na janela do desenho espera até você fechá-la. Um clique ali a fecha e fica com o resultado, como o Esc.
+Todo o resto na janela do desenho espera até você fechá-la. Um clique ali a fecha e fica com o resultado.
 
 ### Como as linhas são simplificadas
 
@@ -1072,7 +1109,7 @@ Os IDs e as bordas de área funcionam como em [Dividir linha nos pontos selecion
 Isto transforma em uma só as linhas cujas extremidades se encontram.
 
 1. Selecione duas ou mais linhas.
-2. Pressione Ctrl+J, ou clique em _Juntar linhas em extremidades coincidentes_.
+2. Pressione Ctrl+J<!-- macos: ⇧⌘J -->, ou clique em _Juntar linhas em extremidades coincidentes_.
 
 As linhas juntadas ficam selecionadas, e Ctrl+Z desfaz a alteração.
 
@@ -1093,7 +1130,7 @@ O desenho não muda: o Therion junta os elementos quando faz o mapa. Para transf
 2. Clique em _Juntar…_.
 3. Acrescente os outros elementos pelos IDs deles, como uma linha de outro croqui.
 
-Elementos sem ID ganham um quando você junta. Ctrl+Z retira esses IDs, mas não a linha `join`, que é uma alteração não salva de um arquivo `.th`.
+Elementos sem ID ganham um quando você junta. A linha `join` é uma alteração não salva de um arquivo `.th`. Ctrl+Z pergunta se deve retirar os IDs e a linha juntos, ou só os IDs.
 
 A ajuda da página principal descreve o resto do diálogo, em _Juntar_.
 
@@ -1102,11 +1139,11 @@ A ajuda da página principal descreve o resto do diálogo, em _Juntar_.
 Isto troca as áreas selecionadas por uma só, com o menor número possível de linhas de borda.
 
 1. Selecione as áreas, ou as linhas de borda delas.
-2. Pressione Ctrl+Alt+M, ou clique em _Mesclar áreas_.
+2. Pressione Ctrl+Shift+A, ou clique em _Mesclar áreas_.
 
 Juntas, as áreas precisam ter duas ou mais linhas de borda. Uma só área com várias linhas de borda também serve.
 
-Para selecionar uma área sem o diálogo, use Ctrl+Alt+clique na linha de borda dela (veja [Áreas e as suas linhas de borda](#áreas-e-as-suas-linhas-de-borda)).
+Para selecionar uma área sem o diálogo, use Shift+clique na linha de borda dela (veja [Áreas e as suas linhas de borda](#áreas-e-as-suas-linhas-de-borda)).
 
 A nova área fica selecionada, e Ctrl+Z desfaz a mesclagem.
 
@@ -1126,7 +1163,7 @@ Se parte de uma linha ficaria fora do contorno externo, o Mapiah mostra um erro 
 
 ## Esconder elementos
 
-Esconda elementos por um tempo para trabalhar no que está embaixo deles. Ctrl+H faz uma de duas coisas:
+Esconda elementos por um tempo para trabalhar no que está embaixo deles. Ctrl+H<!-- macos: ⇧⌘H --> faz uma de duas coisas:
 
 * **Com elementos selecionados**, os oculta. O botão é _Ocultar elementos selecionados_.
 * **Sem nada selecionado**, mostra de novo todos os elementos ocultos. O botão é _Mostrar todos os elementos ocultos_.
@@ -1161,6 +1198,10 @@ Um elemento precisa corresponder a **todos** os critérios escolhidos em _Pontos
 
 Com o ajuste, o que você desenha ou move salta para alvos próximos, como uma base ou um ponto de linha. Para desligá-lo por um momento, segure Shift enquanto arrasta.
 
+**Para desligar ou ligar todo o ajuste**, pressione Shift+S, também enquanto você desenha uma linha. Ele muda em todos os arquivos, e continua assim depois que você reinicia o Mapiah. Os alvos que você escolheu são mantidos. Enquanto está desligado, o botão _Ajustar a pontos_ fica cinza.
+
+_Ativar ajuste_, no alto das opções de ajuste e nas configurações, faz o mesmo.
+
 Clique em ![Botão Ajustar a pontos](assets/help/images/buttonSnap.png "Ajustar a pontos") no canto superior direito para escolher os alvos.
 
 **Ajuste a pontos** (escolha um):
@@ -1189,13 +1230,13 @@ Nos dois, _Ajustar a croquis inativos_ acrescenta os alvos dos croquis inativos 
 
 **Para mudar o zoom**, gire a roda do mouse, ou deixe o ponteiro sobre _Opções de zoom_ e clique em um botão:
 
-* ![Botão zoom in](assets/help/images/buttonZoomIn.png "Aproximar") _Aproximar_ (= ou +).
-* ![Botão zoom 1:1](assets/help/images/buttonZoomOneToOne.png "Zoom 1:1") _Zoom 1:1_ (1): uma unidade do desenho é um pixel de tela.
+* ![Botão zoom in](assets/help/images/buttonZoomIn.png "Aproximar") _Aproximar_ (=, + ou Ctrl++).
+* ![Botão zoom 1:1](assets/help/images/buttonZoomOneToOne.png "Zoom 1:1") _Zoom 1:1_ (1 ou Ctrl+0): uma unidade do desenho é um pixel de tela.
 * ![Botão zoom na seleção](assets/help/images/buttonZoomSelection.png "Zoom na seleção") _Zoom seleção_ (2): mostra os elementos selecionados.
 * ![Botão zoom no croqui](assets/help/images/buttonZoomScrap.png "Zoom no croqui") _Zoom no croqui_ (3): mostra o croqui ativo.
 * ![Botão zoom no arquivo](assets/help/images/buttonZoomFile.png "Zoom no arquivo") _Zoom arquivo_ (4): mostra o desenho inteiro.
-* ![Botão zoom na janela de seleção](assets/help/images/buttonZoomSelectionWindow.png "Zoom na janela de seleção") _Zoom na área de seleção_ (5): mostra a parte do desenho que você marca com um arrasto.
-* ![Botão zoom out](assets/help/images/buttonZoomOut.png "Afastar") _Afastar_ (- ou _).
+* ![Botão desenhar retângulo de zoom](assets/help/images/buttonZoomSelectionWindow.png "Desenhar retângulo de zoom") _Desenhar retângulo de zoom_ (5): arraste na área de desenho para desenhar um retângulo, e a parte do desenho dentro dele é mostrada.
+* ![Botão zoom out](assets/help/images/buttonZoomOut.png "Afastar") _Afastar_ (-, _ ou Ctrl+-).
 
 **Para mover a vista (pan)**, arraste com o botão direito do mouse. Para usar o botão do meio (a roda), mude a configuração _Botão do mouse que move o desenho_. Ctrl+roda do mouse move na vertical, e Shift+roda do mouse move na horizontal.
 

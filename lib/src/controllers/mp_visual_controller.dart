@@ -1175,7 +1175,7 @@ abstract class MPVisualControllerBase with Store {
         .copyWith(
           primaryPaint: Paint.from(THPaint.thPaint1)
             ..strokeWidth = _th2FileEditController.lineThicknessOnCanvas,
-          fillPaint: THPaint.thPaint3001,
+          fillPaint: THPaint.thPaintSelectedAreaFill,
           cleanBeforeFill: false,
           makeAreaPainterNull: true,
           fillOpacity: 1.0,
@@ -1229,21 +1229,21 @@ abstract class MPVisualControllerBase with Store {
 
     if (isTHInvisible && isSpecialBorderForVisibilityOffEnabled) {
       highlightBorders.add(
-        Paint.from(THPaint.thPaint16)
+        Paint.from(THPaint.thPaintSpecialBorderVisibilityOff)
           ..strokeWidth = _th2FileEditController.lineThicknessOnCanvas,
       );
     }
 
     if (hasID && isSpecialBorderForIDSetEnabled) {
       highlightBorders.add(
-        Paint.from(THPaint.thPaint17)
+        Paint.from(THPaint.thPaintSpecialBorderIDSet)
           ..strokeWidth = _th2FileEditController.lineThicknessOnCanvas,
       );
     }
 
     if (isSlopeWithoutLSize && isSpecialBorderForSlopeLineWithoutLSizeEnabled) {
       highlightBorders.add(
-        Paint.from(THPaint.thPaint18)
+        Paint.from(THPaint.thPaintSpecialBorderSlopeWithoutLSize)
           ..strokeWidth = _th2FileEditController.lineThicknessOnCanvas,
       );
     }

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:mapiah/src/auxiliary/mp_display_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_interaction_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/mp_window_host.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
@@ -133,46 +134,40 @@ class _MPDetachedLineSimplificationWidgetState
     );
   }
 
-  /// Esc closes the dialog, and the keys that zoom act on the drawing. The
-  /// others do nothing: they could change the file.
+  /// Esc cancels, as in the dialog, and the keys that zoom act on the drawing.
+  /// The others do nothing: they could change the file.
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) {
       return KeyEventResult.ignored;
     }
 
-    if (event.logicalKey == LogicalKeyboardKey.escape) {
+    if ((event.logicalKey == LogicalKeyboardKey.escape) &&
+        !MPInteractionAux.isAnyModifierPressed()) {
       if (event is KeyDownEvent) {
-        _close(MPInteractiveLineSimplificationDialogResult.close);
+        _close(MPInteractiveLineSimplificationDialogResult.cancel);
       }
 
       return KeyEventResult.handled;
     }
 
-    if (MPInteractionAux.isAltPressed() ||
-        MPInteractionAux.isCtrlPressed() ||
-        MPInteractionAux.isMetaPressed()) {
+    if (MPShortcut.zoomIn.matches(event)) {
+      _th2FileEditController.zoomIn();
+    } else if (MPShortcut.zoomOut.matches(event)) {
+      _th2FileEditController.zoomOut();
+    } else if (event is KeyRepeatEvent) {
       return KeyEventResult.ignored;
-    }
-
-    switch (event.character) {
-      case '1':
-        _th2FileEditController.zoomOneToOne();
-      case '2':
-        _th2FileEditController.zoomToFit(
-          zoomFitToType: MPZoomToFitType.selection,
-        );
-      case '3':
-        _th2FileEditController.zoomToFit(zoomFitToType: MPZoomToFitType.scrap);
-      case '4':
-        _th2FileEditController.zoomToFit(zoomFitToType: MPZoomToFitType.file);
-      case '=':
-      case '+':
-        _th2FileEditController.zoomIn();
-      case '-':
-      case '_':
-        _th2FileEditController.zoomOut();
-      default:
-        return KeyEventResult.ignored;
+    } else if (MPShortcut.zoomOneToOne.matches(event)) {
+      _th2FileEditController.zoomOneToOne();
+    } else if (MPShortcut.zoomToSelection.matches(event)) {
+      _th2FileEditController.zoomToFit(
+        zoomFitToType: MPZoomToFitType.selection,
+      );
+    } else if (MPShortcut.zoomToScrap.matches(event)) {
+      _th2FileEditController.zoomToFit(zoomFitToType: MPZoomToFitType.scrap);
+    } else if (MPShortcut.zoomToFile.matches(event)) {
+      _th2FileEditController.zoomToFit(zoomFitToType: MPZoomToFitType.file);
+    } else {
+      return KeyEventResult.ignored;
     }
 
     return KeyEventResult.handled;
@@ -330,7 +325,7 @@ class _MPDetachedLineSimplificationWidgetState
               maxHeight: screenSize.height - mpPanelScreenMargin,
               child: KeyedSubtree(
                 key: _measuredDialogKey,
-                child: _buildDialog(),
+                child: ExcludeFocus(child: _buildDialog()),
               ),
             ),
           ),

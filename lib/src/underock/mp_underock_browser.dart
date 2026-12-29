@@ -74,9 +74,10 @@ abstract interface class MPUnderockBrowser {
   void keepTextFocus();
 
   /// On a Mac, makes a click with the Control key a right click, as everywhere
-  /// else on this system, where [opensMenuAt] says so: Flutter takes it for a
-  /// plain click, and the menu would not open.
-  void openMenuOnControlClick(bool Function(Offset position) opensMenuAt);
+  /// else on this system. `MPMacControlPress` does it too, but each browser
+  /// tells such a click in its own way, and Flutter gets no press at all from
+  /// Firefox.
+  void openMenuOnControlClick();
 
   /// Calls [onPress] with the position of each press on a control, before
   /// Flutter gets it. Flutter may keep such a press for itself: see

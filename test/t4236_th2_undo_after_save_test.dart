@@ -559,28 +559,6 @@ void main() {
         controller.redo();
         expectModified(controller, false);
       });
-
-      for (final bool undone in <bool>[false, true]) {
-        test('${change.key}${undone ? ', undone' : ''}: another folder clears '
-            'the history', () async {
-          final TH2FileEditController controller =
-              await TH2TextModeTestAux.open(_imageText, directory: directory);
-
-          await change.value(controller);
-          if (undone) {
-            controller.undo();
-          }
-          await saveAs(controller, <String>['sub', 'copy.th2']);
-          expect(controller.hasUndo, isFalse);
-          expect(controller.hasRedo, isFalse);
-
-          /// The new history starts at the save.
-          addPoint(controller);
-          expectModified(controller, true);
-          controller.undo();
-          expectModified(controller, false);
-        });
-      }
     }
 
     test('another folder keeps a history without images', () async {
@@ -656,9 +634,14 @@ void main() {
           );
         }
         await saveAs(controller, <String>['new.th2']);
-        expect(controller.undoCount, withImage ? 0 : 1);
+        expect(controller.undoCount, withImage ? 2 : 1);
         if (withImage) {
           expect(imageOf(controller).filename, './sketches/s.jpg');
+          controller.undo();
+          expect(controller.th2File.getImages(), isEmpty);
+          controller.redo();
+          expect(imageOf(controller).filename, './sketches/s.jpg');
+          expectModified(controller, false);
         }
       });
     }

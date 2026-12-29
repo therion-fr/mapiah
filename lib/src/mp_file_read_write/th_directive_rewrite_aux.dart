@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:mapiah/src/auxiliary/mp_directory_aux.dart';
+import 'package:mapiah/src/auxiliary/th_include_lines_aux.dart';
 import 'package:mapiah/src/elements/th_config/th_config_element.dart';
 import 'package:mapiah/src/elements/th_config/th_config_file.dart';
 import 'package:mapiah/src/elements/th_config/th_config_input.dart';
@@ -14,16 +15,120 @@ import 'package:mapiah/src/mp_file_read_write/th_config_file_writer.dart';
 import 'package:mapiah/src/mp_file_read_write/th_directive_line_aux.dart';
 import 'package:mapiah/src/mp_file_read_write/th_file_parser.dart';
 import 'package:mapiah/src/mp_file_read_write/th_file_writer.dart';
+import 'package:mapiah/src/mp_file_read_write/th_include_path_resolver.dart';
 import 'package:mapiah/src/mp_file_read_write/th_project_path_resolver.dart';
 import 'package:path/path.dart' as p;
 
+/// A file that _Save as_ moves from [oldPath] to [newPath], and how the lines
+/// of the project find their files before and after it. All the paths are
+/// canonical ones.
+class THDirectiveMove {
+  final String oldPath;
+  final String newPath;
+
+  /// The project's root file once the file is moved: a `source` line is
+  /// written from its folder, where Therion runs, whatever file it is in.
+  final String newRootPath;
+
+  final THIncludePathResolver oldResolver;
+  final THIncludePathResolver newResolver;
+
+  const THDirectiveMove({
+    required this.oldPath,
+    required this.newPath,
+    required this.newRootPath,
+    required this.oldResolver,
+    required this.newResolver,
+  });
+
+  /// The path the [command] line of the file at [includingPath] must have to
+  /// go on reading the same file, the moved one in its new place. Null when
+  /// [rawPath] already does. An absolute path stays absolute.
+  String? newRawPathOf({
+    required THIncludeCommand command,
+    required String rawPath,
+    required String includingPath,
+  }) {
+    final String newIncludingPath = _movedPath(includingPath);
+
+    return _newRawPath(
+      rawPath: rawPath,
+      target: THIncludeLinesAux.targetPathOf(
+        command: command,
+        rawPath: rawPath,
+        includingPath: includingPath,
+        resolver: oldResolver,
+      ),
+      targetAfterMove: () => THIncludeLinesAux.targetPathOf(
+        command: command,
+        rawPath: rawPath,
+        includingPath: newIncludingPath,
+        resolver: newResolver,
+      ),
+      referencePath: (command == THIncludeCommand.source)
+          ? newRootPath
+          : newIncludingPath,
+    );
+  }
+
+  /// Like [newRawPathOf], for an `import` line, which is read from the
+  /// folder of its file.
+  String? newImportPathOf({
+    required String rawPath,
+    required String includingPath,
+  }) {
+    final String newIncludingPath = _movedPath(includingPath);
+
+    return _newRawPath(
+      rawPath: rawPath,
+      target: _importTarget(rawPath, includingPath),
+      targetAfterMove: () => _importTarget(rawPath, newIncludingPath),
+      referencePath: newIncludingPath,
+    );
+  }
+
+  String _movedPath(String path) => (path == oldPath) ? newPath : path;
+
+  static String _importTarget(String rawPath, String includingPath) =>
+      THProjectPathResolver.canonicalize(
+        THProjectPathResolver.resolve(
+          rawPath: rawPath,
+          includingFileAbsolutePath: includingPath,
+        ),
+      );
+
+  String? _newRawPath({
+    required String rawPath,
+    required String target,
+    required String Function() targetAfterMove,
+    required String referencePath,
+  }) {
+    final String newTarget = _movedPath(target);
+
+    if (p.isAbsolute(rawPath)) {
+      return (newTarget == target)
+          ? null
+          : MPDirectoryAux.forwardSlashPath(newTarget);
+    }
+
+    if (targetAfterMove() == newTarget) {
+      return null;
+    }
+
+    return MPDirectoryAux.forwardSlashPath(
+      MPDirectoryAux.relativePathFromReferencePath(
+        targetPath: newTarget,
+        referencePath: referencePath,
+      ),
+    );
+  }
+}
+
 /// A `source`, `input` or `import` command of a file, and where it is.
 typedef _THPathDirective = ({
-  String keyword,
+  /// How Therion finds the file, or null for an `import`.
+  THIncludeCommand? command,
   String rawPath,
-
-  /// The extension Therion adds to a path without one, if any.
-  String? defaultExtension,
 
   /// Its first and last physical lines in the file, from 1. It has more than
   /// one when it is continued with a trailing backslash.
@@ -34,25 +139,11 @@ typedef _THPathDirective = ({
   String Function(String newPath) writeAnew,
 });
 
-/// The path to write in place of the one of a directive, or null to leave
-/// the directive as it is.
-typedef _THNewPathOf = String? Function(_THPathDirective directive);
-
 /// Changes the directive paths in the text of Therion config (`thconfig`)
-/// and data (`.th`) files so they keep resolving to the same targets across
-/// a Save As move (Phase 10). Two independent operations:
-///
-/// - "own outgoing": the containing file itself moved; each of its
-///   *relative* `source`/`input`/`import` directives that no longer reaches
-///   its target from the new directory is recomputed against that directory.
-///   An absolute directive is unaffected by the containing file's own move
-///   and is left untouched.
-/// - "incoming": some other file the containing file references moved;
-///   every directive (relative or absolute) whose *resolved* target equals
-///   the old canonical path is rewritten to reach the new one. An absolute
-///   directive stays absolute (mirrors `MPDirectoryAux.rebaseRelativePath`'s
-///   existing absolute-stays-absolute precedent); a relative directive
-///   becomes a new relative path.
+/// and data (`.th`) files so they keep reading the same files across a Save
+/// As move (Phase 10): the lines of the moved file, those that read it, and
+/// those that would find another file, or none, once it has moved. The other
+/// lines stay as they are. See [THDirectiveMove].
 ///
 /// The functions take the text of a file and the elements parsed from that
 /// same text, and return the new text. The elements only say where the
@@ -74,145 +165,57 @@ class THDirectiveRewriteAux {
 
   static const String _carriageReturn = '\r';
 
-  static const String _dataExtension = '.th';
+  static const String _importKeyword = 'import';
 
-  /// [text], the content of [configFile], with its own relative
-  /// `source`/`input` directives rewritten after the file itself moves from
-  /// [oldAbsolutePath] to [newAbsolutePath].
-  static String rewriteOwnOutgoingConfigDirectives({
+  /// [text], the content of [configFile], at [canonicalPath] before [move],
+  /// with the paths of its `source` and `input` directives that [move]
+  /// changes.
+  static String rewriteConfigDirectives({
     required String text,
     required THConfigFile configFile,
-    required String oldAbsolutePath,
-    required String newAbsolutePath,
-  }) {
-    return _replacePaths(
-      text: text,
-      directives: _configDirectives(configFile, text),
-      newPathOf: (_THPathDirective directive) => _ownOutgoingPath(
-        directive: directive,
-        oldAbsolutePath: oldAbsolutePath,
-        newAbsolutePath: newAbsolutePath,
-      ),
-    );
-  }
+    required String canonicalPath,
+    required THDirectiveMove move,
+  }) => _replacePaths(
+    text: text,
+    directives: _configDirectives(configFile, text),
+    canonicalPath: canonicalPath,
+    move: move,
+  );
 
-  /// [text], the content of [dependentConfigFile] (located at
-  /// [dependentAbsolutePath], unmoved), with every directive whose resolved
-  /// target equals [oldTargetCanonicalPath] retargeted to
-  /// [newTargetCanonicalPath].
-  static String rewriteIncomingConfigDirectives({
-    required String text,
-    required THConfigFile dependentConfigFile,
-    required String dependentAbsolutePath,
-    required String oldTargetCanonicalPath,
-    required String newTargetCanonicalPath,
-  }) {
-    return _replacePaths(
-      text: text,
-      directives: _configDirectives(dependentConfigFile, text),
-      newPathOf: (_THPathDirective directive) => _incomingPath(
-        directive: directive,
-        dependentAbsolutePath: dependentAbsolutePath,
-        oldTargetCanonicalPath: oldTargetCanonicalPath,
-        newTargetCanonicalPath: newTargetCanonicalPath,
-      ),
-    );
-  }
-
-  /// [text], the content of [dataFile], with its own relative
-  /// `input`/`import` directives (including any nested inside
-  /// `survey ... endsurvey` blocks) rewritten after the file itself moves
-  /// from [oldAbsolutePath] to [newAbsolutePath].
-  static String rewriteOwnOutgoingDataDirectives({
+  /// [text], the content of [dataFile], at [canonicalPath] before [move], with
+  /// the paths of its `input` and `import` directives that [move] changes,
+  /// those nested inside `survey ... endsurvey` blocks included.
+  static String rewriteDataDirectives({
     required String text,
     required THDataFile dataFile,
-    required String oldAbsolutePath,
-    required String newAbsolutePath,
-  }) {
-    return _replacePaths(
-      text: text,
-      directives: _dataDirectives(dataFile.elements),
-      newPathOf: (_THPathDirective directive) => _ownOutgoingPath(
-        directive: directive,
-        oldAbsolutePath: oldAbsolutePath,
-        newAbsolutePath: newAbsolutePath,
-      ),
-    );
-  }
+    required String canonicalPath,
+    required THDirectiveMove move,
+  }) => _replacePaths(
+    text: text,
+    directives: _dataDirectives(dataFile.elements),
+    canonicalPath: canonicalPath,
+    move: move,
+  );
 
-  /// [text], the content of [dependentDataFile] (located at
-  /// [dependentAbsolutePath], unmoved), with every directive (including any
-  /// nested inside `survey` blocks) whose resolved target equals
-  /// [oldTargetCanonicalPath] retargeted to [newTargetCanonicalPath].
-  static String rewriteIncomingDataDirectives({
-    required String text,
-    required THDataFile dependentDataFile,
-    required String dependentAbsolutePath,
-    required String oldTargetCanonicalPath,
-    required String newTargetCanonicalPath,
-  }) {
-    return _replacePaths(
-      text: text,
-      directives: _dataDirectives(dependentDataFile.elements),
-      newPathOf: (_THPathDirective directive) => _incomingPath(
-        directive: directive,
-        dependentAbsolutePath: dependentAbsolutePath,
-        oldTargetCanonicalPath: oldTargetCanonicalPath,
-        newTargetCanonicalPath: newTargetCanonicalPath,
-      ),
-    );
-  }
-
-  /// The new path of a [directive] of the file that moves, or null when the
-  /// path still reaches the same file from the new place.
-  static String? _ownOutgoingPath({
+  /// The new path of [directive], in the file at [canonicalPath] before
+  /// [move], or null when it must stay as it is.
+  static String? _newPathOf({
     required _THPathDirective directive,
-    required String oldAbsolutePath,
-    required String newAbsolutePath,
+    required String canonicalPath,
+    required THDirectiveMove move,
   }) {
-    if (p.isAbsolute(directive.rawPath)) {
-      return null;
-    }
+    final THIncludeCommand? command = directive.command;
 
-    final String target = _targetFrom(directive, oldAbsolutePath);
-
-    if (_targetFrom(directive, newAbsolutePath) == target) {
-      return null;
-    }
-
-    return _relativeRawPath(targetPath: target, referencePath: newAbsolutePath);
-  }
-
-  /// The new path of a [directive] of a file that stays, or null when the
-  /// directive doesn't lead to the file that moves.
-  static String? _incomingPath({
-    required _THPathDirective directive,
-    required String dependentAbsolutePath,
-    required String oldTargetCanonicalPath,
-    required String newTargetCanonicalPath,
-  }) {
-    if (_targetFrom(directive, dependentAbsolutePath) !=
-        oldTargetCanonicalPath) {
-      return null;
-    }
-
-    return _rebasedRawPath(
-      oldRawPath: directive.rawPath,
-      dependentAbsolutePath: dependentAbsolutePath,
-      newTargetCanonicalPath: newTargetCanonicalPath,
-    );
-  }
-
-  /// The file [directive] leads to from a file at [includingFilePath].
-  static String _targetFrom(
-    _THPathDirective directive,
-    String includingFilePath,
-  ) {
-    return THProjectPathResolver.resolve(
-      rawPath: directive.rawPath,
-      includingFileAbsolutePath: includingFilePath,
-      defaultExtension: directive.defaultExtension,
-    );
+    return (command == null)
+        ? move.newImportPathOf(
+            rawPath: directive.rawPath,
+            includingPath: canonicalPath,
+          )
+        : move.newRawPathOf(
+            command: command,
+            rawPath: directive.rawPath,
+            includingPath: canonicalPath,
+          );
   }
 
   /// The directives of [configFile], parsed from [text], in the order of
@@ -229,9 +232,8 @@ class THDirectiveRewriteAux {
         directives.addAll(_blockDirectives(element, lineCount));
       } else if ((element is THConfigSource) && element.filePath.isNotEmpty) {
         directives.add((
-          keyword: 'source',
+          command: THIncludeCommand.source,
           rawPath: element.filePath,
-          defaultExtension: _dataExtension,
           firstLineNumber: element.lineNumber,
           lastLineNumber: element.endLineNumber,
           writeAnew: (String newPath) => _writeConfigElement(
@@ -244,9 +246,8 @@ class THDirectiveRewriteAux {
         ));
       } else if ((element is THConfigInput) && element.filePath.isNotEmpty) {
         directives.add((
-          keyword: 'input',
+          command: THIncludeCommand.configInput,
           rawPath: element.filePath,
-          defaultExtension: null,
           firstLineNumber: element.lineNumber,
           lastLineNumber: element.endLineNumber,
           writeAnew: (String newPath) => _writeConfigElement(
@@ -296,9 +297,8 @@ class THDirectiveRewriteAux {
         directives.addAll(_dataDirectives(element.children));
       } else if ((element is THDataInput) && element.rawPath.isNotEmpty) {
         directives.add((
-          keyword: 'input',
+          command: THIncludeCommand.dataInput,
           rawPath: element.rawPath,
-          defaultExtension: _dataExtension,
           firstLineNumber: element.lineNumber,
           lastLineNumber: element.endLineNumber,
           writeAnew: (String newPath) => _writeDataElement(
@@ -311,9 +311,8 @@ class THDirectiveRewriteAux {
         ));
       } else if ((element is THImport) && element.filePath.isNotEmpty) {
         directives.add((
-          keyword: 'import',
+          command: null,
           rawPath: element.filePath,
-          defaultExtension: null,
           firstLineNumber: element.lineNumber,
           lastLineNumber: element.endLineNumber,
           writeAnew: (String newPath) => _writeDataElement(
@@ -341,24 +340,36 @@ class THDirectiveRewriteAux {
       THFileWriter().serialize(THDataFile(elements: <THDataElement>[element]));
 
   /// [text] with the path of each of [directives], given in the order of
-  /// their lines, replaced by the one [newPathOf] gives, if any.
+  /// their lines, replaced by its new one, if any.
   static String _replacePaths({
     required String text,
     required List<_THPathDirective> directives,
-    required _THNewPathOf newPathOf,
+    required String canonicalPath,
+    required THDirectiveMove move,
   }) {
+    // In the order of the lines, which [THIncludePathResolver] needs.
+    final List<({_THPathDirective directive, String newPath})> replacements =
+        <({_THPathDirective directive, String newPath})>[];
+
+    for (final _THPathDirective directive in directives) {
+      final String? newPath = _newPathOf(
+        directive: directive,
+        canonicalPath: canonicalPath,
+        move: move,
+      );
+
+      if (newPath != null) {
+        replacements.add((directive: directive, newPath: newPath));
+      }
+    }
+
     // Split at the line feeds only, so each line keeps its carriage return.
     final List<String> lines = text.split(_lineFeed);
 
     // From the last directive up, so one written anew on fewer lines doesn't
     // move those still to be replaced.
-    for (final _THPathDirective directive in directives.reversed) {
-      final String? newPath = newPathOf(directive);
-
-      if (newPath == null) {
-        continue;
-      }
-
+    for (final (:_THPathDirective directive, :String newPath)
+        in replacements.reversed) {
       final int start = directive.firstLineNumber - 1;
       final int end = directive.lastLineNumber;
       final String command = lines.sublist(start, end).join(_lineFeed);
@@ -379,7 +390,7 @@ class THDirectiveRewriteAux {
   }) {
     final String? replaced = THDirectiveLineAux.replaceFirstArgument(
       line: command,
-      keyword: directive.keyword,
+      keyword: directive.command?.keyword ?? _importKeyword,
       newPath: newPath,
     );
 
@@ -392,40 +403,5 @@ class THDirectiveRewriteAux {
         : '';
 
     return '${directive.writeAnew(newPath)}$lineEnd';
-  }
-
-  /// An absolute directive stays absolute (canonicalized); a relative one
-  /// is recomputed relative to the unmoved referencing file. Either is
-  /// written with `/` separators (see [MPDirectoryAux.forwardSlashPath]).
-  static String _rebasedRawPath({
-    required String oldRawPath,
-    required String dependentAbsolutePath,
-    required String newTargetCanonicalPath,
-  }) {
-    if (p.isAbsolute(oldRawPath)) {
-      return MPDirectoryAux.forwardSlashPath(
-        THProjectPathResolver.canonicalize(newTargetCanonicalPath),
-      );
-    }
-
-    return _relativeRawPath(
-      targetPath: newTargetCanonicalPath,
-      referencePath: dependentAbsolutePath,
-    );
-  }
-
-  /// [targetPath] relative to the directory of [referencePath], or
-  /// [targetPath] itself on another Windows drive, written with `/`
-  /// separators.
-  static String _relativeRawPath({
-    required String targetPath,
-    required String referencePath,
-  }) {
-    return MPDirectoryAux.forwardSlashPath(
-      MPDirectoryAux.relativePathFromReferencePath(
-        targetPath: targetPath,
-        referencePath: referencePath,
-      ),
-    );
   }
 }

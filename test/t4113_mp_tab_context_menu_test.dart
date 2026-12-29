@@ -55,7 +55,10 @@ class _FakeMultiWindowHost implements MPWindowHost {
   }
 
   @override
-  void setTitle(MPWorkspaceWindowController window, String title) {}
+  void updateTitle(MPWorkspaceWindowController window) {}
+
+  @override
+  void toggleFullScreen(MPWorkspaceWindowController window) {}
 
   @override
   void activate(MPWorkspaceWindowController window) {
