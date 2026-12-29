@@ -48,17 +48,41 @@ const Map<String, String> _macOSModifiers = <String, String>{
   'Ctrl': '⌘',
 };
 
+/// Keys with the symbols of macOS, and whether a key follows them.
+final RegExp _symbolicKeys = RegExp(r'([⌃⌥⇧⌘]+)(?=([^\s⌃⌥⇧⌘])?)');
+
 /// Protects the keys given by a mark from the conversion.
 const String _protected = '\u0000';
 
 /// Whether [markdown] has the note that makes its keys be converted.
 bool mpHasHelpKeysNote(String markdown) => _keysNote.hasMatch(markdown);
 
-/// [markdown] with the keys of [system].
-String mpHelpForSystem(String markdown, MPHelpSystem system) {
+/// The keys of [text] with [words] instead of the symbols of macOS: `⇧⌘Z`
+/// becomes `Command+Shift+Z`. The modifiers are in the order of [words].
+String _inWords(String text, Map<String, String> words) =>
+    text.replaceAllMapped(_symbolicKeys, (Match match) {
+      final String keys = <String>[
+        for (final MapEntry<String, String> word in words.entries)
+          if (match.group(1)!.contains(word.key)) word.value,
+      ].join('+');
+
+      return (match.group(2) == null) ? keys : '$keys+';
+    });
+
+/// [markdown] with the keys of [system]. [macOSWords] gives the word of each
+/// symbol of the keys of macOS, where these can't be shown, in the order the
+/// modifiers are written.
+String mpHelpForSystem(
+  String markdown,
+  MPHelpSystem system, {
+  Map<String, String>? macOSWords,
+}) {
   if (!mpHasHelpKeysNote(markdown)) {
     return markdown;
   }
+
+  String shown(String keys) =>
+      (macOSWords == null) ? keys : _inWords(keys, macOSWords);
 
   final List<String> given = <String>[];
   final String marked = markdown.replaceAll(_keysNote, '').replaceAllMapped(
@@ -66,7 +90,7 @@ String mpHelpForSystem(String markdown, MPHelpSystem system) {
     (Match match) {
       for (final Match mark in _systemKeysMark.allMatches(match.group(2)!)) {
         if (mark.group(1) == system.name) {
-          given.add(mark.group(2)!);
+          given.add(shown(mark.group(2)!));
 
           return _protected;
         }
@@ -80,12 +104,14 @@ String mpHelpForSystem(String markdown, MPHelpSystem system) {
       : marked.replaceAllMapped(_keys, (Match match) {
           final List<String> modifiers = match.group(1)!.split('+');
 
-          return <String>[
+          final String keys = <String>[
             for (final MapEntry<String, String> modifier
                 in _macOSModifiers.entries)
               if (modifiers.contains(modifier.key)) modifier.value,
             match.group(2) ?? '',
           ].join();
+
+          return shown(keys);
         });
   int index = 0;
 

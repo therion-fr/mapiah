@@ -6,6 +6,7 @@ import 'dart:ui' show Rect, Size, VoidCallback;
 import 'package:flutter/widgets.dart' show WidgetBuilder;
 
 import 'package:mapiah/src/auxiliary/mp_desktop_aux.dart';
+import 'package:mapiah/src/auxiliary/mp_platform.dart';
 import 'package:mapiah/src/auxiliary/mp_window_title.dart';
 import 'package:mapiah/src/controllers/mp_workspace_window_controller.dart';
 import 'package:window_manager/window_manager.dart';
@@ -115,8 +116,13 @@ class MPSingleWindowHost implements MPWindowHost {
   @override
   void activate(MPWorkspaceWindowController window) {}
 
+  /// On the web, the full screen is the browser's.
   @override
   void toggleFullScreen(MPWorkspaceWindowController window) {
+    if (MPPlatform.isWeb) {
+      return;
+    }
+
     final Window? nativeWindow = WindowManager.instance.getCurrent();
 
     if (nativeWindow != null) {

@@ -1238,6 +1238,8 @@ Nos dois, _Ajustar a croquis inativos_ acrescenta os alvos dos croquis inativos 
 * ![Botão desenhar retângulo de zoom](assets/help/images/buttonZoomSelectionWindow.png "Desenhar retângulo de zoom") _Desenhar retângulo de zoom_ (5): arraste na área de desenho para desenhar um retângulo, e a parte do desenho dentro dele é mostrada.
 * ![Botão zoom out](assets/help/images/buttonZoomOut.png "Afastar") _Afastar_ (-, _ ou Ctrl+-).
 
+Na versão on-line, Ctrl++, Ctrl+- e Ctrl+0 mudam o tamanho da página inteira, como em qualquer página da web.
+
 **Para mover a vista (pan)**, arraste com o botão direito do mouse. Para usar o botão do meio (a roda), mude a configuração _Botão do mouse que move o desenho_. Ctrl+roda do mouse move na vertical, e Shift+roda do mouse move na horizontal.
 
 ### Digitar o zoom

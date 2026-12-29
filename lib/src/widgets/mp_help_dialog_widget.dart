@@ -6,11 +6,12 @@ import 'dart:math' as math;
 // InkWell, which needs a Material ancestor from that same library.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' as legacy show Material, MaterialType;
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart' show LogicalKeyboardKey, rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:mapiah/src/auxiliary/mp_help_shortcuts.dart';
 import 'package:mapiah/main.dart';
+import 'package:mapiah/src/auxiliary/mp_shortcut_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_url_launcher.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
@@ -165,6 +166,7 @@ class _MPHelpDialogBodyState extends State<_MPHelpDialogBody> {
     final String withoutComments = mpHelpForSystem(
       raw,
       _helpSystem,
+      macOSWords: kIsWeb ? MPShortcutAux.wordsOfSymbols() : null,
     ).replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '').trim();
     final String markdown = widget.compact
         ? mpRemoveLeadingHelpTitle(withoutComments)

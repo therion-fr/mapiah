@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:mapiah/src/auxiliary/mp_desktop_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_dialog_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/auxiliary/mp_platform.dart';
 import 'package:mapiah/src/auxiliary/mp_recent_projects_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_project_undo_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
@@ -42,9 +43,9 @@ class MPMenuBarController {
   MPWorkspaceWindowController get _window =>
       _locator.mpGeneralController.activeWindow;
 
-  /// Shows the menus from now on, on macOS.
+  /// Shows the menus from now on, on macOS. A browser has its own menu bar.
   void start() {
-    if (defaultTargetPlatform != TargetPlatform.macOS) {
+    if (MPPlatform.isWeb || (defaultTargetPlatform != TargetPlatform.macOS)) {
       return;
     }
 

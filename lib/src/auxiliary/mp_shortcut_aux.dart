@@ -72,6 +72,19 @@ class MPShortcutAux {
     ].join(_keySeparator);
   }
 
+  /// The word of each symbol of the modifiers of macOS, in the order [label]
+  /// writes them in a browser.
+  static Map<String, String> wordsOfSymbols() {
+    final AppLocalizations appLocalizations = mpLocator.appLocalizations;
+
+    return <String, String>{
+      _symbolicControl: appLocalizations.mpKeyCtrl,
+      _symbolicAlt: appLocalizations.mpKeyAlt,
+      _symbolicMeta: appLocalizations.mpKeyCommand,
+      _symbolicShift: appLocalizations.mpKeyShift,
+    };
+  }
+
   /// A key that types a character shows it in upper case; any other key
   /// shows its name.
   static String _triggerLabel(

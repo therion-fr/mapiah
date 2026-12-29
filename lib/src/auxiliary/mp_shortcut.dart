@@ -183,9 +183,11 @@ enum MPShortcut {
   ]),
 
   /// macOS has its own keys, ⌃⌘F, in the _View_ menu.
-  toggleFullScreen(<MPShortcutKeys>[
-    MPShortcutKeys(LogicalKeyboardKey.f11),
-  ], macOSKeys: <MPShortcutKeys>[]),
+  toggleFullScreen(
+    <MPShortcutKeys>[MPShortcutKeys(LogicalKeyboardKey.f11)],
+    macOSKeys: <MPShortcutKeys>[],
+    webKeys: <MPShortcutKeys>[],
+  ),
   toggleTextMode(<MPShortcutKeys>[MPShortcutKeys(LogicalKeyboardKey.f2)]),
 
   // The commands for the whole project.
@@ -415,28 +417,47 @@ enum MPShortcut {
     MPShortcutKeys(LogicalKeyboardKey.keyS, shift: true),
   ]),
   toggleVisibility(<MPShortcutKeys>[MPShortcutKeys(LogicalKeyboardKey.keyV)]),
-  zoomIn(<MPShortcutKeys>[
-    MPShortcutKeys.typed('='),
-    MPShortcutKeys.typed('+'),
-    MPShortcutKeys.typed('+', main: true),
-    MPShortcutKeys(LogicalKeyboardKey.equal, main: true),
-    MPShortcutKeys(LogicalKeyboardKey.equal, main: true, shift: true),
-    MPShortcutKeys(LogicalKeyboardKey.add, main: true),
-    MPShortcutKeys(LogicalKeyboardKey.numpadAdd, main: true),
-  ], isRepeating: true),
-  zoomOneToOne(<MPShortcutKeys>[
-    MPShortcutKeys.typed('1'),
-    MPShortcutKeys.typed('0', main: true),
-    MPShortcutKeys(LogicalKeyboardKey.digit0, main: true),
-    MPShortcutKeys(LogicalKeyboardKey.numpad0, main: true),
-  ]),
-  zoomOut(<MPShortcutKeys>[
-    MPShortcutKeys.typed('-'),
-    MPShortcutKeys.typed('_'),
-    MPShortcutKeys.typed('-', main: true),
-    MPShortcutKeys(LogicalKeyboardKey.minus, main: true),
-    MPShortcutKeys(LogicalKeyboardKey.numpadSubtract, main: true),
-  ], isRepeating: true),
+
+  /// A browser zooms the whole page with the main modifier.
+  zoomIn(
+    <MPShortcutKeys>[
+      MPShortcutKeys.typed('='),
+      MPShortcutKeys.typed('+'),
+      MPShortcutKeys.typed('+', main: true),
+      MPShortcutKeys(LogicalKeyboardKey.equal, main: true),
+      MPShortcutKeys(LogicalKeyboardKey.equal, main: true, shift: true),
+      MPShortcutKeys(LogicalKeyboardKey.add, main: true),
+      MPShortcutKeys(LogicalKeyboardKey.numpadAdd, main: true),
+    ],
+    webKeys: <MPShortcutKeys>[
+      MPShortcutKeys.typed('='),
+      MPShortcutKeys.typed('+'),
+    ],
+    isRepeating: true,
+  ),
+  zoomOneToOne(
+    <MPShortcutKeys>[
+      MPShortcutKeys.typed('1'),
+      MPShortcutKeys.typed('0', main: true),
+      MPShortcutKeys(LogicalKeyboardKey.digit0, main: true),
+      MPShortcutKeys(LogicalKeyboardKey.numpad0, main: true),
+    ],
+    webKeys: <MPShortcutKeys>[MPShortcutKeys.typed('1')],
+  ),
+  zoomOut(
+    <MPShortcutKeys>[
+      MPShortcutKeys.typed('-'),
+      MPShortcutKeys.typed('_'),
+      MPShortcutKeys.typed('-', main: true),
+      MPShortcutKeys(LogicalKeyboardKey.minus, main: true),
+      MPShortcutKeys(LogicalKeyboardKey.numpadSubtract, main: true),
+    ],
+    webKeys: <MPShortcutKeys>[
+      MPShortcutKeys.typed('-'),
+      MPShortcutKeys.typed('_'),
+    ],
+    isRepeating: true,
+  ),
   zoomToFile(<MPShortcutKeys>[MPShortcutKeys.typed('4')]),
   zoomToScrap(<MPShortcutKeys>[MPShortcutKeys.typed('3')]),
   zoomToSelection(<MPShortcutKeys>[MPShortcutKeys.typed('2')]),
@@ -452,6 +473,9 @@ enum MPShortcut {
   final List<MPShortcutKeys>? _linuxKeys;
   final List<MPShortcutKeys>? _windowsKeys;
 
+  /// The keys on the web, on every system, when the browser keeps some.
+  final List<MPShortcutKeys>? _webKeys;
+
   /// Whether the command repeats while its keys are held.
   final bool isRepeating;
 
@@ -460,14 +484,20 @@ enum MPShortcut {
     List<MPShortcutKeys>? macOSKeys,
     List<MPShortcutKeys>? linuxKeys,
     List<MPShortcutKeys>? windowsKeys,
+    List<MPShortcutKeys>? webKeys,
     this.isRepeating = false,
   }) : _defaultKeys = keys,
        _macOSKeys = macOSKeys,
        _linuxKeys = linuxKeys,
-       _windowsKeys = windowsKeys;
+       _windowsKeys = windowsKeys,
+       _webKeys = webKeys;
 
   /// The keys on the system in use.
-  List<MPShortcutKeys> get keys =>
+  List<MPShortcutKeys> get keys => keysFor(isWeb: kIsWeb);
+
+  /// The keys on the system in use, in a browser with [isWeb].
+  List<MPShortcutKeys> keysFor({required bool isWeb}) =>
+      (isWeb ? _webKeys : null) ??
       switch (defaultTargetPlatform) {
         TargetPlatform.macOS => _macOSKeys,
         TargetPlatform.linux => _linuxKeys,

@@ -1238,6 +1238,8 @@ In both, _Snap to inactive scraps_ adds the targets of the inactive scraps that 
 * ![Draw zoom rectangle button](assets/help/images/buttonZoomSelectionWindow.png "Draw zoom rectangle") _Draw zoom rectangle_ (5): drag on the canvas to draw a rectangle, and the part of the drawing inside it is shown.
 * ![Zoom out button](assets/help/images/buttonZoomOut.png "Zoom out") _Zoom out_ (-, _ or Ctrl+-).
 
+In the online version, Ctrl++, Ctrl+- and Ctrl+0 change the size of the whole page instead, as on any web page.
+
 **To pan**, drag with the right mouse button. To use the middle button (the wheel) instead, change the _Mouse button that pans the drawing_ setting. Ctrl+mouse wheel pans vertically, and Shift+mouse wheel pans horizontally.
 
 ### Type the zoom
