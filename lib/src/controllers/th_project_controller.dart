@@ -5179,11 +5179,14 @@ abstract class THProjectControllerBase with Store {
   ];
 
   /// Whether [node] is a file _Rename file…_ works on: a configuration,
-  /// `.th` or `.th2` file that isn't missing.
+  /// `.th` or `.th2` file that isn't missing. None is on the web, or when
+  /// `MPLocator.mpFileManager` renames the files instead.
   static bool isRenameableNode(THProjectNode? node) =>
-      (node is THConfigFileNode) ||
-      (node is THDataFileNode) ||
-      (node is TH2FileNode);
+      !MPPlatform.isWeb &&
+      (mpLocator.mpFileManager == null) &&
+      ((node is THConfigFileNode) ||
+          (node is THDataFileNode) ||
+          (node is TH2FileNode));
 
   /// What renaming the project file [filePath] to [newName] changes, or why
   /// it can't be done. Changes nothing. [includeLines] are those of

@@ -294,6 +294,9 @@ void main() {
     Future<void> openField(WidgetTester tester, String label) async {
       await tester.tap(row(label), buttons: kSecondaryButton);
       await tester.pumpAndSettle();
+
+      /// Not the entry of the desktop too, which renames on the disk.
+      expect(find.text('Rename file…'), findsNothing);
       await tester.ensureVisible(find.text('Renommer…'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Renommer…'));

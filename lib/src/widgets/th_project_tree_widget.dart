@@ -166,6 +166,10 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
             .whereType<THProjectUnincludedFileRow>()
             .map((THProjectUnincludedFileRow row) => row.path)
             .toList();
+        final int renamedIndex = (renamedNodeId == null)
+            ? -1
+            : _rowIndexOf(<String>{renamedNodeId});
+
         _hasLeadingEmptyState = root == null;
 
         if (pathsNeedingLoad.isNotEmpty && !filterActive && !isParsing) {
@@ -248,13 +252,10 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
                               SliverToBoxAdapter(child: emptyState()),
                             for (final THProjectTreeRowRun run
                                 in projectTreeRowRuns(visibleRows))
-                              SliverFixedExtentList.builder(
-                                itemExtent: run.extent,
-                                itemCount: run.count,
-                                itemBuilder: (
-                                  BuildContext context,
-                                  int index,
-                                ) => rowAt(run.firstIndex + index),
+                              ..._buildRun(
+                                run,
+                                renamedIndex: renamedIndex,
+                                rowAt: rowAt,
                               ),
                           ],
                   ),
@@ -265,6 +266,30 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
         );
       },
     );
+  }
+
+  /// The rows of [run], which have the same height: only the one at
+  /// [renamedIndex], with the field for the new name of its file, is higher.
+  static List<Widget> _buildRun(
+    THProjectTreeRowRun run, {
+    required int renamedIndex,
+    required Widget Function(int rowIndex) rowAt,
+  }) {
+    final int end = run.firstIndex + run.count;
+
+    Widget rows(int from, int to) => SliverFixedExtentList.builder(
+      itemExtent: run.extent,
+      itemCount: to - from,
+      itemBuilder: (BuildContext _, int index) => rowAt(from + index),
+    );
+
+    return ((renamedIndex < run.firstIndex) || (renamedIndex >= end))
+        ? <Widget>[rows(run.firstIndex, end)]
+        : <Widget>[
+            rows(run.firstIndex, renamedIndex),
+            SliverToBoxAdapter(child: rowAt(renamedIndex)),
+            rows(renamedIndex + 1, end),
+          ];
   }
 
   Widget _buildRow(
