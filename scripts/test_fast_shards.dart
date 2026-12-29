@@ -231,6 +231,7 @@ String _shardSource(List<String> files) {
     ..writeln('    ..mainWindow.showTree()')
     ..writeln('    ..mainWindow.setSidebarCollapsed(false);')
     ..writeln('  locator.thProjectUnincludedFilesController.resetForTesting();')
+    ..writeln('  locator.mpUnsavedChangesGuard.resetForTesting();')
     ..writeln(
       '  // An asset, such as a help page, still loading as its test ended would',
     )
