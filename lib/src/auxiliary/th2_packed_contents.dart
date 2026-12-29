@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:mapiah/src/constants/mp_constants.dart';
+import 'package:mapiah/src/auxiliary/mp_undo_compression.dart';
 
 /// A `TH2File.toMap()` map, whole or an end of a `TH2FileContentsPatch`,
 /// compressed: as a map, it takes many times the memory.
@@ -12,7 +11,7 @@ class TH2PackedContents {
 
   static final Codec<Object?, List<int>> _codec = json
       .fuse(utf8)
-      .fuse(GZipCodec(level: mpUndoHistoryCompressionLevel));
+      .fuse(MPUndoCompression.codec);
 
   final List<int> _compressed;
 

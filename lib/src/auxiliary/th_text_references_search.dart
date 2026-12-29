@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
-import 'dart:isolate';
-
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/elements/th_station_index/th_name_reference.dart';
 import 'package:mapiah/src/elements/th_station_index/th_object_with_id.dart';
@@ -82,7 +81,7 @@ class THTextReferencesSearch {
   }
 
   /// Big files are searched in another isolate, so the interface doesn't
-  /// freeze. Static, so the closure sent there holds only what it needs.
+  /// freeze. The web has none: there the search runs as the others. Static, so the closure sent there holds only what it needs.
   static Future<THTextReferencesFound> _run(
     THTextReferencesFinder find,
     List<THNameReferenceFile> thFiles,
@@ -96,9 +95,11 @@ class THTextReferencesSearch {
 
     return (length < mpBackgroundReferencesSearchMinLength)
         ? find(thFiles: thFiles, configFiles: configFiles)
-        : Isolate.run(
-            () => find(thFiles: thFiles, configFiles: configFiles),
-            debugName: 'References search',
+        : compute(
+            (THTextReferencesFinder find) =>
+                find(thFiles: thFiles, configFiles: configFiles),
+            find,
+            debugLabel: 'References search',
           );
   }
 }
