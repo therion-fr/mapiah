@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapiah/src/auxiliary/mp_memory_file_system.dart';
+import 'package:mapiah/src/auxiliary/mp_text_undo_history.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th2_text_edit_controller.dart';
 import 'package:mapiah/src/controllers/th_text_file_save_result.dart';
@@ -371,5 +372,53 @@ void main() {
     await writer.write(drawing);
     expect(inMemory('casse.th2'), contains('point 1 1'));
     expect(drawing.hasRedo, isTrue);
+  });
+
+  test('an undo that shows a text with errors writes nothing of it', () async {
+    final TH2FileEditController drawing = await enterText('plan.th2');
+    final TH2TextEditController session = drawing.textEditController!;
+
+    void step(String from, String to) => session.setContent(
+      session.content.replaceFirst(from, to),
+      undoMode: MPTextUndoMode.command,
+    );
+
+    step('point 1 1', 'point 1');
+    step('point 1 ', 'point 1 9 ');
+    step('5 5', '5 8');
+    await drawing.leaveTextMode();
+    expect(await writer.write(drawing), TH2FileSaveStatus.saved);
+
+    final Set<TH2FileSaveStatus> statuses = <TH2FileSaveStatus>{};
+    final Set<String> files = <String>{};
+
+    /// The writer comes at each moment of the undo.
+    Future<void> undoAndWrite() async {
+      drawing.requestUndo();
+
+      do {
+        statuses.add(await writer.write(drawing));
+        files.add(inMemory('plan.th2'));
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      } while (drawing.isOperationBusy);
+
+      statuses.add(await writer.write(drawing));
+      files.add(inMemory('plan.th2'));
+    }
+
+    await undoAndWrite();
+    expect(drawing.editMode, TH2EditMode.canvas);
+
+    final String before = inMemory('plan.th2');
+
+    expect(before, allOf(contains('point 1 9 '), contains('5 5')));
+    statuses.clear();
+    files.clear();
+    await undoAndWrite();
+    expect(drawing.editMode, TH2EditMode.text);
+    expect(drawing.textEditController!.diagnostics, isNotEmpty);
+    expect(statuses, contains(TH2FileSaveStatus.textHasProblems));
+    expect(files, <String>{before});
+    expect(writer.isUnsaved(drawing), isTrue);
   });
 }
