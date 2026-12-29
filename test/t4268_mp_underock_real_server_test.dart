@@ -27,7 +27,7 @@ import 'package:shared_preferences_platform_interface/types.dart';
 ///
 /// ```sh
 /// UNDEROCK_TEST_URL=http://127.0.0.1:8080 \
-///   flutter test test/t4189_mp_underock_real_server_test.dart
+///   flutter test test/t4268_mp_underock_real_server_test.dart
 /// ```
 ///
 /// It works in a draft of its own, which it deletes. The server needs an
