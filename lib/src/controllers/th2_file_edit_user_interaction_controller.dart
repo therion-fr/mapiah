@@ -439,6 +439,11 @@ abstract class TH2FileEditUserInteractionControllerBase with Store {
     required THCommandOption? option,
     required THCommandOptionType optionType,
   }) {
+    /// Nothing shows nor saves the drawing any more.
+    if (_th2FileEditController.isDisposed) {
+      return;
+    }
+
     if (option == null) {
       _prepareUnsetOption(optionType);
     } else {
@@ -845,7 +850,8 @@ abstract class TH2FileEditUserInteractionControllerBase with Store {
     required THCommandOptionType optionType,
     required String choice,
   }) {
-    if (!THCommandOption.isMultipleChoiceOptions(optionType)) {
+    if (_th2FileEditController.isDisposed ||
+        !THCommandOption.isMultipleChoiceOptions(optionType)) {
       return;
     }
 

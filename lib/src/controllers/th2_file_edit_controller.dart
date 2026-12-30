@@ -3703,6 +3703,8 @@ abstract class TH2FileEditControllerBase
   /// Goes back to selecting. Finishing a line or area being drawn may change
   /// the history.
   void _finishCanvasTool() {
+    overlayWindowController.closeOptionWindowsForHistory();
+
     if (_isEditLineMode) {
       stateController.setState(MPTH2FileEditStateType.selectEmptySelection);
     } else {
@@ -5150,7 +5152,9 @@ abstract class TH2FileEditControllerBase
   void _undoRedoDone() {
     updateUndoRedoStatus();
     selectionController.clearSelectedElementsAndSelectionHandleCenters();
-    overlayWindowController.clearOverlayWindows();
+    overlayWindowController
+      ..closeOptionWindowsForHistory()
+      ..clearOverlayWindows();
   }
 
   /// What undoing or redoing [step] will change. Null when nothing should be

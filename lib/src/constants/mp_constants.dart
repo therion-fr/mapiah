@@ -1934,3 +1934,12 @@ const String mpUnsavedTitleMark = '\u2022 ';
 const Duration mpMenuBarRefreshDelay = Duration(milliseconds: 100);
 
 const double mpProjectUndoDialogWidth = 480;
+
+/// The message that an option wasn't applied has several sentences: it needs
+/// more time than the 4 seconds of the other messages, and a larger text.
+const Duration mpOptionNotAppliedNoticeDuration = Duration(seconds: 20);
+const double mpOptionNotAppliedNoticeFontSize = 16;
+const Size mpOptionNotAppliedNoticeButtonMinimumSize = Size(88, 48);
+
+/// The most of the height of the window that its text takes.
+const double mpOptionNotAppliedNoticeMaxHeightShare = 0.4;

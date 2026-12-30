@@ -7,10 +7,16 @@ import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th_project_tree_ui_controller.dart';
 import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
+import 'package:mapiah/src/controllers/types/mp_window_type.dart';
+import 'package:mapiah/src/elements/command_options/th_command_option.dart';
+import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
+import 'package:mapiah/src/pages/th2_file_tabs_page.dart';
 import 'package:mapiah/src/underock/mp_underock_closed_tabs_dialog.dart';
 import 'package:mapiah/src/underock/mp_underock_file_manager.dart';
+import 'package:mapiah/src/widgets/mp_overlay_window_widget.dart';
 import 'package:mapiah/src/widgets/mp_workspace_window_scope.dart';
+import 'package:mapiah/src/widgets/options/mp_id_option_widget.dart';
 import 'package:mapiah/src/widgets/th_project_tree_node_widget.dart';
 import 'package:mapiah/src/widgets/th_project_tree_rename_field_widget.dart';
 import 'package:mapiah/src/widgets/th_project_tree_widget.dart';
@@ -150,6 +156,67 @@ void main() {
       expect(tree.isExpanded('file:$to'), isTrue);
       expect(tree.isExpanded('survey:$to:1'), isTrue);
       expect(tree.isExpanded('file:$from'), isFalse);
+    });
+
+    testWidgets('closes the option window of its drawing, with a message', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(start);
+
+      final TH2FileEditController drawing = (await tester.runAsync(
+        () => aux.openDrawing('plan.th2'),
+      ))!;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: aux.general.mainWindow.navigatorKey,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const TH2FileTabsPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      drawing.setActiveScrapByChildElement(drawing.th2File.elementByTHID('p1'));
+      drawing.selectionController.setSelectedElements(<THElement>[
+        drawing.th2File.elementByTHID('p1'),
+      ], setState: true);
+      drawing.optionEditController
+        ..showOptionsOverlayWindow()
+        ..performToggleOptionShownStatus(
+          optionType: THCommandOptionType.id,
+          outerAnchorPosition: const Offset(500, 300),
+          openerType: MPWindowType.commandOptions,
+        );
+      await tester.pumpAndSettle();
+      expect(find.byType(MPIDOptionWidget), findsOneWidget);
+
+      final Future<String?> renaming = rename('plan.th2', 'salle');
+      final String renamedPath = aux.fileSystem.pathOf('salle.th2');
+
+      TH2FileEditController? renamed() =>
+          aux.general.getTH2FileEditControllerIfExists(renamedPath);
+
+      for (int i = 0; (i < 200) && !(renamed()?.isFileLoaded ?? false); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+
+      await tester.pumpAndSettle();
+      expect(await renaming, isNull);
+      expect(find.byType(MPOverlayWindowWidget), findsNothing);
+      expect(
+        find.textContaining(
+          locator.appLocalizations.optionNotAppliedDrawingReadAgain,
+        ),
+        findsOneWidget,
+      );
+      expect(renamed()!.hasUnsavedChanges, isFalse);
+      expect(renamed()!.th2FileFocusNode.hasFocus, isTrue);
     });
 
     test('is renamed when only the answer is lost', () async {

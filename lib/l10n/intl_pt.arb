@@ -706,6 +706,8 @@
   "openAnotherProjectDialogTitle": "Abrir outro projeto?",
   "openFilesNotFound": "Arquivos não encontrados: {files}",
   "openNewMapiahWindowFailed": "Não foi possível abrir uma nova janela do Mapiah para {file}.",
+  "optionNotAppliedDrawingReadAgain": "O desenho foi lido de novo do arquivo, e a janela da opção foi fechada. O que você preencheu nela não foi aplicado. Para preencher de novo, selecione o mesmo elemento ou croqui e abra a opção.",
+  "optionNotAppliedUndoOrRedo": "Desfazer ou refazer uma alteração fecha a janela da opção. O que você preencheu nela não foi aplicado. Para preencher de novo, selecione o mesmo elemento ou croqui e abra a opção.",
   "parsingErrors": "Erros na interpretação do arquivo",
   "parsingWarnings": "Avisos na interpretação do arquivo",
   "projectFileLeftRenamedMessage": "{oldName} agora é {newName} no disco, mas o projeto ainda lê o nome antigo. Renomeie o arquivo de volta fora do Mapiah.",

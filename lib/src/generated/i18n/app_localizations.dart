@@ -3999,6 +3999,18 @@ abstract class AppLocalizations {
   /// **'Couldn\'t start a new Mapiah window for {file}.'**
   String openNewMapiahWindowFailed(Object file);
 
+  /// Message shown when a drawing is read again from its file while an option window with an OK button is open: the window closes and what was entered in it is lost. Used on: MPOptionNotAppliedNotice
+  ///
+  /// In en, this message translates to:
+  /// **'The drawing was read again from its file, and the option window closed. What you entered in it wasn\'t applied. To enter it again, select the same element or scrap, then open the option.'**
+  String get optionNotAppliedDrawingReadAgain;
+
+  /// Message shown when undo or redo closes an option window with an OK button: what was entered in it is lost. Used on: MPOptionNotAppliedNotice
+  ///
+  /// In en, this message translates to:
+  /// **'Undo and redo close the option window. What you entered in it wasn\'t applied. To enter it again, select the same element or scrap, then open the option.'**
+  String get optionNotAppliedUndoOrRedo;
+
   /// The label for the parsing errors dialog. Used on: MPErrorDialog.build
   ///
   /// In en, this message translates to:

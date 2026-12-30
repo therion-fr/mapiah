@@ -775,6 +775,13 @@ Para editar as opções de um croqui, clique com o botão direito na linha dele 
 
 Em um projeto, _Renomear croqui…_, na mesma janela, muda o ID do croqui e todas as referências a ele.
 
+**Muitas opções só são aplicadas quando você clica em _OK_.** A janela delas é fechada, e o que você preencheu nela se perde, nestes casos:
+
+* Você desfaz ou refaz uma alteração.
+* O Mapiah lê o desenho de novo do arquivo, por exemplo porque outro programa o alterou.
+
+Uma mensagem avisa. Para preencher de novo, selecione o mesmo elemento ou croqui e abra a opção.
+
 ### Fechar uma linha
 
 Mude a opção _Fechar_ de uma linha para _Ligado_ para fechar a linha. Se o início e o fim dela não estão no mesmo lugar, o Mapiah acrescenta um segmento de linha que os une:

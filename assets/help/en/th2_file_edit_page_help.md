@@ -775,6 +775,13 @@ To edit the options of a scrap, right-click its row in the project tree and choo
 
 In a project, _Rename scrap…_, in the same window, changes the ID of the scrap and every reference to it.
 
+**Many options are applied only when you click _OK_.** Their window closes, and what you entered in it is lost, in these cases:
+
+* You undo or redo a change.
+* Mapiah reads the drawing from its file again, for example because another program changed it.
+
+A message says so. To enter it again, select the same element or scrap, then open the option.
+
 ### Close a line
 
 Set the _Close_ option of a line to _On_ to close the line. If its start and its end aren't at the same place, Mapiah adds a line segment that joins them:

@@ -14,6 +14,7 @@ import 'package:flutter/widgets.dart' show GlobalKey, NavigatorState;
 import 'package:mapiah/src/auxiliary/mp_copy_element_result.dart';
 import 'package:mapiah/src/auxiliary/th_project_tree_visible_row.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/auxiliary/mp_replaced_drawing_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_text_to_user.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/mp_unsaved_changes_guard.dart';
@@ -501,6 +502,8 @@ abstract class MPGeneralControllerBase with Store {
     );
 
     if (window != null) {
+      _clearOverlayWindowsOf(normalizedFilename);
+
       final String? previousActiveFilename = window.activeFilename;
 
       window.removeTab(normalizedFilename);
@@ -910,8 +913,14 @@ abstract class MPGeneralControllerBase with Store {
   /// reopens or activates a tab: an open tab observes the replacement and a
   /// tab-less file stays tab-less.
   Future<TH2FileEditController> reloadTH2File(String filename) async {
-    final TH2FileEditController controller = _replaceTH2ControllerForReload(
-      _normalizeFilename(filename),
+    final String normalizedFilename = _normalizeFilename(filename);
+    late final TH2FileEditController controller;
+
+    MPReplacedDrawingAux.replace(
+      _t2hFileEditControllers[normalizedFilename],
+      newFilename: normalizedFilename,
+      replace: () =>
+          controller = _replaceTH2ControllerForReload(normalizedFilename),
     );
 
     await controller.load();
@@ -1111,9 +1120,14 @@ abstract class MPGeneralControllerBase with Store {
     }
   }
 
+  /// Closes the overlay windows of the drawing first, if [filename] is one:
+  /// they stay on the screen without it, and would change a drawing that is no
+  /// longer shown nor saved.
   @action
   void removeFileController({required String filename}) {
     final String normalizedFilename = _normalizeFilename(filename);
+
+    _clearOverlayWindowsOf(normalizedFilename);
 
     final TH2FileEditController? controller = _t2hFileEditControllers.remove(
       normalizedFilename,

@@ -2259,6 +2259,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get optionNotAppliedDrawingReadAgain =>
+      'The drawing was read again from its file, and the option window closed. What you entered in it wasn\'t applied. To enter it again, select the same element or scrap, then open the option.';
+
+  @override
+  String get optionNotAppliedUndoOrRedo =>
+      'Undo and redo close the option window. What you entered in it wasn\'t applied. To enter it again, select the same element or scrap, then open the option.';
+
+  @override
   String get parsingErrors => 'Parsing errors';
 
   @override

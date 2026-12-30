@@ -469,7 +469,11 @@ abstract class TH2FileEditStateControllerBase
   };
 
   void onButtonPressed(MPButtonType buttonType) {
-    if (!_noAutoCloseButtonTypes.contains(buttonType)) {
+    if ((buttonType == MPButtonType.undo) ||
+        (buttonType == MPButtonType.redo)) {
+      _th2FileEditController.overlayWindowController
+          .closeOptionWindowsForHistory();
+    } else if (!_noAutoCloseButtonTypes.contains(buttonType)) {
       _th2FileEditController.overlayWindowController
           .closeAutoDismissOverlayWindows();
     }

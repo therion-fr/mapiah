@@ -515,6 +515,31 @@ void main() {
     expect(host.panels.last.isClosed, isFalse);
   });
 
+  testWidgets('its panel and its option\'s close with the drawing', (
+    WidgetTester tester,
+  ) async {
+    await pumpPageWithDefaultOptions(tester);
+    fileController.optionEditController
+      ..setDefaultOptionsElementType(THElementType.point)
+      ..updateDefaultOptionsStateMap();
+    fileController.optionEditController.performToggleOptionShownStatus(
+      optionType: THCommandOptionType.text,
+      outerAnchorPosition: const Offset(240, 60),
+      fromPoppedOutType: MPWindowType.defaultOptions,
+    );
+    await tester.pumpAndSettle();
+    expect(host.subPanels.single.isClosed, isFalse);
+    expect(overlayWindowController.isOptionWithOKShown, isTrue);
+
+    mpLocator.mpGeneralController.closeProjectFileTabs(<String>[
+      fileController.filename,
+    ]);
+    await tester.pumpAndSettle();
+    expect(host.panels.single.closeCount, 1);
+    expect(host.subPanels.single.closeCount, 1);
+    expect(overlayWindowController.overlayWindows, isEmpty);
+  });
+
   group('second-level windows of a popped-out panel (step 7C2)', () {
     const Offset rowEdge = Offset(240, 60);
 

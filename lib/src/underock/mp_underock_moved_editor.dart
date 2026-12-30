@@ -3,6 +3,7 @@
 import 'dart:ui' show Offset;
 
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/auxiliary/mp_replaced_drawing_aux.dart';
 import 'package:mapiah/src/controllers/mp_general_controller.dart';
 import 'package:mapiah/src/controllers/mp_workspace_window_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
@@ -48,7 +49,7 @@ abstract final class MPUnderockMovedEditor {
         _project.activeSelectedNodeId == _project.nodeByCanonicalPath(from)?.id;
     final MPWorkspaceWindowController? window = _general.windowForFile(from);
 
-    runInAction(() {
+    void replace() => runInAction(() {
       _moveExpandedRows(from: from, to: to);
 
       if (window == null) {
@@ -74,6 +75,14 @@ abstract final class MPUnderockMovedEditor {
       /// The tabs observe their order, not their editors.
       _general.reorderFileTabs(window.openFileOrder.toList(), window: window);
     });
+
+    /// The message about the new name says what an option window loses.
+    MPReplacedDrawingAux.replace(
+      drawing,
+      newFilename: to,
+      replace: replace,
+      showsNotice: false,
+    );
 
     return () async {
       if (isSelected) {

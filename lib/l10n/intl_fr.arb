@@ -604,6 +604,8 @@
   "openAnotherProjectDialogTitle": "Ouvrir un autre projet ?",
   "openFilesNotFound": "Fichiers introuvables : {files}",
   "openNewMapiahWindowFailed": "Impossible d'ouvrir une nouvelle fenêtre Mapiah pour {file}.",
+  "optionNotAppliedDrawingReadAgain": "Le dessin a été relu depuis son fichier, et la fenêtre de l'option s'est fermée. Ce que vous y avez saisi n'a pas été appliqué. Pour le saisir de nouveau, sélectionnez le même élément ou le même scrap, puis ouvrez l'option.",
+  "optionNotAppliedUndoOrRedo": "Annuler ou rétablir une modification ferme la fenêtre de l'option. Ce que vous y avez saisi n'a pas été appliqué. Pour le saisir de nouveau, sélectionnez le même élément ou le même scrap, puis ouvrez l'option.",
   "parsingErrors": "Erreurs d'analyse",
   "parsingWarnings": "Avertissements d'analyse",
   "projectSearchBackToTreeTooltip": "Revenir à l'arbre du projet",

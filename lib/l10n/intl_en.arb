@@ -3413,6 +3413,16 @@
       "file": {}
     }
   },
+  "optionNotAppliedDrawingReadAgain": "The drawing was read again from its file, and the option window closed. What you entered in it wasn't applied. To enter it again, select the same element or scrap, then open the option.",
+  "@optionNotAppliedDrawingReadAgain": {
+    "description": "Message shown when a drawing is read again from its file while an option window with an OK button is open: the window closes and what was entered in it is lost. Used on: MPOptionNotAppliedNotice",
+    "type": "text"
+  },
+  "optionNotAppliedUndoOrRedo": "Undo and redo close the option window. What you entered in it wasn't applied. To enter it again, select the same element or scrap, then open the option.",
+  "@optionNotAppliedUndoOrRedo": {
+    "description": "Message shown when undo or redo closes an option window with an OK button: what was entered in it is lost. Used on: MPOptionNotAppliedNotice",
+    "type": "text"
+  },
   "parsingErrors": "Parsing errors",
   "@parsingErrors": {
     "description": "The label for the parsing errors dialog. Used on: MPErrorDialog.build",

@@ -2307,6 +2307,14 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get optionNotAppliedDrawingReadAgain =>
+      'Le dessin a été relu depuis son fichier, et la fenêtre de l\'option s\'est fermée. Ce que vous y avez saisi n\'a pas été appliqué. Pour le saisir de nouveau, sélectionnez le même élément ou le même scrap, puis ouvrez l\'option.';
+
+  @override
+  String get optionNotAppliedUndoOrRedo =>
+      'Annuler ou rétablir une modification ferme la fenêtre de l\'option. Ce que vous y avez saisi n\'a pas été appliqué. Pour le saisir de nouveau, sélectionnez le même élément ou le même scrap, puis ouvrez l\'option.';
+
+  @override
   String get parsingErrors => 'Erreurs d\'analyse';
 
   @override

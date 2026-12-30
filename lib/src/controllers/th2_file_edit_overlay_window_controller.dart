@@ -9,9 +9,11 @@ import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_option_edit_controller.dart';
 import 'package:mapiah/src/controllers/types/mp_global_key_widget_type.dart';
 import 'package:mapiah/src/controllers/types/mp_window_type.dart';
+import 'package:mapiah/src/elements/command_options/th_command_option.dart';
 import 'package:mapiah/src/elements/th2_file.dart';
 import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/widgets/factories/mp_overlay_window_factory.dart';
+import 'package:mapiah/src/widgets/mp_option_not_applied_notice.dart';
 import 'package:mapiah/src/widgets/mp_popped_out_overlay_window_scope.dart';
 import 'package:mapiah/src/widgets/types/mp_widget_position_type.dart';
 import 'package:material_ui/material_ui.dart';
@@ -571,6 +573,33 @@ abstract class TH2FileEditOverlayWindowControllerBase with Store {
   bool get isOptionWindowOpenInDrawingArea => autoDismissOverlayWindowTypes.any(
     (MPWindowType type) => _isOverlayWindowShown[type]! && !isPoppedOut(type),
   );
+
+  /// Whether the window of an option that is applied by its OK button is
+  /// shown: closing it otherwise loses what was entered in it. The options with
+  /// a few choices are applied by the click on one.
+  bool get isOptionWithOKShown {
+    final THCommandOptionType? optionType =
+        _th2FileEditController.optionEditController.currentOptionType;
+
+    return (optionType != null) &&
+        getIsOverlayWindowShown(MPWindowType.optionChoices) &&
+        !THCommandOption.isMultipleChoiceOptions(optionType);
+  }
+
+  /// Closes the option windows for an undo or a redo, and says so when what
+  /// was entered in one is lost.
+  void closeOptionWindowsForHistory() {
+    final bool closesOptionWithOK = isOptionWithOKShown;
+
+    closeAutoDismissOverlayWindows();
+
+    if (closesOptionWithOK) {
+      MPOptionNotAppliedNotice.show(
+        filename: _th2FileEditController.filename,
+        cause: MPOptionNotAppliedCause.undoOrRedo,
+      );
+    }
+  }
 
   /// Closes the option windows on Esc, with [panelType], the popped-out
   /// overlay window Esc was pressed in, if any. Returns false when there was

@@ -2280,6 +2280,14 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get optionNotAppliedDrawingReadAgain =>
+      'O desenho foi lido de novo do arquivo, e a janela da opção foi fechada. O que você preencheu nela não foi aplicado. Para preencher de novo, selecione o mesmo elemento ou croqui e abra a opção.';
+
+  @override
+  String get optionNotAppliedUndoOrRedo =>
+      'Desfazer ou refazer uma alteração fecha a janela da opção. O que você preencheu nela não foi aplicado. Para preencher de novo, selecione o mesmo elemento ou croqui e abra a opção.';
+
+  @override
   String get parsingErrors => 'Erros na interpretação do arquivo';
 
   @override

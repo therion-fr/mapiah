@@ -162,6 +162,12 @@ class MPUnderockFileRename {
       );
     }
 
+    final bool hasOptionWithOK =
+        MPLocator().mpGeneralController
+            .getTH2FileEditControllerIfExists(_fileSystem.pathOf(from))
+            ?.overlayWindowController
+            .isOptionWithOKShown ??
+        false;
     final MPUnderockMove move = await _reload.move(
       from: from,
       to: to,
@@ -176,11 +182,17 @@ class MPUnderockFileRename {
     }
 
     MPUnderockNotice.show(
-      MPUnderockMessages.renamed(
-        from: from.split('/').last,
-        to: to.split('/').last,
-        fixedLines: (result is MPUnderockData<int>) ? result.value : 0,
-      ),
+      <String>[
+        MPUnderockMessages.renamed(
+          from: from.split('/').last,
+          to: to.split('/').last,
+          fixedLines: (result is MPUnderockData<int>) ? result.value : 0,
+        ),
+
+        /// In this message, as it takes the place of the one before.
+        if (hasOptionWithOK)
+          MPLocator().appLocalizations.optionNotAppliedDrawingReadAgain,
+      ].join('\n\n'),
       actionLabel: isUndo ? null : MPUnderockMessages.undoRename,
       onAction: isUndo ? null : () => unawaited(_undo(from: from, to: to)),
     );
