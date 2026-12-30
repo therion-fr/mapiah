@@ -106,12 +106,17 @@ class MPShortcutKeys {
 /// the ones that work. The first keys of a command are the ones shown.
 enum MPShortcut {
   // The window.
+
+  /// The browsers keep these keys, and those of the other commands with empty
+  /// `webKeys`: a page doesn't get them, or can't stop what they do. See
+  /// `packaging/web/check-keys.mjs`.
   closeTab(
     <MPShortcutKeys>[MPShortcutKeys(LogicalKeyboardKey.keyW, main: true)],
     windowsKeys: <MPShortcutKeys>[
       MPShortcutKeys(LogicalKeyboardKey.keyW, main: true),
       MPShortcutKeys(LogicalKeyboardKey.f4, main: true),
     ],
+    webKeys: <MPShortcutKeys>[],
   ),
   help(
     <MPShortcutKeys>[MPShortcutKeys(LogicalKeyboardKey.f1)],
@@ -132,10 +137,12 @@ enum MPShortcut {
   ),
   newProject(<MPShortcutKeys>[
     MPShortcutKeys(LogicalKeyboardKey.keyN, main: true),
-  ]),
-  nextTab(<MPShortcutKeys>[
-    MPShortcutKeys(LogicalKeyboardKey.tab, control: true),
-  ], isRepeating: true),
+  ], webKeys: <MPShortcutKeys>[]),
+  nextTab(
+    <MPShortcutKeys>[MPShortcutKeys(LogicalKeyboardKey.tab, control: true)],
+    webKeys: <MPShortcutKeys>[],
+    isRepeating: true,
+  ),
 
   /// On the web, the page takes F6 to leave Mapiah: see `MPUnderockFocus`. It
   /// can't stop the key from coming here too.
@@ -163,14 +170,22 @@ enum MPShortcut {
   ]),
   openProjectAndRunTherion(<MPShortcutKeys>[
     MPShortcutKeys(LogicalKeyboardKey.keyT, main: true),
-  ]),
+  ], webKeys: <MPShortcutKeys>[]),
   previousPane(<MPShortcutKeys>[
     MPShortcutKeys(LogicalKeyboardKey.f6, shift: true),
   ], webKeys: <MPShortcutKeys>[]),
-  previousTab(<MPShortcutKeys>[
-    MPShortcutKeys(LogicalKeyboardKey.tab, control: true, shift: true),
-  ], isRepeating: true),
-  quit(<MPShortcutKeys>[MPShortcutKeys(LogicalKeyboardKey.keyQ, main: true)]),
+  previousTab(
+    <MPShortcutKeys>[
+      MPShortcutKeys(LogicalKeyboardKey.tab, control: true, shift: true),
+    ],
+    webKeys: <MPShortcutKeys>[],
+    isRepeating: true,
+  ),
+
+  /// Firefox keeps it on Linux and macOS, and Chromium on macOS.
+  quit(<MPShortcutKeys>[
+    MPShortcutKeys(LogicalKeyboardKey.keyQ, main: true),
+  ], webKeys: <MPShortcutKeys>[]),
   runTherion(<MPShortcutKeys>[MPShortcutKeys(LogicalKeyboardKey.keyT)]),
   save(<MPShortcutKeys>[MPShortcutKeys(LogicalKeyboardKey.keyS, main: true)]),
   saveAll(<MPShortcutKeys>[
@@ -219,13 +234,15 @@ enum MPShortcut {
     MPShortcutKeys(LogicalKeyboardKey.keyK, main: true, shift: true),
   ]),
 
-  /// For the file of the active tab.
+  /// For the file of the active tab. Chromium keeps these keys.
   renameFile(<MPShortcutKeys>[
     MPShortcutKeys(LogicalKeyboardKey.keyN, main: true, shift: true),
-  ]),
+  ], webKeys: <MPShortcutKeys>[]),
+
+  /// Firefox keeps these keys.
   renameScrap(<MPShortcutKeys>[
     MPShortcutKeys(LogicalKeyboardKey.keyP, main: true, shift: true),
-  ]),
+  ], webKeys: <MPShortcutKeys>[]),
   renameStation(<MPShortcutKeys>[
     MPShortcutKeys(LogicalKeyboardKey.keyR, main: true, shift: true),
   ]),
@@ -526,7 +543,8 @@ enum MPShortcut {
   };
 
   /// The keys shown: `Ctrl+Shift+A` on Linux and Windows, `⇧⌘A` on macOS.
-  String get label => keys.first.label;
+  /// Empty for a command without keys.
+  String get label => keys.firstOrNull?.label ?? '';
 
   /// [text] followed by the keys shown, if any, as in `Undo (Ctrl+Z)`.
   String tooltip(String text) => keys.isEmpty ? text : '$text ($label)';

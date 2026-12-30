@@ -104,9 +104,13 @@ On Linux and macOS, Mapiah also adds them to the recent files of the system. _Cl
 
 Creates a small Therion project and opens it. The button is in the project tree when no project is open.
 
+<!-- not-web -->
+
 Ctrl+N also works with a project open. The new project then takes its place, and Mapiah asks first about unsaved changes.
 
-1. Click _New project_, or press Ctrl+N.
+<!-- /not-web -->
+
+1. Click _New project_<!-- not-web -->, or press Ctrl+N<!-- /not-web -->.
 2. Click _Browse…_ to choose an existing folder, or _Create folder_ to make a new one.
 3. Check the project's name and the files listed.
 4. Click _Create_.
@@ -591,7 +595,11 @@ Renames a configuration, `.th` or `.th2` file on disk, and changes every line of
 4. Click _Rename_, or press Enter.
 5. Save the changed files.
 
+<!-- not-web -->
+
 To rename the file of the active tab, press Ctrl+Shift+N. With the focus in the row of a file in the project tree, it renames that file instead. On macOS, _Rename file…_ is also in the _Project_ menu of the menu bar, for that same file.
+
+<!-- /not-web -->
 
 **Save the changed files**
 
@@ -669,7 +677,7 @@ The same happens if a drawing lost its undo history, as when it was reloaded.
 
 Click _Run Therion_ in the top bar, or press T, to run Therion on the open project.
 
-With no project open, click _Run Therion_ in the project tree, or press Ctrl+T. You choose a project, and Mapiah opens it and runs Therion on it. If you choose a `.th` or `.th2` file, it only opens, and a message says why Therion didn't run.
+With no project open, click _Run Therion_ in the project tree<!-- not-web -->, or press Ctrl+T<!-- /not-web -->. You choose a project, and Mapiah opens it and runs Therion on it. If you choose a `.th` or `.th2` file, it only opens, and a message says why Therion didn't run.
 
 The button of the top bar is disabled when:
 
@@ -722,7 +730,11 @@ If a file can't be saved, Mapiah stops as with _Cancel_.
 
 The files are asked about in the order of the project tree. When you quit, Mapiah then asks about the files outside the project, in the order of their tabs. In the other cases those files stay open, so it doesn't ask about them.
 
+<!-- not-web -->
+
 Quitting with Ctrl+Q also asks and, on macOS, so does quitting from the Dock.
+
+<!-- /not-web -->
 
 The title of the window shows the name of the active file. While any file of the window has unsaved changes, a `•` comes before it. On macOS, the close button has a dot instead.
 

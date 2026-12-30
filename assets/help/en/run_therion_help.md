@@ -81,4 +81,8 @@ Some details:
 * _Rerun Therion_ (T): runs Therion again, with the same configuration file and the current run parameters. It is disabled while Therion is running.
 * _Close_ (Esc): closes the dialog. If Therion is still running, it is stopped.
 
+<!-- not-web -->
+
 With no project open, press Ctrl+T in the main window to choose a project and run Therion on it.
+
+<!-- /not-web -->

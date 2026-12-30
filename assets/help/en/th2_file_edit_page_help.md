@@ -123,8 +123,8 @@ To open a project or a file, press Ctrl+O. With no project open, you can also us
 
 Each open file has a tab at the top of the window. The active one is highlighted.
 
-* **Switch to a file**: click its tab, or press Ctrl+Tab<!-- macos: ⌃Tab --> for the next one and Ctrl+Shift+Tab<!-- macos: ⌃⇧Tab --> for the previous one. Each file keeps its state, so you can go from one to another without losing your work.
-* **Close a file**: click the **X** of its tab, or press Ctrl+W for the active one.
+* **Switch to a file**: click its tab<!-- not-web -->, or press Ctrl+Tab<!-- macos: ⌃Tab --> for the next one and Ctrl+Shift+Tab<!-- macos: ⌃⇧Tab --> for the previous one<!-- /not-web -->. Each file keeps its state, so you can go from one to another without losing your work.
+* **Close a file**: click the **X** of its tab<!-- not-web -->, or press Ctrl+W for the active one<!-- /not-web -->.
 * **Change the encoding of a `.th2` file**: click the _File properties_ button of its tab.
 * **Scroll the tabs**: drag them sideways, when there are too many to fit.
 * **See the full path of a file**: rest the pointer on its name.
@@ -821,7 +821,7 @@ You can move such a window anywhere, including to another monitor. Drag its titl
 
 It opens where it would open on the canvas. On Linux, the desktop chooses the place.
 
-_Close_, Esc or Ctrl+W closes it. It also closes by itself, such as when you click the canvas.
+Esc<!-- not-web -->, Ctrl+W<!-- /not-web --> or _Close_ closes it. It also closes by itself, such as when you click the canvas.
 
 Zoom, pan and undo keys pressed in it act on the drawing, but Delete and Backspace don't.
 

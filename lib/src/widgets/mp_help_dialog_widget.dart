@@ -166,6 +166,7 @@ class _MPHelpDialogBodyState extends State<_MPHelpDialogBody> {
     final String withoutComments = mpHelpForSystem(
       raw,
       _helpSystem,
+      isWeb: kIsWeb,
       macOSWords: kIsWeb ? MPShortcutAux.wordsOfSymbols() : null,
     ).replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '').trim();
     final String markdown = widget.compact

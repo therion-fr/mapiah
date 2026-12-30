@@ -4,11 +4,22 @@
 // press, with real keys: the X server sends them to the window of the browser. The keys of Playwright
 // can't tell. In Firefox it sends them from a script, so the answer of Flutter, a microtask, comes
 // after the browser has acted: Flutter and the browser then both move the selection.
-// Each browser runs on a virtual screen of its own, never on the screen of the person.
-// Needs Xvfb and xdotool.
+// It runs only in a container, `keys.Dockerfile`: a browser also reaches the desktop of the person
+// through D-Bus, which opens the dialogs to print or to choose a file there, whatever its screen is.
+// Each browser runs on a virtual screen of its own.
 // Usage: node packaging/web/check-keys.mjs <folder of the build> [chromium|firefox…]
+//
+// With --browser_keys, it instead tells which keys of Mapiah each browser keeps for itself, and which
+// ones it acts on when the page lets them through. It then checks that no command of the web version
+// has a key that a browser keeps.
+// Usage: node packaging/web/check-keys.mjs --browser_keys [chromium|chrome|firefox…]
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { promisify } from 'node:util';
 import * as playwright from 'playwright';
 import { serve } from './serve.mjs';
@@ -34,9 +45,43 @@ const CASES = [
   { key: 'Up', presses: 1 }, { key: 'Up', presses: 2 },
 ];
 
-const [folder, ...names] = process.argv.slice(2);
+// The keys tried with --browser_keys: those of `MPShortcut` on Linux with Ctrl, the function keys and
+// the letters with Alt, in the words of xdotool. The zoom keys and F11 are left to the browser.
+const TRIED_KEYS = [
+  ...['w', 'F4', 'n', 't', 'Tab', 'q', 'e', 'k', 'j', 'h', 'd', 'p', 's', 'o', 'f', 'l', 'g', 'i',
+    'm', 'a', 'c', 'v', 'x', 'y', 'z', 'bracketleft', 'bracketright', 'comma', 'slash', 'space',
+  ].map((key) => `ctrl+${key}`),
+  ...['n', 'Tab', 'p', 'c', 'i', 'j', 'k', 'e', 'r', 'a', 'b', 'o', 's', 'f', 'y', 'x', 'd', 'l', 'z',
+    'bracketleft', 'bracketright', 'question',
+  ].map((key) => `ctrl+shift+${key}`),
+  'F1', 'F2', 'F3', 'shift+F3', 'F10', 'shift+F10', 'alt+i', 'alt+k', 'alt+m', 'alt+shift+k',
+];
+// The keys that `MPShortcut` leaves out on the web. Ctrl+F4 closes a tab on Windows only.
+const LEFT_KEYS = [
+  'ctrl+w', 'ctrl+F4', 'ctrl+n', 'ctrl+t', 'ctrl+Tab', 'ctrl+shift+Tab', 'ctrl+q', 'ctrl+shift+n',
+  'ctrl+shift+p',
+];
+// xdotool adds Alt to the names of the function keys on a virtual screen, so it gets their key codes.
+const F1_CODE = 67;
+// How many browsers run at once with --browser_keys.
+const BROWSER_COUNT = 6;
+// The time a browser gets to act on a key.
+const ACTION_MS = 1_500;
+// How long the screen must stay the same before a key.
+const STILL_MS = 400;
+const STILL_TIMEOUT_MS = 15_000;
+
+if (!existsSync('/.dockerenv')) {
+  console.error('Run this check in its container only: see docs/saas/README.md. Outside of it, the '
+    + 'browsers open dialogs on your screen.');
+  process.exit(2);
+}
+
+const isBrowserKeys = process.argv[2] === '--browser_keys';
+const [folder, ...names] = isBrowserKeys ? [null, ...process.argv.slice(3)] : process.argv.slice(2);
 if (folder === undefined) {
-  console.error('usage: node packaging/web/check-keys.mjs <folder of the build> [chromium|firefox…]');
+  console.error('usage: node packaging/web/check-keys.mjs <folder of the build> [chromium|firefox…]\n'
+    + '       node packaging/web/check-keys.mjs --browser_keys [chromium|chrome|firefox…]');
   process.exit(2);
 }
 
@@ -50,8 +95,10 @@ async function startScreen() {
     server.stdio[3].once('data', (data) => resolve(data.toString().trim()));
   });
   // Without WAYLAND_DISPLAY, a browser can't open its window on the screen of the person.
+  // Without the session bus, it can't ask the desktop to show its file and print dialogs there.
   const { WAYLAND_DISPLAY, ...others } = process.env;
-  const env = { ...others, DISPLAY: `:${number}`, GDK_BACKEND: 'x11', MOZ_ENABLE_WAYLAND: '0' };
+  const env = { ...others, DISPLAY: `:${number}`, GDK_BACKEND: 'x11', MOZ_ENABLE_WAYLAND: '0',
+    DBUS_SESSION_BUS_ADDRESS: 'disabled:' };
   return { env, stop: () => server.kill() };
 }
 
@@ -131,6 +178,142 @@ async function check(name) {
     server?.close();
     screen.stop();
   }
+}
+
+// A page with a frame, as the shell has for Mapiah. The frame tells each key it receives. With
+// `cancels`, it stops the browser as Flutter does for a key that Mapiah uses: in a microtask. It then
+// stops the menu of the browser too, as Mapiah does.
+const framePage = (cancels) => `<!doctype html><title>Keys</title><script>
+  if (${cancels}) window.addEventListener('contextmenu', (event) => event.preventDefault());
+  window.addEventListener('keydown', (event) => {
+    if (['Control', 'Shift', 'Alt'].includes(event.key)) return;
+    if (${cancels}) queueMicrotask(() => event.preventDefault());
+    queueMicrotask(() => window.told({ hasAlt: event.altKey, isPrevented: event.defaultPrevented }));
+  });
+</script><p tabindex="0" id="target">Keys</p>`;
+
+// The key as xdotool takes it.
+const sentKey = (key) =>
+  key.replace(/F(\d+)$/, (_, number) => String(F1_CODE + Number(number) - 1));
+
+// Sends one key to a new browser with a profile of its own, and two tabs. Tells whether the frame
+// received it, whether it could stop the browser, and what the browser did.
+async function tryKey(name, key, cancels) {
+  const isChrome = name === 'chrome';
+  const profile = await mkdtemp(join(tmpdir(), 'mapiah-keys-'));
+  const server = createServer((request, response) => {
+    response.writeHead(200, { 'Content-Type': 'text/html' }).end(request.url === '/frame'
+      ? framePage(cancels)
+      : '<!doctype html><title>Test keys</title><iframe src="/frame"></iframe>');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const screen = await startScreen();
+  const run = (command, values, options) =>
+    promisify(execFile)(command, values, { env: screen.env, timeout: XDOTOOL_TIMEOUT_MS, ...options });
+  // The windows shown and the points of the screen.
+  const look = async () => ({
+    windows: (await run('xdotool', ['search', '--onlyvisible', '--name', '.']).catch(() => ({ stdout: '' })))
+      .stdout.trim().split('\n').length,
+    points: (await run('import', ['-window', 'root', '-depth', '8', 'rgb:-'],
+      { encoding: 'buffer', maxBuffer: 1 << 26 })).stdout,
+  });
+  let context;
+  try {
+    context = await playwright[isChrome ? 'chromium' : name].launchPersistentContext(profile, {
+      headless: false, env: screen.env, viewport: null, ...(isChrome && { channel: 'chrome' }),
+    });
+    const received = [];
+    await context.exposeBinding('told', (_, value) => { received.push(value); });
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const [other] = context.pages();
+    await other.goto('about:blank');
+    const page = await context.newPage();
+    await page.goto(origin);
+    await page.bringToFront();
+    const [target] = (await run('xdotool',
+      ['search', '--sync', '--onlyvisible', '--name', 'Test keys'])).stdout.trim().split('\n');
+    await run('xdotool', ['windowfocus', '--sync', target]);
+    if (name === 'firefox') {
+      // Playwright opened a window instead of a tab: a new tab, then back to the first one.
+      await new Promise((resolve) => { setTimeout(resolve, ACTION_MS); });
+      await run('xdotool', ['key', 'ctrl+t']);
+      await new Promise((resolve) => { setTimeout(resolve, ACTION_MS); });
+      await run('xdotool', ['key', 'ctrl+Tab']);
+      await page.waitForFunction(() => document.visibilityState === 'visible');
+    }
+    await page.frames()[1].locator('#target').focus();
+    // Waits until nothing moves on the screen.
+    const deadline = Date.now() + STILL_TIMEOUT_MS;
+    let before = await look();
+    for (;;) {
+      await new Promise((resolve) => { setTimeout(resolve, STILL_MS); });
+      const now = await look();
+      const isStill = now.points.equals(before.points);
+      before = now;
+      if (isStill) break;
+      assert.ok(Date.now() < deadline, `${name}, ${key}: the screen never stays the same`);
+    }
+    const pageCount = context.pages().length;
+    let isStopped = false;
+    context.on('close', () => { isStopped = true; });
+
+    await run('xdotool', ['key', '--clearmodifiers', sentKey(key)]);
+    await new Promise((resolve) => { setTimeout(resolve, ACTION_MS); });
+
+    assert.ok(received.every(({ hasAlt }) => hasAlt === key.includes('alt')), `${key}: other key sent`);
+
+    const after = await look();
+    const actions = [
+      [isStopped, 'quits'],
+      [!isStopped && page.isClosed(), 'closes the tab'],
+      [after.windows > before.windows, 'opens a window'],
+      [context.pages().length > pageCount, 'opens a tab'],
+      [!after.points.equals(before.points), 'changes the screen'],
+    ].filter(([isTrue]) => isTrue).map(([, action]) => action);
+    return {
+      isReceived: received.length > 0, isPrevented: received.some((told) => told.isPrevented),
+      action: actions[0] ?? '',
+    };
+  } finally {
+    await context?.close().catch(() => {});
+    server.close();
+    screen.stop();
+    await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+}
+
+// Tries each key twice in each browser, and fails if a key that Mapiah has on the web is kept.
+async function checkBrowserKeys(browsers) {
+  const tries = browsers.flatMap((name) => TRIED_KEYS.map((key) => ({ name, key })));
+  const results = new Map();
+  const queue = [...tries];
+  await Promise.all(Array.from({ length: BROWSER_COUNT }, async () => {
+    for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+      const { name, key } = next;
+      results.set(`${name} ${key}`, {
+        cancelled: await tryKey(name, key, true), left: await tryKey(name, key, false),
+      });
+    }
+  }));
+  const wrong = [];
+  console.log('| Key | Browser | Received | Cancelled | Acts although cancelled | Acts when left |');
+  console.log('|---|---|---|---|---|---|');
+  for (const key of TRIED_KEYS) {
+    for (const name of browsers) {
+      const { cancelled, left } = results.get(`${name} ${key}`);
+      const yes = (value) => (value ? 'yes' : 'no');
+      console.log(`| ${key} | ${name} | ${yes(cancelled.isReceived)} | ${yes(cancelled.isPrevented)} | `
+        + `${cancelled.action || '-'} | ${left.action || '-'} |`);
+      const isKept = !cancelled.isReceived || cancelled.action !== '';
+      if (isKept && !LEFT_KEYS.includes(key)) wrong.push(`${key} in ${name}`);
+    }
+  }
+  assert.deepEqual(wrong, [], 'keys of Mapiah that a browser keeps');
+}
+
+if (isBrowserKeys) {
+  await checkBrowserKeys(names.length > 0 ? names : ['chromium', 'firefox']);
+  process.exit();
 }
 
 const browsers = names.length > 0 ? names : ['chromium', 'firefox'];

@@ -86,24 +86,36 @@ la touche, mais sa réponse arrive après l'action du navigateur. Les deux agiss
 
 Il faut essayer ces touches à la main, ou avec `xdotool`.
 
-### Essayer les touches de sélection
+### Essayer les vraies touches
 
-`check-keys.mjs` vérifie que Maj+↓ et Maj+↑ étendent la sélection d'une ligne par pression, puis que
-Suppr n'enlève que ces lignes. `xdotool` envoie de vraies touches aux navigateurs de Playwright.
-Chaque navigateur s'ouvre sur un écran virtuel : l'essai n'utilise ni l'écran ni le clavier de la
-personne. Cet essai est manuel : la CI ne le lance pas. Il dure moins d'une minute.
+`check-keys.mjs` envoie de vraies touches, avec `xdotool`, à des navigateurs ouverts sur un écran
+virtuel. Il a deux essais :
 
-1. Suivre les étapes 1 et 2 ci-dessus.
-2. Installer les deux programmes nécessaires, sous Linux :
+- **Les touches de sélection.** Maj+↓ et Maj+↑ étendent la sélection d'une ligne par pression, puis
+  Suppr n'enlève que ces lignes. Cet essai dure moins d'une minute.
+- **Les touches du navigateur**, avec `--browser_keys`. L'essai dit, pour chaque touche de Mapiah, si
+  la page la reçoit et si le navigateur agit quand même. Il échoue si le navigateur garde une touche
+  que Mapiah emploie sur le web. Il dure environ cinq minutes.
+
+**Lancer cet essai seulement dans son conteneur.** Un écran virtuel ne suffit pas : par D-Bus, un
+navigateur ouvre ses dialogues d'impression et de fichier sur l'écran de la personne. Le script
+refuse donc de démarrer hors d'un conteneur. Ne donner au conteneur ni `/run/user`, ni
+`/tmp/.X11-unix`, ni `DISPLAY`. La CI ne lance pas cet essai.
+
+1. Suivre l'étape 1 ci-dessus, puis lancer `npm --prefix packaging/web ci`.
+2. Construire l'image des navigateurs :
 
    ```sh
-   sudo apt-get install -y xvfb xdotool
+   docker build -t mapiah-web-keys - < packaging/web/keys.Dockerfile
    ```
 
-3. Lancer l'essai :
+3. Lancer les essais :
 
    ```sh
-   node packaging/web/check-keys.mjs build/web_underock chromium firefox
+   docker run --rm --init --network none --shm-size 2g -v "$PWD:/mapiah:ro" -w /mapiah \
+       mapiah-web-keys node packaging/web/check-keys.mjs build/web_underock chromium firefox
+   docker run --rm --init --network none --shm-size 2g -v "$PWD:/mapiah:ro" -w /mapiah \
+       mapiah-web-keys node packaging/web/check-keys.mjs --browser_keys chromium chrome firefox
    ```
 
 ## Touches partagées avec le navigateur
@@ -117,3 +129,23 @@ personne. Cet essai est manuel : la CI ne le lance pas. Il dure moins d'une minu
 - **F11** met le navigateur en plein écran.
 - Sur macOS, les menus et l'aide nomment les touches avec des mots : « Commande », pas « ⌘ ». Les
   polices de la version web n'ont pas ces symboles.
+- **Huit commandes n'ont pas de touche sur le web**, car au moins un navigateur garde la leur. Les
+  menus, les infobulles et l'aide n'en montrent pas. Les accès par clic qui existent restent.
+
+  | Commande | Touche du bureau | Qui la garde, sous Linux |
+  |---|---|---|
+  | Fermer l'onglet | Ctrl+W, et Ctrl+F4 sous Windows | Chromium, Chrome et Firefox |
+  | Nouveau projet | Ctrl+N | Chromium, Chrome et Firefox |
+  | Ouvrir un projet et lancer Therion | Ctrl+T | Chromium, Chrome et Firefox |
+  | Onglet suivant ou précédent | Ctrl+Tab, Ctrl+Maj+Tab | Chromium, Chrome et Firefox |
+  | Quitter | Ctrl+Q | Firefox |
+  | Renommer un fichier | Ctrl+Maj+N | Chromium et Chrome |
+  | Renommer un scrap | Ctrl+Maj+P | Firefox |
+
+  Mesuré le 30 décembre 2026 avec `check-keys.mjs --browser_keys`. Windows, macOS, Edge et Safari
+  ne sont pas mesurés.
+- **Dans le dessin, une touche de Mapiah avec Ctrl (ou Commande) n'arrive jamais au navigateur**, même
+  si sa commande n'a rien à faire. Sans ligne choisie, Ctrl+J n'ouvre donc pas les téléchargements.
+  La règle est dans `MPBrowserKeys`. Elle ne vaut ni dans un texte, ni dans un dialogue.
+- **Pour retirer une touche du web** : donner un `webKeys` à sa commande dans `MPShortcut`, puis la
+  marquer dans l'aide avec `<!-- web: — -->` ou `<!-- not-web -->`. `t4304` vérifie les deux.

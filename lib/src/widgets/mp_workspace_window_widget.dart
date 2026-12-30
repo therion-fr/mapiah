@@ -4,9 +4,11 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:mapiah/src/auxiliary/mp_browser_keys.dart';
 import 'package:mapiah/src/auxiliary/mp_edit_command_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_project_command_start.dart';
 import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
@@ -1632,6 +1634,11 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
     }
   }
 
+  /// Whether the active tab shows a drawing and no text has the focus.
+  bool get _isInDrawing =>
+      (_getActiveController()?.editMode == TH2EditMode.canvas) &&
+      !_isTextInputFocused();
+
   Widget _withShortcuts(Widget child) {
     final Map<MPShortcut, VoidCallback> commands = _commands();
 
@@ -1680,7 +1687,13 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
           }
         }
 
-        return KeyEventResult.ignored;
+        return MPBrowserKeys.isStopped(
+              event,
+              isWeb: kIsWeb,
+              isInDrawing: _isInDrawing,
+            )
+            ? KeyEventResult.handled
+            : KeyEventResult.ignored;
       },
       child: child,
     );

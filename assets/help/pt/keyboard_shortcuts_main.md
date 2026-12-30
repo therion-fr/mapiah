@@ -28,18 +28,18 @@ No macOS, Control+clique faz o que faz um clique com o botão direito, em todo o
 | Abrir o menu do botão direito                             | Shift+F10<!-- linux: Shift+F10 ou a tecla Menu --><!-- windows: Shift+F10 ou a tecla Menu --><!-- macos: ⌃Return --> |
 | Abrir o menu _Mais ações_                                 | F10<!-- macos: — -->                                                                                                 |
 | Abrir projeto/arquivo                                     | Ctrl+O ou Ctrl+Shift+O                                                                                               |
-| Abrir um projeto e executar o Therion, sem projeto aberto | Ctrl+T                                                                                                               |
+| Abrir um projeto e executar o Therion, sem projeto aberto | Ctrl+T<!-- web: — -->                                                                                                |
 | Ajuda                                                     | F1<!-- macos: F1 ou ⌘? -->                                                                                           |
 | Atalhos de teclado                                        | Ctrl+K<!-- linux: Ctrl+K ou Ctrl+? -->                                                                               |
 | Executar o Therion no projeto aberto                      | T                                                                                                                    |
-| Fechar a aba ativa                                        | Ctrl+W<!-- windows: Ctrl+W ou Ctrl+F4 -->                                                                            |
-| Ir para a aba anterior                                    | Ctrl+Shift+Tab<!-- macos: ⌃⇧Tab -->                                                                                  |
+| Fechar a aba ativa                                        | Ctrl+W<!-- windows: Ctrl+W ou Ctrl+F4 --><!-- web: — -->                                                             |
+| Ir para a aba anterior                                    | Ctrl+Shift+Tab<!-- macos: ⌃⇧Tab --><!-- web: — -->                                                                   |
 | Ir para a parte anterior da janela                        | Shift+F6                                                                                                             |
-| Ir para a próxima aba                                     | Ctrl+Tab<!-- macos: ⌃Tab -->                                                                                         |
+| Ir para a próxima aba                                     | Ctrl+Tab<!-- macos: ⌃Tab --><!-- web: — -->                                                                          |
 | Ir para a próxima parte da janela                         | F6                                                                                                                   |
-| Novo projeto                                              | Ctrl+N                                                                                                               |
+| Novo projeto                                              | Ctrl+N<!-- web: — -->                                                                                                |
 | Pesquisar em todos os arquivos do projeto                 | Ctrl+Shift+F                                                                                                         |
-| Sair do Mapiah                                            | Ctrl+Q                                                                                                               |
+| Sair do Mapiah                                            | Ctrl+Q<!-- web: — -->                                                                                                |
 | Salvar o arquivo ativo                                    | Ctrl+S                                                                                                               |
 | Salvar o arquivo ativo com outro nome                     | Ctrl+Shift+S                                                                                                         |
 | Salvar todos os arquivos com alterações não salvas        | Ctrl+Shift+E                                                                                                         |
@@ -77,9 +77,9 @@ No diálogo, você sempre pode escolher outra coisa.
 | Fixar base              | Ctrl+Shift+D                    |
 | Joins                   | Ctrl+Shift+K                    |
 | Juntar                  | Ctrl+Shift+J<!-- macos: ⌥⌘J --> |
-| Renomear arquivo        | Ctrl+Shift+N                    |
+| Renomear arquivo        | Ctrl+Shift+N<!-- web: — -->     |
 | Renomear base           | Ctrl+Shift+R                    |
-| Renomear croqui         | Ctrl+Shift+P                    |
+| Renomear croqui         | Ctrl+Shift+P<!-- web: — -->     |
 | Renomear topografia     | Ctrl+Shift+Y                    |
 | Sistemas de coordenadas | Ctrl+Shift+C                    |
 

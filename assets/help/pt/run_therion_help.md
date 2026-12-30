@@ -81,4 +81,8 @@ Alguns detalhes:
 * _Reexecutar Therion_ (T): executa o Therion de novo, com o mesmo arquivo de configuração e os parâmetros de execução atuais. Fica desabilitado enquanto o Therion está sendo executado.
 * _Fechar_ (Esc): fecha o diálogo. Se o Therion ainda está sendo executado, ele é interrompido.
 
+<!-- not-web -->
+
 Sem projeto aberto, pressione Ctrl+T na janela principal para escolher um projeto e executar o Therion nele.
+
+<!-- /not-web -->

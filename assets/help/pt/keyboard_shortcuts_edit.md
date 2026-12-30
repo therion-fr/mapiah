@@ -36,26 +36,26 @@ No macOS, Control+clique faz o que faz um clique com o botão direito, em todo o
 | Abrir o menu do botão direito                             | Shift+F10<!-- linux: Shift+F10 ou a tecla Menu --><!-- windows: Shift+F10 ou a tecla Menu --><!-- macos: ⌃Return --> |
 | Abrir o menu _Mais ações_                                 | F10<!-- macos: — -->                                                                                                 |
 | Abrir projeto/arquivo                                     | Ctrl+O ou Ctrl+Shift+O                                                                                               |
-| Abrir um projeto e executar o Therion, sem projeto aberto | Ctrl+T                                                                                                               |
+| Abrir um projeto e executar o Therion, sem projeto aberto | Ctrl+T<!-- web: — -->                                                                                                |
 | Ajuda                                                     | F1<!-- macos: F1 ou ⌘? -->                                                                                           |
 | Alternar entre área de desenho e modo texto (`.th2`)      | F2                                                                                                                   |
 | Atalhos de teclado                                        | Ctrl+K<!-- linux: Ctrl+K ou Ctrl+? -->                                                                               |
 | Desfazer                                                  | Ctrl+Z                                                                                                               |
 | Executar o Therion                                        | T                                                                                                                    |
-| Fechar a aba ativa                                        | Ctrl+W<!-- windows: Ctrl+W ou Ctrl+F4 -->                                                                            |
-| Ir para a aba anterior                                    | Ctrl+Shift+Tab<!-- macos: ⌃⇧Tab -->                                                                                  |
+| Fechar a aba ativa                                        | Ctrl+W<!-- windows: Ctrl+W ou Ctrl+F4 --><!-- web: — -->                                                             |
+| Ir para a aba anterior                                    | Ctrl+Shift+Tab<!-- macos: ⌃⇧Tab --><!-- web: — -->                                                                   |
 | Ir para a parte anterior da janela                        | Shift+F6                                                                                                             |
-| Ir para a próxima aba                                     | Ctrl+Tab<!-- macos: ⌃Tab -->                                                                                         |
+| Ir para a próxima aba                                     | Ctrl+Tab<!-- macos: ⌃Tab --><!-- web: — -->                                                                          |
 | Ir para a próxima parte da janela                         | F6                                                                                                                   |
-| Novo projeto                                              | Ctrl+N                                                                                                               |
+| Novo projeto                                              | Ctrl+N<!-- web: — -->                                                                                                |
 | Refazer                                                   | Ctrl+Shift+Z ou Ctrl+Y                                                                                               |
-| Sair do Mapiah                                            | Ctrl+Q                                                                                                               |
+| Sair do Mapiah                                            | Ctrl+Q<!-- web: — -->                                                                                                |
 | Salvar arquivo                                            | Ctrl+S                                                                                                               |
 | Salvar arquivo como                                       | Ctrl+Shift+S                                                                                                         |
 | Salvar todos os arquivos com alterações não salvas        | Ctrl+Shift+E                                                                                                         |
 | Tela cheia, ativar e desativar                            | F11<!-- macos: ⌃⌘F -->                                                                                               |
 
-Você pode manter pressionadas as teclas de alguns comandos para repeti-los: desfazer, refazer, aumentar e diminuir o zoom, avançar e recuar elementos, próxima aba e aba anterior, e próxima ocorrência e ocorrência anterior num texto. Enquanto desenha uma linha, mantenha Backspace pressionado para excluir os últimos pontos dela, um a um. As configurações do seu sistema decidem a velocidade da repetição.
+Você pode manter pressionadas as teclas de alguns comandos para repeti-los: desfazer, refazer, aumentar e diminuir o zoom, avançar e recuar elementos<!-- not-web -->, próxima aba e aba anterior<!-- /not-web -->, e próxima ocorrência e ocorrência anterior num texto. Enquanto desenha uma linha, mantenha Backspace pressionado para excluir os últimos pontos dela, um a um. As configurações do seu sistema decidem a velocidade da repetição.
 
 ### Sem o mouse
 
@@ -263,9 +263,9 @@ No diálogo, você sempre pode escolher outra coisa.
 | Fixar base              | Ctrl+Shift+D                    |
 | Joins                   | Ctrl+Shift+K                    |
 | Juntar                  | Ctrl+Shift+J<!-- macos: ⌥⌘J --> |
-| Renomear arquivo        | Ctrl+Shift+N                    |
+| Renomear arquivo        | Ctrl+Shift+N<!-- web: — -->     |
 | Renomear base           | Ctrl+Shift+R                    |
-| Renomear croqui         | Ctrl+Shift+P                    |
+| Renomear croqui         | Ctrl+Shift+P<!-- web: — -->     |
 | Renomear topografia     | Ctrl+Shift+Y                    |
 | Sistemas de coordenadas | Ctrl+Shift+C                    |
 

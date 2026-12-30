@@ -17,6 +17,10 @@
 /// * `Ctrl+Space<!-- macos: ⌥Esc -->` gives the keys of a system, `linux`,
 ///   `macos` or `windows`, when they aren't the ones written, or on macOS the
 ///   same ones with Command. Several can follow each other.
+/// * `Ctrl+W<!-- web: — -->` gives the keys in a browser, on every system:
+///   there, it wins over the marks of the systems, in any order.
+/// * `<!-- not-web -->` and `<!-- /not-web -->` enclose what isn't shown in a
+///   browser, such as a sentence about keys that it keeps for itself.
 enum MPHelpSystem { linux, macos, windows }
 
 final RegExp _keysNote = RegExp(
@@ -24,12 +28,19 @@ final RegExp _keysNote = RegExp(
   dotAll: true,
 );
 
+final RegExp _notWeb = RegExp(
+  r'<!--\s*not-web\s*-->.*?<!--\s*/not-web\s*-->',
+  dotAll: true,
+);
+
+const String _webMark = 'web';
+
 final RegExp _systemKeys = RegExp(
-  r'([^\s_*(|]+)((?:<!--\s*(?:linux|macos|windows):.*?-->)+)',
+  r'([^\s_*(|]+)((?:<!--\s*(?:linux|macos|web|windows):.*?-->)+)',
 );
 
 final RegExp _systemKeysMark = RegExp(
-  r'<!--\s*(linux|macos|windows):\s*(.*?)\s*-->',
+  r'<!--\s*(linux|macos|web|windows):\s*(.*?)\s*-->',
 );
 
 /// A combination with Ctrl, Alt or Shift: its modifiers and, for a key instead
@@ -69,12 +80,14 @@ String _inWords(String text, Map<String, String> words) =>
       return (match.group(2) == null) ? keys : '$keys+';
     });
 
-/// [markdown] with the keys of [system]. [macOSWords] gives the word of each
+/// [markdown] with the keys of [system], in a browser with [isWeb].
+/// [macOSWords] gives the word of each
 /// symbol of the keys of macOS, where these can't be shown, in the order the
 /// modifiers are written.
 String mpHelpForSystem(
   String markdown,
   MPHelpSystem system, {
+  bool isWeb = false,
   Map<String, String>? macOSWords,
 }) {
   if (!mpHasHelpKeysNote(markdown)) {
@@ -85,20 +98,23 @@ String mpHelpForSystem(
       (macOSWords == null) ? keys : _inWords(keys, macOSWords);
 
   final List<String> given = <String>[];
-  final String marked = markdown.replaceAll(_keysNote, '').replaceAllMapped(
-    _systemKeys,
-    (Match match) {
-      for (final Match mark in _systemKeysMark.allMatches(match.group(2)!)) {
-        if (mark.group(1) == system.name) {
-          given.add(shown(mark.group(2)!));
+  final String page = markdown.replaceAll(_keysNote, '');
+  final String marked = (isWeb ? page.replaceAll(_notWeb, '') : page)
+      .replaceAllMapped(_systemKeys, (Match match) {
+        final Map<String, String> marks = <String, String>{
+          for (final Match mark in _systemKeysMark.allMatches(match.group(2)!))
+            mark.group(1)!: mark.group(2)!,
+        };
+        final String? keys =
+            (isWeb ? marks[_webMark] : null) ?? marks[system.name];
 
-          return _protected;
+        if (keys == null) {
+          return match.group(1)!;
         }
-      }
+        given.add(shown(keys));
 
-      return match.group(1)!;
-    },
-  );
+        return _protected;
+      });
   final String converted = system != MPHelpSystem.macos
       ? marked
       : marked.replaceAllMapped(_keys, (Match match) {

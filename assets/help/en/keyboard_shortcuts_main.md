@@ -24,21 +24,21 @@ On macOS, Control+click does what a right click does, everywhere in Mapiah. To s
 
 | Function                                             | Shortcut                                                                                                             |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Close the active tab                                 | Ctrl+W<!-- windows: Ctrl+W or Ctrl+F4 -->                                                                            |
+| Close the active tab                                 | Ctrl+W<!-- windows: Ctrl+W or Ctrl+F4 --><!-- web: — -->                                                             |
 | Full screen, on and off                              | F11<!-- macos: ⌃⌘F -->                                                                                               |
 | Go to the next part of the window                    | F6                                                                                                                   |
-| Go to the next tab                                   | Ctrl+Tab<!-- macos: ⌃Tab -->                                                                                         |
+| Go to the next tab                                   | Ctrl+Tab<!-- macos: ⌃Tab --><!-- web: — -->                                                                          |
 | Go to the previous part of the window                | Shift+F6                                                                                                             |
-| Go to the previous tab                               | Ctrl+Shift+Tab<!-- macos: ⌃⇧Tab -->                                                                                  |
+| Go to the previous tab                               | Ctrl+Shift+Tab<!-- macos: ⌃⇧Tab --><!-- web: — -->                                                                   |
 | Help                                                 | F1<!-- macos: F1 or ⌘? -->                                                                                           |
 | Keyboard shortcuts                                   | Ctrl+K<!-- linux: Ctrl+K or Ctrl+? -->                                                                               |
-| New project                                          | Ctrl+N                                                                                                               |
-| Open a project and run Therion, with no project open | Ctrl+T                                                                                                               |
+| New project                                          | Ctrl+N<!-- web: — -->                                                                                                |
+| Open a project and run Therion, with no project open | Ctrl+T<!-- web: — -->                                                                                                |
 | Open project/file                                    | Ctrl+O or Ctrl+Shift+O                                                                                               |
 | Open the _More actions_ menu                         | F10<!-- macos: — -->                                                                                                 |
 | Open the right-click menu                            | Shift+F10<!-- linux: Shift+F10 or the Menu key --><!-- windows: Shift+F10 or the Menu key --><!-- macos: ⌃Return --> |
 | Open the settings                                    | Ctrl+,                                                                                                               |
-| Quit Mapiah                                          | Ctrl+Q                                                                                                               |
+| Quit Mapiah                                          | Ctrl+Q<!-- web: — -->                                                                                                |
 | Run Therion on the open project                      | T                                                                                                                    |
 | Save all files with unsaved changes                  | Ctrl+Shift+E                                                                                                         |
 | Save the active file                                 | Ctrl+S                                                                                                               |
@@ -78,8 +78,8 @@ In the dialog, you can always choose something else.
 | Fix station        | Ctrl+Shift+D                    |
 | Join               | Ctrl+Shift+J<!-- macos: ⌥⌘J --> |
 | Joins              | Ctrl+Shift+K                    |
-| Rename file        | Ctrl+Shift+N                    |
-| Rename scrap       | Ctrl+Shift+P                    |
+| Rename file        | Ctrl+Shift+N<!-- web: — -->     |
+| Rename scrap       | Ctrl+Shift+P<!-- web: — -->     |
 | Rename station     | Ctrl+Shift+R                    |
 | Rename survey      | Ctrl+Shift+Y                    |
 

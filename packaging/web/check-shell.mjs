@@ -3,7 +3,7 @@
 // Drives a web build of Mapiah in the frame of a test shell, `shell.html`, on an invented draft:
 // the link, the files, the saves, the focus of the keyboard, the lines, the errors, the files that
 // change on the server, the read-only state, the settings of the account, the images added to a
-// drawing or a scrap and the menus. No server of Underock is needed.
+// drawing or a scrap, the menus and the keys shared with the browser. No server of Underock is needed.
 // Usage: node packaging/web/check-shell.mjs <folder of the build> [chromium|firefox…]
 // CAPTURES=<folder> also writes images of the window there. STEP=<text> runs only the steps that have
 // this text in their title.
@@ -483,6 +483,74 @@ const steps = {
     await page.keyboard.press('+');
     await page.waitForTimeout(SETTLE_MS);
     assert.notEqual(await zoom(), before, 'zoom of the drawing after +');
+  },
+
+  'keeps the unused keys of the drawing from the browser': async (open) => {
+    const { page, mapiah, shell, waitFor, where, arrives } = await open();
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await mapiah().evaluate(() => {
+      window.keys = {};
+      window.addEventListener('keydown', (event) => {
+        setTimeout(() => { window.keys[event.code] = event.defaultPrevented; });
+      }, true);
+    });
+    const isStopped = async (keys, code) => {
+      await page.keyboard.press(keys);
+      await page.waitForTimeout(SETTLE_MS);
+      return mapiah().evaluate((name) => {
+        const answer = window.keys[name];
+        delete window.keys[name];
+        return answer;
+      }, code);
+    };
+    await shell('request', 'document/open', { file: 'plan.th2', focus: true });
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.match(await where(), /^mapiah/);
+    // Nothing is selected: these commands have nothing to act on.
+    for (const [keys, code] of [['Control+j', 'KeyJ'], ['Control+d', 'KeyD'], ['Control+m', 'KeyM']]) {
+      assert.equal(await isStopped(keys, code), true, `${keys} in the drawing`);
+    }
+    for (const [keys, code] of [
+      ['Control+w', 'KeyW'], ['Control+q', 'KeyQ'], ['Control+Shift+P', 'KeyP'], ['Control+u', 'KeyU'],
+    ]) {
+      assert.equal(await isStopped(keys, code), false, `${keys} in the drawing`);
+    }
+    await shell('request', 'document/open', { file: 'a.th', focus: true });
+    await arrives(/^mapiah textarea/, 'text');
+    assert.equal(await isStopped('Control+j', 'KeyJ'), false, 'Control+j in a text');
+  },
+
+  'shows no key that a browser keeps': async (open, name) => {
+    const { page, mapiah, shell, waitFor } = await open();
+    const text = () => mapiah().evaluate(() =>
+      document.querySelector('flt-semantics-host').textContent
+        + [...document.querySelectorAll('[aria-label]')]
+          .map((element) => element.getAttribute('aria-label')).join(' '));
+    const kept = /Ctrl\+(W|N|T|Q|Tab|F4|Shift\+(N|P|Tab))(?!\w)/;
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('request', 'document/open', { file: 'plan.th2', focus: true });
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.doesNotMatch(await text(), kept, 'window');
+
+    // The menu of the scrap still renames it, without keys.
+    await mapiah().locator('flt-semantics[aria-label="Scrap s1"]').first().click({ button: 'right' });
+    await mapiah().getByText('Rename scrap…').first().waitFor({ timeout: FOCUS_TIMEOUT_MS });
+    await capture(page, `${name}-menu-scrap`);
+    assert.doesNotMatch(await text(), kept, 'menu of the scrap');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(SETTLE_MS);
+
+    await page.keyboard.press('Control+k');
+    // The table is below: only what shows is in the page.
+    await mapiah().getByText('Files, help and undo').first().click();
+    await mapiah().getByText('Close the active tab').first().waitFor({ timeout: FOCUS_TIMEOUT_MS });
+    await page.waitForTimeout(START_SETTLE_MS);
+    await capture(page, `${name}-shortcuts`);
+    const help = await text();
+    assert.match(help, /Ctrl\+K/, 'keys of the help');
+    assert.doesNotMatch(help, kept, 'help');
   },
 
   'undoes on the drawing what was typed in its text': async (open) => {

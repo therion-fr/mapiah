@@ -104,9 +104,13 @@ No Linux e no macOS, o Mapiah também os adiciona aos arquivos recentes do siste
 
 Cria um pequeno projeto Therion e o abre. O botão fica na árvore do projeto quando nenhum projeto está aberto.
 
+<!-- not-web -->
+
 Ctrl+N também funciona com um projeto aberto. O novo projeto então toma o lugar dele, e o Mapiah pergunta antes sobre as alterações não salvas.
 
-1. Clique em _Novo projeto_, ou pressione Ctrl+N.
+<!-- /not-web -->
+
+1. Clique em _Novo projeto_<!-- not-web -->, ou pressione Ctrl+N<!-- /not-web -->.
 2. Clique em _Procurar…_ para escolher uma pasta que já existe, ou em _Criar pasta_ para criar uma nova.
 3. Confira o nome do projeto e os arquivos listados.
 4. Clique em _Criar_.
@@ -591,7 +595,11 @@ Renomeia um arquivo de configuração, `.th` ou `.th2` no disco e altera todas a
 4. Clique em _Renomear_, ou pressione Enter.
 5. Salve os arquivos alterados.
 
+<!-- not-web -->
+
 Para renomear o arquivo da aba ativa, pressione Ctrl+Shift+N. Com o foco na linha de um arquivo na árvore do projeto, ele renomeia esse arquivo. No macOS, _Renomear arquivo…_ também está no menu _Projeto_ da barra de menus, para esse mesmo arquivo.
+
+<!-- /not-web -->
 
 **Salve os arquivos alterados**
 
@@ -669,7 +677,7 @@ O mesmo acontece se um desenho perdeu o histórico de desfazer, como quando ele 
 
 Clique em _Executar Therion_ na barra superior, ou pressione T, para executar o Therion no projeto aberto.
 
-Sem projeto aberto, clique em _Executar Therion_ na árvore do projeto, ou pressione Ctrl+T. Você escolhe um projeto, e o Mapiah o abre e executa o Therion nele. Se você escolher um arquivo `.th` ou `.th2`, ele só abre, e uma mensagem diz por que o Therion não foi executado.
+Sem projeto aberto, clique em _Executar Therion_ na árvore do projeto<!-- not-web -->, ou pressione Ctrl+T<!-- /not-web -->. Você escolhe um projeto, e o Mapiah o abre e executa o Therion nele. Se você escolher um arquivo `.th` ou `.th2`, ele só abre, e uma mensagem diz por que o Therion não foi executado.
 
 O botão da barra superior fica desabilitado quando:
 
@@ -722,7 +730,11 @@ Se um arquivo não puder ser salvo, o Mapiah interrompe como em _Cancelar_.
 
 A pergunta segue a ordem da árvore do projeto. Quando você sai, o Mapiah pergunta depois sobre os arquivos fora do projeto, na ordem das abas. Nos outros casos esses arquivos continuam abertos, por isso ele não pergunta sobre eles.
 
+<!-- not-web -->
+
 Sair com Ctrl+Q também pergunta e, no macOS, sair pelo Dock também.
+
+<!-- /not-web -->
 
 O título da janela mostra o nome do arquivo ativo. Enquanto algum arquivo da janela tem alterações não salvas, um `•` aparece antes dele. No macOS, o botão de fechar tem um ponto em vez disso.
 

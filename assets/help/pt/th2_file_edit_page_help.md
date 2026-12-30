@@ -123,8 +123,8 @@ Para abrir um projeto ou um arquivo, pressione Ctrl+O. Sem projeto aberto, você
 
 Cada arquivo aberto tem uma aba no topo da janela. A ativa fica destacada.
 
-* **Mudar para um arquivo**: clique na aba dele, ou pressione Ctrl+Tab<!-- macos: ⌃Tab --> para a próxima e Ctrl+Shift+Tab<!-- macos: ⌃⇧Tab --> para a anterior. Cada arquivo mantém o seu estado, então você pode ir de um a outro sem perder o seu trabalho.
-* **Fechar um arquivo**: clique no **X** da aba dele, ou pressione Ctrl+W para a ativa.
+* **Mudar para um arquivo**: clique na aba dele<!-- not-web -->, ou pressione Ctrl+Tab<!-- macos: ⌃Tab --> para a próxima e Ctrl+Shift+Tab<!-- macos: ⌃⇧Tab --> para a anterior<!-- /not-web -->. Cada arquivo mantém o seu estado, então você pode ir de um a outro sem perder o seu trabalho.
+* **Fechar um arquivo**: clique no **X** da aba dele<!-- not-web -->, ou pressione Ctrl+W para a ativa<!-- /not-web -->.
 * **Mudar a codificação de um arquivo `.th2`**: clique no botão _Propriedades do arquivo_ da aba dele.
 * **Rolar as abas**: arraste-as para os lados, quando não cabem todas.
 * **Ver o caminho completo de um arquivo**: deixe o ponteiro sobre o nome dele.
@@ -821,7 +821,7 @@ Você pode mover essa janela para qualquer lugar, inclusive para outro monitor. 
 
 Ela abre onde abriria na área de desenho. No Linux, o ambiente gráfico escolhe o lugar.
 
-_Fechar_, Esc ou Ctrl+W a fecha. Ela também fecha sozinha, como quando você clica na área de desenho.
+Esc<!-- not-web -->, Ctrl+W<!-- /not-web --> ou _Fechar_ a fecha. Ela também fecha sozinha, como quando você clica na área de desenho.
 
 As teclas de zoom, de deslocamento e de desfazer pressionadas nela agem no desenho, mas Del e Backspace não.
 
