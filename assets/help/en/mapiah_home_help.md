@@ -713,6 +713,16 @@ The most common cause is a character that the encoding of the file doesn't have,
 
 If Mapiah couldn't write the file, check that the disk has free space and that you are allowed to write in the folder. Then save again.
 
+<!-- not-web -->
+
+An interruption while Mapiah saves, such as a power cut, normally leaves the file whole, with its old contents or its new ones. For that, Mapiah writes the new contents in another file, which then takes the place of the old one.
+
+This other file is in the same folder, with a name such as `.~cave.th.mapiah.tmp`. If you find one after an interruption, you can delete it. The next save of the same file deletes it too.
+
+Mapiah writes in the file itself when it can't replace it without changing more than its contents. An interruption can then leave the file incomplete. This happens, for example, when the folder is read-only, or when the file belongs to another user.
+
+<!-- /not-web -->
+
 ### Refresh project
 
 Click _Refresh project_ (circular arrow), at the top of the project tree, to read the project from disk again. Use it when another program has changed the files.

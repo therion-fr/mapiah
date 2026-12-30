@@ -91,6 +91,35 @@ void _defineContract({
       expect(await fs.type(asyncPath), MPFileSystemEntityType.file);
     });
 
+    test('replaces a file, or creates it, and leaves nothing else', () async {
+      final String syncPath = p.join(root, 'sync.th2');
+      final String asyncPath = p.join(root, 'async.th2');
+      final List<int> bytes = <int>[0, 13, 10, 255];
+
+      fs.writeAsStringSync(syncPath, 'a longer first text');
+      fs.replaceFileSync(syncPath, bytes);
+      await fs.replaceFile(asyncPath, <int>[1]);
+      await fs.replaceFile(asyncPath, bytes);
+
+      expect(fs.readAsBytesSync(syncPath), bytes);
+      expect(fs.readAsBytesSync(asyncPath), bytes);
+      expect(_relativeEntries(fs.listDirectorySync(root), root), <String>[
+        'async.th2',
+        'sync.th2',
+      ]);
+
+      final String missing = p.join(root, 'missing', 'a.th2');
+
+      expect(
+        () => fs.replaceFileSync(missing, bytes),
+        throwsA(isA<FileSystemException>()),
+      );
+      await expectLater(
+        fs.replaceFile(missing, bytes),
+        throwsA(isA<FileSystemException>()),
+      );
+    });
+
     test('creates an empty file, never over something', () async {
       final String syncPath = p.join(root, 'sync.th2');
       final String asyncPath = p.join(root, 'async.th2');

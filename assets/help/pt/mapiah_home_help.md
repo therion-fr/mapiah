@@ -713,6 +713,16 @@ A causa mais comum é um caractere que a codificação do arquivo não tem, como
 
 Se o Mapiah não conseguiu gravar o arquivo, verifique se há espaço livre no disco e se você tem permissão para gravar na pasta. Depois salve de novo.
 
+<!-- not-web -->
+
+Uma interrupção enquanto o Mapiah salva, como uma queda de energia, normalmente deixa o arquivo inteiro, com o conteúdo antigo ou com o novo. Para isso, o Mapiah grava o novo conteúdo em outro arquivo, que depois toma o lugar do antigo.
+
+Esse outro arquivo fica na mesma pasta, com um nome como `.~cave.th.mapiah.tmp`. Se você encontrar um depois de uma interrupção, pode excluí-lo. O próximo salvamento do mesmo arquivo também o exclui.
+
+O Mapiah grava no próprio arquivo quando não pode substituí-lo sem mudar mais do que o conteúdo. Nesse caso, uma interrupção pode deixar o arquivo incompleto. Isso acontece, por exemplo, quando a pasta é somente leitura ou quando o arquivo pertence a outro usuário.
+
+<!-- /not-web -->
+
 ### Atualizar projeto
 
 Clique em _Atualizar projeto_ (seta circular), no topo da árvore do projeto, para ler o projeto do disco de novo. Use-o quando outro programa alterou os arquivos.

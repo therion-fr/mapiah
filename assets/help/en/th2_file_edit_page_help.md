@@ -864,6 +864,16 @@ The most common cause is a character that the encoding of the file doesn't have,
 
 If Mapiah couldn't write the file, check that the disk has free space and that you are allowed to write in the folder. Then save again, even if you change nothing else: the file on the disk may be incomplete.
 
+<!-- not-web -->
+
+An interruption while Mapiah saves, such as a power cut, normally leaves the file whole, with its old contents or its new ones. For that, Mapiah writes the new contents in another file, which then takes the place of the old one.
+
+This other file is in the same folder, with a name such as `.~cave.th2.mapiah.tmp`. If you find one after an interruption, you can delete it. The next save of the same file deletes it too.
+
+Mapiah writes in the file itself when it can't replace it without changing more than its contents. An interruption can then leave the file incomplete. This happens, for example, when the folder is read-only, or when the file belongs to another user.
+
+<!-- /not-web -->
+
 For any other cause, keep the tab open, undo your last change, then save again.
 
 If _Save as_ fails and the tab has nothing else to save, _Close_ hides the message.

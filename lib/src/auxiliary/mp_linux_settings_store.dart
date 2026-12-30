@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:mapiah/src/auxiliary/mp_log.dart';
+import 'package:mapiah/src/auxiliary/mp_safe_write_aux.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/types.dart';
@@ -43,25 +44,14 @@ class MPLinuxSettingsFile {
   /// Writes [values] under a temporary name that then replaces [file], so a
   /// failure never leaves a partial file. Throws when it can't.
   void write() {
-    final File temporaryFile = File('${file.path}$temporaryFileSuffix');
+    final String content = const JsonEncoder.withIndent('  ').convert(values);
 
-    try {
-      file.parent.createSync(recursive: true);
-      temporaryFile.writeAsStringSync(
-        '${const JsonEncoder.withIndent('  ').convert(values)}\n',
-      );
-      temporaryFile.renameSync(file.path);
-    } on Object {
-      try {
-        if (temporaryFile.existsSync()) {
-          temporaryFile.deleteSync();
-        }
-      } on Object {
-        // Nothing more to do: the temporary file is never read.
-      }
-
-      rethrow;
-    }
+    file.parent.createSync(recursive: true);
+    MPSafeWriteAux.replaceSync(
+      file: file,
+      temporaryFile: File('${file.path}$temporaryFileSuffix'),
+      bytes: utf8.encode('$content\n'),
+    );
   }
 
   /// As [write], but only logs a failure: the value stays in memory, and the

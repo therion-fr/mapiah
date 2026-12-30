@@ -5,12 +5,22 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:mapiah/src/auxiliary/mp_file_system.dart';
+import 'package:mapiah/src/auxiliary/mp_safe_write_aux.dart';
 
 /// The computer's disk, through `dart:io`: the [MPFileSystem] of Mapiah on
 /// Linux, macOS and Windows. Each method does what its `dart:io`
 /// counterpart does.
 class MPLocalFileSystem extends MPFileSystem {
-  const MPLocalFileSystem();
+  /// See [MPLocalFileReplacement.beforeWriteForTesting].
+  final void Function(String temporaryPath)? beforeReplaceWriteForTesting;
+
+  /// See [MPLocalFileReplacement.beforeRenameForTesting].
+  final void Function(String temporaryPath)? beforeReplaceRenameForTesting;
+
+  const MPLocalFileSystem({
+    this.beforeReplaceWriteForTesting,
+    this.beforeReplaceRenameForTesting,
+  });
 
   /// The [MPFileSystemEntityType] of a `dart:io` [type].
   static MPFileSystemEntityType entityTypeOf(FileSystemEntityType type) {
@@ -123,6 +133,25 @@ class MPLocalFileSystem extends MPFileSystem {
     bool flush = false,
   }) async {
     await File(path).writeAsBytes(bytes, flush: flush);
+  }
+
+  /// Through a temporary file that takes the place of the file at [path], when
+  /// that changes only its contents. See [MPLocalFileReplacement].
+  @override
+  void replaceFileSync(String path, List<int> bytes) {
+    MPLocalFileReplacement(
+      path: path,
+      bytes: bytes,
+      beforeWriteForTesting: beforeReplaceWriteForTesting,
+      beforeRenameForTesting: beforeReplaceRenameForTesting,
+    ).run();
+  }
+
+  /// As [replaceFileSync], and in one step, so two saves of the same file
+  /// never use its temporary file at the same time.
+  @override
+  Future<void> replaceFile(String path, List<int> bytes) async {
+    replaceFileSync(path, bytes);
   }
 
   @override

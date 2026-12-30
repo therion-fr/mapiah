@@ -786,7 +786,7 @@ abstract class THTextEditorControllerBase
     }
 
     try {
-      await fileSystem.writeAsBytes(path, bytes);
+      await fileSystem.replaceFile(path, bytes);
     } catch (error, stackTrace) {
       mpLocator.mpLog.e(
         '[THTextEditorController] untracked write failed for $path',

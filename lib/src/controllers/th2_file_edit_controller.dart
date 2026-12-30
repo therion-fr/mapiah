@@ -4729,10 +4729,9 @@ abstract class TH2FileEditControllerBase
       /// raw session, if any, is left as it is.
       if (!appendsExtension && (otherBrokenSourceBytes != null)) {
         try {
-          other.fileSystem.writeAsBytesSync(
+          other.fileSystem.replaceFileSync(
             other.th2File.filename,
             otherBrokenSourceBytes,
-            flush: true,
           );
           restored = true;
         } catch (error, stackTrace) {
@@ -4887,7 +4886,7 @@ abstract class TH2FileEditControllerBase
     final Uint8List encodedContent = _encodedFileContents();
 
     beforeWriteFileForTesting?.call();
-    fileSystem.writeAsBytesSync(path, encodedContent, flush: true);
+    fileSystem.replaceFileSync(path, encodedContent);
   }
 
   /// Writes the file as [_writeFile] does and keeps the writer's map of the
@@ -4913,7 +4912,7 @@ abstract class TH2FileEditControllerBase
         : MPEncodingAux.encode(text, _th2File.encoding);
 
     beforeWriteFileForTesting?.call();
-    fileSystem.writeAsBytesSync(path, encodedContent, flush: true);
+    fileSystem.replaceFileSync(path, encodedContent);
     _diskLineMap = lineMap;
   }
 

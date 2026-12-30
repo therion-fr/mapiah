@@ -151,7 +151,7 @@ class THProjectControllerOperations {
           THProjectParser.readFileContent(absolutePath, fileSystem: fileSystem),
       encodeText: MPEncodingAux.encode,
       writeBytes: (String canonicalPath, Uint8List bytes) =>
-          (fileSystem ?? MPLocator().mpFileSystem).writeAsBytes(
+          (fileSystem ?? MPLocator().mpFileSystem).replaceFile(
             canonicalPath,
             bytes,
           ),

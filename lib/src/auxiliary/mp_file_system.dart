@@ -170,6 +170,18 @@ abstract class MPFileSystem {
   /// on the storage before it completes.
   Future<void> writeAsBytes(String path, List<int> bytes, {bool flush = false});
 
+  /// Replaces the contents of the file at [path] with [bytes], creating the
+  /// file if needed, as [writeAsBytesSync] does with `flush`. A file system
+  /// where an interruption can leave a file empty or cut avoids it here: use
+  /// this to save a file of the user.
+  void replaceFileSync(String path, List<int> bytes) =>
+      writeAsBytesSync(path, bytes, flush: true);
+
+  /// Replaces the contents of the file at [path] with [bytes], creating the
+  /// file if needed. See [replaceFileSync].
+  Future<void> replaceFile(String path, List<int> bytes) =>
+      writeAsBytes(path, bytes, flush: true);
+
   /// Replaces the contents of the file at [path] with [contents], encoded
   /// with [encoding]. See [writeAsBytesSync].
   void writeAsStringSync(

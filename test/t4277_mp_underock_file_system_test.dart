@@ -235,6 +235,25 @@ void _defineTests({
       expect(server.requests, <String>['GET fond.xvi', 'PUT fond.xvi']);
     });
 
+    test('replaces a file with one write, without a temporary file', () async {
+      server.addText('a/b.th', 'one');
+      await load();
+
+      fileSystem.replaceFileSync(inRoot('a/b.th'), utf8.encode('two'));
+      expect(fileSystem.queue.statuses.keys, <String>['a/b.th']);
+      expect(fileSystem.listDirectorySync(inRoot('a')), hasLength(1));
+      expect(await fileSystem.queue.flush(), isEmpty);
+      expect(server.requests, <String>['PUT a/b.th']);
+      expect(server.textOf('a/b.th'), 'two');
+
+      server.requests.clear();
+      await fileSystem.replaceFile(inRoot('a/b.th'), utf8.encode('three'));
+      expect(await fileSystem.queue.flush(), isEmpty);
+      expect(server.requests, <String>['PUT a/b.th']);
+      expect(server.textOf('a/b.th'), 'three');
+      expect(server.files.keys, <String>['a/b.th']);
+    });
+
     test('a sketch written while it is read keeps the new text', () async {
       addSketch('fond.xvi', 'sketch');
       await load();
