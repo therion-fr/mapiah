@@ -1096,11 +1096,16 @@ const steps = {
     await mapiah().getByRole('button', { name: 'About Mapiah' }).first().click();
     const revision = (await readFile(join(folder, 'REVISION'), 'utf8')).trim();
     await mapiah().getByText('Development build').waitFor({ timeout: FOCUS_TIMEOUT_MS });
-    // Flutter tells the text of a line that can be selected only once it has the focus.
+    // Flutter tells the text of a line that can be selected only once it has the focus, and with a
+    // later frame: a slow browser may need longer than SETTLE_MS.
     const line = mapiah().locator('input, textarea').first();
-    await line.click({ force: true });
-    await page.waitForTimeout(SETTLE_MS);
-    const text = await line.inputValue();
+    const deadline = Date.now() + FOCUS_TIMEOUT_MS;
+    let text = '';
+    while (text === '' && Date.now() < deadline) {
+      await line.click({ force: true });
+      await page.waitForTimeout(SETTLE_MS);
+      text = await line.inputValue();
+    }
     assert.ok(text.includes(revision.slice(0, 7)), `the commit line is "${text}"`);
     await capture(page, `${name}-about`);
   },

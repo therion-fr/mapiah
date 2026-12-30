@@ -52,9 +52,15 @@ nécessaires. Depuis la racine du dépôt :
 1. Construire Mapiah web :
 
    ```sh
+   dart scripts/write_build_info.dart build/web_build_info.json
    flutter build web --release --target lib/main_underock.dart --base-href /mapiah/ \
-       --csp --no-web-resources-cdn --output build/web_underock
+       --csp --no-web-resources-cdn --output build/web_underock \
+       --dart-define="mapiahBuildInfo=$(tr -d '\n' < build/web_build_info.json)"
+   git rev-parse HEAD > build/web_underock/REVISION
    ```
+
+   L'essai compare le commit de `REVISION` à celui que Mapiah affiche. Après chaque commit,
+   refaire cette étape.
 
 2. Installer Playwright et ses navigateurs :
 
