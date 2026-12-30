@@ -2,7 +2,11 @@
 <!-- Copyright (C) 2023- Mapiah Ltda -->
 Nesta página você muda como o Mapiah funciona. As configurações ficam em grupos, como _Principal_ e _Edição TH2_.
 
-_Observação: no Mapiah as teclas Ctrl e Meta (Command no macOS) são intercambiáveis. Nas menções de atalhos abaixo usa-se "Ctrl" por brevidade._
+<!-- keys-note -->
+
+_Observação: no macOS, use Command (⌘) onde aparece "Ctrl" abaixo. Alguns atalhos têm outras teclas nele: a ajuda dentro do Mapiah as mostra._
+
+<!-- /keys-note -->
 
 ## Índice
 - [Índice](#índice)
@@ -11,6 +15,7 @@ _Observação: no Mapiah as teclas Ctrl e Meta (Command no macOS) são intercamb
   - [Botões](#botões)
   - [Campos com botões para cima e para baixo](#campos-com-botões-para-cima-e-para-baixo)
   - [Números com decimais](#números-com-decimais)
+  - [Onde ficam as configurações](#onde-ficam-as-configurações)
 - [Seção Principal](#seção-principal)
   - [Compartilhar dados de uso anônimos](#compartilhar-dados-de-uso-anônimos)
   - [Idioma](#idioma)
@@ -25,6 +30,7 @@ _Observação: no Mapiah as teclas Ctrl e Meta (Command no macOS) são intercamb
   - [Abrir arquivos com avisos no modo texto](#abrir-arquivos-com-avisos-no-modo-texto)
   - [Ampliação da lupa](#ampliação-da-lupa)
   - [Ângulo preferencial](#ângulo-preferencial)
+  - [Ativar ajuste](#ativar-ajuste)
   - [Ativar borda especial para ID definido](#ativar-borda-especial-para-id-definido)
   - [Ativar borda especial para linha slope sem l-size](#ativar-borda-especial-para-linha-slope-sem-l-size)
   - [Ativar borda especial para visibility off](#ativar-borda-especial-para-visibility-off)
@@ -68,7 +74,7 @@ Clique no botão de redefinir (↺) à direita de uma configuração para voltar
 
 * _Salvar e fechar_: aplica as alterações e fecha a página. Se um valor não é válido, a página continua aberta e mostra qual é.
 * _Aplicar_: aplica as alterações e mantém a página aberta.
-* _Cancelar_: descarta as alterações e fecha a página.
+* _Cancelar_, ou Esc: descarta as alterações e fecha a página.
 * _Redefinir todas as configurações_: põe o valor padrão em todas as configurações. Depois, salve ou aplique.
 
 ### Campos com botões para cima e para baixo
@@ -78,6 +84,21 @@ Alguns números podem ser mudados de um em um. Digite o número, ou use os botõ
 ### Números com decimais
 
 Digite vírgula ou ponto, como em 0,5 ou 0.5. O Mapiah muda a vírgula para ponto enquanto você digita.
+
+### Onde ficam as configurações
+
+No Linux, o Mapiah mantém dois arquivos. O `settings.json` tem o que você escolhe nesta página e as opções padrão dos elementos. O `state.json` tem o que o Mapiah lembra sozinho, como os projetos recentes e o lugar da janela.
+
+| Sistema | Lugar |
+|---|---|
+| Linux (nativo e AppImage) | `~/.config/org.mapiah.mapiah/settings.json` e `~/.local/state/org.mapiah.mapiah/state.json` |
+| Linux (Flatpak) | Os mesmos arquivos, em `~/.var/app/org.mapiah.mapiah/config/org.mapiah.mapiah` e `~/.var/app/org.mapiah.mapiah/.local/state/org.mapiah.mapiah` |
+| macOS | As preferências `org.mapiah.mapiah`, em `~/Library/Preferences` |
+| Windows | `%APPDATA%\Mapiah developers\Mapiah\shared_preferences.json` |
+
+No Linux, `XDG_CONFIG_HOME` e `XDG_STATE_HOME` substituem `~/.config` e `~/.local/state` quando estão definidas.
+
+Até a versão 1.7.0, tudo ficava em `~/.local/share/org.mapiah.mapiah/shared_preferences.json` no Linux. O Mapiah copia as suas configurações de lá na primeira vez que você abre uma versão mais nova. Ele mantém o arquivo antigo, para que um Mapiah anterior continue funcionando, mas as mudanças posteriores não chegam a ele.
 
 ## Seção Principal
 
@@ -120,8 +141,8 @@ Estas configurações são para o texto dos arquivos de configuração, `.th` e 
 
 Quando a lista de sugestões abre:
 
-* _Automático_ (o padrão): enquanto você digita, e com Ctrl+Espaço.
-* _Só com Ctrl+Espaço_.
+* _Automático_ (o padrão): enquanto você digita, e com Ctrl+Espaço<!-- macos: ⌥Esc -->.
+* _Só com Ctrl+Espaço<!-- macos: ⌥Esc -->_.
 * _Desligado_: nunca.
 
 Veja _Autocompletar_ na ajuda do editor de desenho.
@@ -173,6 +194,14 @@ O passo dos ângulos, em graus, quando você segura uma tecla para manter a dire
 
 * rotaciona uma imagem ou os elementos selecionados com Ctrl;
 * desenha uma linha com Shift, para colocar um ponto de linha ou um ponto de controle.
+
+### Ativar ajuste
+
+Faz o que você desenha ou move saltar para alvos próximos, como uma base ou um ponto de linha. Fica ligado por padrão.
+
+Quando está desligado, nada é ajustado, em nenhum arquivo. Os alvos que você escolheu são mantidos. Shift+S, no editor de desenho, também o altera.
+
+Veja _Ajuste_ na ajuda do editor de desenho.
 
 ### Ativar borda especial para ID definido
 
@@ -241,7 +270,7 @@ Mostra na área de desenho botões com os últimos tipos de ponto, linha e área
 
 Mostra a lupa, que amplia o desenho em volta do ponteiro. Fica ligada por padrão.
 
-Você também pode pressionar Ctrl+Alt+Z.
+Você também pode pressionar Z na área de desenho.
 
 * O ponteiro fica sempre no centro da lupa, marcado com uma pequena cruz.
 * Quando o ponteiro sai da área de desenho, a lupa continua mostrando o último lugar. Antes de o ponteiro chegar lá pela primeira vez, ela mostra o meio da área de desenho.
@@ -254,7 +283,7 @@ Para movê-la, veja _Lupa_ na ajuda do editor de desenho.
 
 Mostra as marcas de direção de todas as linhas do croqui ativo. Quando está desligada, o padrão, só as linhas selecionadas as têm.
 
-Você também pode pressionar Ctrl+Alt+R.
+Você também pode pressionar D na área de desenho.
 
 ### Mostrar pontos das linhas
 

@@ -3,7 +3,7 @@
 # Changes to follow the guidelines of Linux, macOS and Windows
 
 **Date:** 2026-12-26
-**Status:** changes agreed with the user on 2026-12-26. Nothing is implemented. The [work plan](2026-12-26-platform-changes-work-plan.md) says in which order, and with which tests, to make the changes. No test by hand has to come before it: see [What to check before the release](#what-to-check-before-the-release).
+**Status:** changes agreed with the user on 2026-12-26. The [work plan](2026-12-26-platform-changes-work-plan.md) says in which order, and with which tests, to make the changes, and which are done. No test by hand has to come before it: see [What to check before the release](#what-to-check-before-the-release).
 
 ## What this document is
 - It says everything that changes in Mapiah, in general and on each system. It joins the three studies: `2026-12-24-macos-guidelines.md`, `2026-12-25-linux-guidelines.md` and `2026-12-25-windows-guidelines.md`.
@@ -112,6 +112,8 @@ On macOS, ⌘ takes the place of Ctrl, as today.
 | Split the selected lines at their crossings    | Ctrl+Shift+X               | ⇧⌘X        |
 | Bring forward, send backward                   | Ctrl+], Ctrl+[             | ⌘], ⌘[     |
 | Bring to front, send to back                   | Ctrl+Shift+], Ctrl+Shift+[ | ⇧⌘], ⇧⌘[   |
+| Bring forward, send backward, also             | Page Up, Page Down         | the same   |
+| Bring to front, send to back, also             | Shift+Page Up, Shift+Page Down | the same   |
 | Find in text                                   | Ctrl+F                     | ⌘F         |
 | Search in files                                | Ctrl+Shift+F               | ⇧⌘F        |
 | Toggle comment                                 | Ctrl+/                     | ⌘/         |
@@ -152,9 +154,10 @@ Agreed with the user on 2026-12-26. Holding one of these keys repeats its comman
 
 | Action                                                | Today                                                      | Windows and Linux           | macOS                               |
 | ----------------------------------------------------- | ---------------------------------------------------------- | --------------------------- | ----------------------------------- |
-| Add to the selection of the drawing area, or take out | Shift+click                                                | Shift+click, **Ctrl+click** | Shift+click, **⌘+click**            |
-| Select only the border lines of an area               | Ctrl+click on the border line                              | Ctrl+click                  | ⌘+click                             |
-| Select only the area                                  | Ctrl+Alt+click on the border line                          | Ctrl+Alt+click              | ⌥⌘+click                            |
+| Add to the selection of the drawing area, or take out | Shift+click                                                | **Ctrl+click**              | **⌘+click**                         |
+| Add with a selection window                           | Shift+drag                                                 | **Ctrl+drag**               | **⌘+drag**                          |
+| Select an area, then its border lines                 | Ctrl+click (lines) or Ctrl+Alt+click (area) on the border line | **Shift+click**         | **⇧+click**                         |
+| The same, keeping the rest of the selection           | —                                                          | **Ctrl+Shift+click**        | **⇧⌘+click**                        |
 | Scale with the same proportions                       | Ctrl+drag a handle                                         | **Shift+drag**              | **⇧+drag**                          |
 | Scale from the center                                 | Shift+drag a handle                                        | **Alt+drag**                | **⌥+drag**                          |
 | Scale with finer control                              | Alt+drag a handle                                          | **Ctrl+drag**               | **⌘+drag**                          |
@@ -169,8 +172,9 @@ Agreed with the user on 2026-12-26. Holding one of these keys repeats its comman
 
 - **"Today" shows Ctrl for the three systems.** On macOS, ⌘ does the same today, except where the table says "also on macOS". So a macOS cell with ⌘ that isn't bold is what a Mac user can already do. What changes there for all of them is that Control stops working as ⌘: see [Main modifier](#main-modifier).
 - **Every gesture not listed here** stays the same, with ⌘ instead of Ctrl on macOS: Shift or Alt while dragging elements, Alt+click, Shift while rotating, Shift or Alt while drawing a line, and the keys with the size handle of a line point. `2026-12-26-current-platform-behavior.md` describes them.
-- **On the border line of an area,** Ctrl+click keeps its own meaning instead of adding to the selection.
-- **Ctrl+Alt+click** stays, although the keys with Ctrl+Alt go: AltGr is only a problem while typing.
+- **One key adds to the selection** (decided by the user on 2026-12-28): Ctrl, as in Windows and in the project tree. Until then, Shift+click and Ctrl+click both did it, except on the border line of an area, where Ctrl+click replaced the selection. It is the same for clicks, selection windows and line points.
+- **On the border line of an area,** Shift+click goes through the area, all its border lines and each one of them. With Ctrl too, each choice only replaces the previous one. Ctrl+Alt+click is no longer used.
+- **Shift+drag** starts to move an element or line point that isn't selected, without snap. Ctrl+drag there draws a selection window that adds.
 - **Ctrl+wheel** doesn't change to zoom, as other Windows programs do: the plain wheel already zooms.
 - File tabs have a right-click menu only in Mapiah Multiwindow. There, Ctrl+click already opens it on macOS.
 - On macOS, Control held down makes the whole press one of the right button, so a drag with it follows the setting of the pan button.
@@ -272,7 +276,7 @@ Outside the table, the text mode of a `.th2` file shows a bar, not a dialog, whe
 - The menu bar of macOS needs a detailed plan of its own first. It is phase 4 of the macOS study.
 
 ## Changes in every system besides these
-- **Accessibility:** names for the icon buttons, no animations when the system asks for none, and a high contrast theme. First try the screen readers (Narrator, Orca, VoiceOver), the use with only the keyboard, and large text; list what is found, then fix it.
+- **Accessibility** (postponed indefinitely by the user on 2026-12-27)**:** names for the icon buttons, no animations when the system asks for none, and a high contrast theme. First try the screen readers (Narrator, Orca, VoiceOver), the use with only the keyboard, and large text; list what is found, then fix it.
 - **Keys used:** the drawing area tells the system which keys it used. Today it says that it used none, except the arrows, so the system may act on the same key. It matters most on macOS, where the menu bar has keys of its own. **It is done first,** before any key changes, so no key can act twice.
 - **Command line:** `--help`, `--version`, and a message for an unknown option, which is ignored today.
 - **Texts:** three dots become `…` in the three texts that have them. Capitals stay as `docs/english_glossary.md` says: only the first word.
@@ -324,6 +328,8 @@ Also agreed with the user on 2026-12-26:
 5. **F6** also goes to the open windows of options.
 
 ## What to check before the release
+The tests to do are in three short lists, in this order: [Linux](2026-12-26-platform-changes-manual-tests-linux.md), [Windows](2026-12-26-platform-changes-manual-tests-windows.md) and [macOS](2026-12-26-platform-changes-manual-tests-macos.md). They have only the most important of the checks below.
+
 One session on each system, with the first version that has the new keys and gestures, before they are released. Automated tests can't show what the system itself does with a key. A key that fails gets another one, or the help explains it.
 
 ### macOS
@@ -357,6 +363,6 @@ These are checked with their own change, whenever it is made:
 - **Accessibility:** the trial comes first, as it finds what to fix. It holds back no other change.
 
 ## Release
-- Every change of this document goes out in the same release, 2.0.0, which waits for all of them (decided by the user on 2026-12-26). So habits change once and are explained once.
+- Every change of this document goes out in the same release, 2.0.0, which waits for all of them (decided by the user on 2026-12-26), except accessibility, postponed indefinitely on 2026-12-27. So habits change once and are explained once.
 - Version: 2.0.0, decided by the user on 2026-12-26. Files stay the same and settings are carried over, but users must relearn keys and gestures.
 - The help pages and shortcut lists change in English and Portuguese. The French ones are their translator's.

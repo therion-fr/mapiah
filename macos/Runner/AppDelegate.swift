@@ -11,6 +11,7 @@ class AppDelegate: FlutterAppDelegate {
   private static let openFilesMethod = "openFiles"
 
   private var openFilesChannel: FlutterMethodChannel?
+  private var desktopChannel: FlutterMethodChannel?
 
   /// Files that arrived before Dart asked for them.
   private var pendingFiles: [String] = []
@@ -52,6 +53,150 @@ class AppDelegate: FlutterAppDelegate {
     }
 
     openFilesChannel = channel
+    registerDesktopChannel(binaryMessenger: binaryMessenger)
+  }
+
+  /// What Dart tells macOS about its files: see `MPDesktopAux`.
+  private func registerDesktopChannel(binaryMessenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "org.mapiah.mapiah/desktop",
+      binaryMessenger: binaryMessenger
+    )
+
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "addRecentFile":
+        if let path = call.arguments as? String {
+          NSDocumentController.shared.noteNewRecentDocumentURL(URL(fileURLWithPath: path))
+        }
+        result(nil)
+      case "setDocumentEdited":
+        let arguments = call.arguments as? [String: Any] ?? [:]
+        let isEdited = (arguments["isEdited"] as? NSNumber)?.boolValue ?? false
+        // Without an address, the only window of the regular build. A window
+        // already closed is no error.
+        let window =
+          AppDelegate.window(arguments["window"])
+          ?? NSApp.windows.first { $0 is MainFlutterWindow }
+
+        window?.isDocumentEdited = isEdited
+        result(nil)
+      case "performSystemMenuAction":
+        AppDelegate.performSystemMenuAction(call.arguments as? String)
+        result(nil)
+      case "setMenuRoles":
+        AppDelegate.setMenuRoles(call.arguments as? [String: Any] ?? [:])
+        result(nil)
+      case "movePointer":
+        AppDelegate.movePointer(call.arguments as? [String: Any] ?? [:])
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+
+    desktopChannel = channel
+  }
+
+  // Moves the mouse pointer to a position of the regular build's window, from
+  // the top left corner of its content.
+  private static func movePointer(_ arguments: [String: Any]) {
+    guard let x = (arguments["x"] as? NSNumber)?.doubleValue,
+      let y = (arguments["y"] as? NSNumber)?.doubleValue,
+      let window = NSApp.windows.first(where: { $0 is MainFlutterWindow }),
+      let controller = window.contentViewController as? FlutterViewController,
+      let primaryScreen = NSScreen.screens.first
+    else {
+      return
+    }
+
+    let view = controller.view
+    let viewPoint = NSPoint(
+      x: CGFloat(x),
+      y: view.isFlipped ? CGFloat(y) : view.bounds.height - CGFloat(y)
+    )
+    let windowPoint = view.convert(viewPoint, to: nil)
+    let screenPoint = window.convertPoint(toScreen: windowPoint)
+
+    // Core Graphics measures from the top of the primary screen.
+    CGWarpMouseCursorPosition(
+      CGPoint(x: screenPoint.x, y: primaryScreen.frame.maxY - screenPoint.y)
+    )
+    // Without it, macOS ignores the mouse for a moment after the move.
+    CGAssociateMouseAndMouseCursorPosition(1)
+
+    // macOS doesn't tell the program of this move, so Flutter would only know
+    // of it with the next one.
+    if let event = NSEvent.mouseEvent(
+      with: .mouseMoved,
+      location: windowPoint,
+      modifierFlags: NSEvent.modifierFlags,
+      timestamp: ProcessInfo.processInfo.systemUptime,
+      windowNumber: window.windowNumber,
+      context: nil,
+      eventNumber: 0,
+      clickCount: 0,
+      pressure: 0
+    ) {
+      controller.mouseMoved(with: event)
+    }
+  }
+
+  // The items of the menu bar that macOS does itself. The names are those of
+  // `MPSystemMenuAction`.
+  private static func performSystemMenuAction(_ action: String?) {
+    switch action {
+    case "bringAllToFront":
+      NSApp.arrangeInFront(nil)
+    case "hide":
+      NSApp.hide(nil)
+    case "hideOthers":
+      NSApp.hideOtherApplications(nil)
+    case "minimize":
+      NSApp.keyWindow?.performMiniaturize(nil)
+    case "showAll":
+      NSApp.unhideAllApplications(nil)
+    case "toggleFullScreen":
+      NSApp.keyWindow?.toggleFullScreen(nil)
+    case "zoom":
+      NSApp.keyWindow?.performZoom(nil)
+    default:
+      break
+    }
+  }
+
+  // Flutter makes the menu bar, but doesn't tell macOS which menu gets the
+  // list of windows and which one the search field.
+  private static func setMenuRoles(_ arguments: [String: Any]) {
+    func menu(_ key: String) -> NSMenu? {
+      guard let index = (arguments[key] as? NSNumber)?.intValue,
+        let items = NSApp.mainMenu?.items, items.indices.contains(index)
+      else {
+        return nil
+      }
+
+      return items[index].submenu
+    }
+
+    NSApp.windowsMenu = menu("windowMenu")
+    NSApp.helpMenu = menu("helpMenu")
+
+    // The menu is a new one, without the windows already open.
+    for window in NSApp.windows
+    where window.isVisible && window.canBecomeMain && !window.isExcludedFromWindowsMenu {
+      NSApp.addWindowsItem(window, title: window.title, filename: false)
+    }
+  }
+
+  // The app's window at an address, only compared, never followed.
+  private static func window(_ address: Any?) -> NSWindow? {
+    guard let address = (address as? NSNumber)?.intValue else {
+      return nil
+    }
+
+    return NSApp.windows.first {
+      Int(bitPattern: Unmanaged.passUnretained($0).toOpaque()) == address
+    }
   }
 
   /// Finder sends the files to open here, both at launch and while Mapiah
@@ -171,17 +316,6 @@ class AppDelegate: FlutterAppDelegate {
 
   private static func number(_ value: Any?) -> CGFloat {
     return CGFloat((value as? NSNumber)?.doubleValue ?? 0)
-  }
-
-  // The app's window at an address, only compared, never followed.
-  private static func window(_ address: Any?) -> NSWindow? {
-    guard let address = (address as? NSNumber)?.intValue else {
-      return nil
-    }
-
-    return NSApp.windows.first {
-      Int(bitPattern: Unmanaged.passUnretained($0).toOpaque()) == address
-    }
   }
 
   // Puts the content's top left corner, or its left edge's middle when

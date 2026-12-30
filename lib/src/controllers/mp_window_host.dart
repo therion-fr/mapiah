@@ -5,8 +5,11 @@ import 'dart:ui' show Rect, Size, VoidCallback;
 
 import 'package:flutter/widgets.dart' show WidgetBuilder;
 
+import 'package:mapiah/src/auxiliary/mp_desktop_aux.dart';
+import 'package:mapiah/src/auxiliary/mp_platform.dart';
 import 'package:mapiah/src/auxiliary/mp_window_title.dart';
 import 'package:mapiah/src/controllers/mp_workspace_window_controller.dart';
+import 'package:window_manager/window_manager.dart';
 
 /// What shows the workspace windows: a thin layer between the model
 /// (`MPGeneralController`'s windows) and the platform, so the model can be
@@ -20,10 +23,15 @@ abstract interface class MPWindowHost {
   /// Shows [window], a new window of the model, with an optional [size].
   Future<void> openWindow(MPWorkspaceWindowController window, {Size? size});
 
-  void setTitle(MPWorkspaceWindowController window, String title);
+  /// Shows [window]'s active file and unsaved mark in its title: see
+  /// `MPWindowTitleAux`.
+  void updateTitle(MPWorkspaceWindowController window);
 
   /// Brings [window] to the front.
   void activate(MPWorkspaceWindowController window);
+
+  /// Shows [window] in full screen, or as it was before.
+  void toggleFullScreen(MPWorkspaceWindowController window);
 
   /// Closes [window], already removed from the model.
   void destroy(MPWorkspaceWindowController window);
@@ -97,13 +105,30 @@ class MPSingleWindowHost implements MPWindowHost {
   }
 
   @override
-  void setTitle(MPWorkspaceWindowController window, String title) {
-    unawaited(mpSetWindowTitleIfAvailable(title));
+  void updateTitle(MPWorkspaceWindowController window) {
+    unawaited(mpSetWindowTitleIfAvailable(MPWindowTitleAux.titleFor(window)));
+    MPDesktopAux.setDocumentEdited(
+      isEdited: MPWindowTitleAux.stateOf(window).hasUnsavedFiles,
+    );
   }
 
   /// The only window is always the one in front.
   @override
   void activate(MPWorkspaceWindowController window) {}
+
+  /// On the web, the full screen is the browser's.
+  @override
+  void toggleFullScreen(MPWorkspaceWindowController window) {
+    if (MPPlatform.isWeb) {
+      return;
+    }
+
+    final Window? nativeWindow = WindowManager.instance.getCurrent();
+
+    if (nativeWindow != null) {
+      nativeWindow.isFullScreen = !nativeWindow.isFullScreen;
+    }
+  }
 
   @override
   void destroy(MPWorkspaceWindowController window) {

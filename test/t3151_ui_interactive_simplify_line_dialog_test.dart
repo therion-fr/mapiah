@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/elements/th_element.dart';
@@ -81,7 +82,9 @@ void main() {
 
       await tester.tap(
         find.byTooltip(
-          appLocalizations.th2FileEditPageInteractiveSimplifyLines,
+          MPShortcut.simplifyLinesInteractively.tooltip(
+            appLocalizations.th2FileEditPageInteractiveSimplifyLines,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -124,7 +127,9 @@ void main() {
       await loadController(tester);
       await tester.tap(
         find.byTooltip(
-          appLocalizations.th2FileEditPageInteractiveSimplifyLines,
+          MPShortcut.simplifyLinesInteractively.tooltip(
+            appLocalizations.th2FileEditPageInteractiveSimplifyLines,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -165,13 +170,11 @@ void main() {
           '${th2Controller.th2FileMPID}_ctx_simplify_lines_interactive';
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyL);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyI);
       await tester.pumpAndSettle();
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyL);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyI);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
 
       final Finder buttonFinder = find.byWidgetPredicate(

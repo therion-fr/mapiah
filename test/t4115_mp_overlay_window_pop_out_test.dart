@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mapiah/src/widgets/interfaces/mp_actuator_interface.dart';
 import 'package:mapiah/src/auxiliary/mp_interaction_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
@@ -41,6 +42,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import 'mp_long_options_test_aux.dart';
+import 'mp_shortcut_test_aux.dart';
 import 'th2_file_tabs_page_test_aux.dart';
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
@@ -119,7 +121,10 @@ class _FakePanelHost implements MPWindowHost {
   }) async {}
 
   @override
-  void setTitle(MPWorkspaceWindowController window, String title) {}
+  void updateTitle(MPWorkspaceWindowController window) {}
+
+  @override
+  void toggleFullScreen(MPWorkspaceWindowController window) {}
 
   @override
   void activate(MPWorkspaceWindowController window) {}
@@ -175,6 +180,24 @@ class _FakePanelHost implements MPWindowHost {
 
     return subPanel;
   }
+}
+
+/// A drawing that would use every key, and records the ones it gets.
+class _KeyRecordingActuator implements MPActuatorInterface {
+  final List<LogicalKeyboardKey> keys = <LogicalKeyboardKey>[];
+
+  @override
+  bool onKeyDownEvent(KeyDownEvent event) {
+    keys.add(event.logicalKey);
+
+    return true;
+  }
+
+  @override
+  bool onKeyUpEvent(KeyUpEvent event) => true;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// Detachable file tabs, phase 3A, step 7C
@@ -1618,35 +1641,82 @@ void main() {
       expect(overlayWindowController.overlayWindows, isEmpty);
     });
 
-    for (final LogicalKeyboardKey modifier in <LogicalKeyboardKey>[
-      LogicalKeyboardKey.controlLeft,
-      LogicalKeyboardKey.metaLeft,
-    ]) {
-      testWidgets('${modifier.keyLabel}+K in a panel asks for the shortcuts', (
-        WidgetTester tester,
-      ) async {
-        await pumpPageWithDefaultOptions(tester);
+    testWidgets(
+      'Page Down in a panel scrolls it: the drawing doesn\'t get it',
+      (WidgetTester tester) async {
+        final _KeyRecordingActuator actuator = _KeyRecordingActuator();
+        final ScrollController scroll = ScrollController();
 
-        int callCount = 0;
-
+        addTearDown(scroll.dispose);
         await tester.pumpWidget(
           MaterialApp(
             home: MPPanelKeyForwardingWidget(
-              actuator: fileController.stateController,
-              onKeyboardShortcuts: () => callCount++,
-              child: const SizedBox.expand(),
+              actuator: actuator,
+              autofocus: false,
+              child: SingleChildScrollView(
+                controller: scroll,
+                child: const Focus(
+                  autofocus: true,
+                  child: SizedBox(height: 5000, width: 100),
+                ),
+              ),
             ),
           ),
         );
         await tester.pumpAndSettle();
-        await tester.sendKeyDownEvent(modifier);
-        await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
-        await tester.sendKeyUpEvent(modifier);
+        await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
         await tester.pumpAndSettle();
 
-        expect(callCount, 1);
-      });
-    }
+        expect(scroll.offset, greaterThan(0));
+        expect(actuator.keys, isEmpty);
+      },
+    );
+
+    testWidgets('the main modifier+W in a panel closes it, not the tab', (
+      WidgetTester tester,
+    ) async {
+      final LogicalKeyboardKey modifier = MPShortcutTestAux.mainModifier;
+
+      await pumpPageWithDefaultOptions(tester);
+      await pumpPanelWindow(tester);
+      await tester.sendKeyDownEvent(modifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyW);
+      await tester.sendKeyUpEvent(modifier);
+      await tester.pumpAndSettle();
+
+      expect(host.panels.single.closeCount, 1);
+      expect(
+        MPLocator().mpGeneralController.mainWindow.openFileOrder,
+        contains(fileController.filename),
+      );
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('the main modifier+K in a panel asks for the shortcuts', (
+      WidgetTester tester,
+    ) async {
+      final LogicalKeyboardKey modifier = MPShortcutTestAux.mainModifier;
+
+      await pumpPageWithDefaultOptions(tester);
+
+      int callCount = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MPPanelKeyForwardingWidget(
+            actuator: fileController.stateController,
+            onKeyboardShortcuts: () => callCount++,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(modifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      await tester.sendKeyUpEvent(modifier);
+      await tester.pumpAndSettle();
+
+      expect(callCount, 1);
+    }, variant: TargetPlatformVariant.desktop());
 
     testWidgets('a key typed in a text field of the panel stays there', (
       WidgetTester tester,

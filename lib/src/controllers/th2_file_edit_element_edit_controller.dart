@@ -1201,7 +1201,12 @@ abstract class TH2FileEditElementEditControllerBase with Store {
   /// edited. This method should be called only once at the end of the action
   /// that modified the elements (e.g., at the end of a drag) as it affects
   /// objects related to all elements (e.g., snap targets).
-  void updateControllersAfterElementEditFinal() {
+  ///
+  /// With [redrawsNonSelectedElements] false, the caller takes care of the
+  /// elements drawn under the selected ones.
+  void updateControllersAfterElementEditFinal({
+    bool redrawsNonSelectedElements = true,
+  }) {
     _th2FileEditController.selectionController
         .updateSelectableEndAndControlPoints();
 
@@ -1210,7 +1215,10 @@ abstract class TH2FileEditElementEditControllerBase with Store {
     _th2FileEditController.updateEnableSelectButton();
     _th2FileEditController.triggerEditLineRedraw();
     _th2FileEditController.triggerSelectedElementsRedraw();
-    _th2FileEditController.triggerNonSelectedElementsRedraw();
+
+    if (redrawsNonSelectedElements) {
+      _th2FileEditController.triggerNonSelectedElementsRedraw();
+    }
   }
 
   void clearAddedLineSegmentsToIncludeInSelectedEndPoints() {
@@ -1378,14 +1386,17 @@ abstract class TH2FileEditElementEditControllerBase with Store {
   }
 
   /// Gives each element of [planned] its id, as [prepareCreateTHIDs] does.
-  void prepareCreatePlannedTHIDs(List<MPPlannedTHID> planned) {
+  void prepareCreatePlannedTHIDs(
+    List<MPPlannedTHID> planned, {
+    int? undoGroupID,
+  }) {
     final MPCommand? command = MPCommandFactory.createTHIDs(planned: planned);
 
     if (command == null) {
       return;
     }
 
-    _th2FileEditController.execute(command);
+    _th2FileEditController.execute(command, undoGroupID: undoGroupID);
     _th2FileEditController.showUserMessage(
       mpLocator.appLocalizations.th2CreateTHIDsDoneMessage(planned.length),
     );
@@ -2046,6 +2057,71 @@ abstract class TH2FileEditElementEditControllerBase with Store {
           currentLine.getChildPosition(lineSegments.last) + 1,
       posCommand: null,
     );
+  }
+
+  /// Sets the close option of all the selected lines to the same value: off
+  /// if it is on in all of them, and otherwise on.
+  ///
+  /// The lines that get it on are closed, as in the options window. Turning it
+  /// off keeps their line segments.
+  @action
+  void toggleSelectedLinesCloseOption() {
+    final TH2File th2File = _th2FileEditController.th2File;
+    final List<THLine> lines = _th2FileEditController
+        .selectionController
+        .mpSelectedElementsLogical
+        .values
+        .whereType<MPSelectedLine>()
+        .map((MPSelectedLine selected) => th2File.lineByMPID(selected.mpID))
+        .toList();
+
+    if (lines.isEmpty) {
+      return;
+    }
+
+    final List<THLine> openLines = lines
+        .where(
+          (THLine line) =>
+              !MPCommandOptionAux.hasCloseOn(line.optionsMap.values),
+        )
+        .toList();
+    final bool isTurningOn = openLines.isNotEmpty;
+    final List<MPCommand> toggleCommands = <MPCommand>[];
+
+    for (final THLine line in isTurningOn ? openLines : lines) {
+      toggleCommands.add(
+        MPSetOptionToElementCommand(
+          toOption: THCloseCommandOption(
+            parentMPID: line.mpID,
+            choice: isTurningOn
+                ? THOptionChoicesOnOffAutoType.on
+                : THOptionChoicesOnOffAutoType.off,
+          ),
+          descriptionType: MPCommandDescriptionType.toggleCloseOption,
+        ),
+      );
+
+      final MPCommand? closeLineCommand = isTurningOn
+          ? getCloseLineCommand(line)
+          : null;
+
+      if (closeLineCommand != null) {
+        toggleCommands.add(closeLineCommand);
+      }
+    }
+
+    _th2FileEditController.execute(
+      MPCommandFactory.multipleCommandsFromList(
+        commandsList: toggleCommands,
+        completionType: MPMultipleElementsCommandCompletionType.optionsEdited,
+        descriptionType: MPCommandDescriptionType.toggleCloseOption,
+      ),
+    );
+    _th2FileEditController.optionEditController.updateOptionStateMap();
+    updateControllersAfterElementEditPartial();
+    updateControllersAfterElementEditFinal();
+    _th2FileEditController.triggerSelectedElementsRedraw();
+    _th2FileEditController.triggerEditLineRedraw();
   }
 
   @action

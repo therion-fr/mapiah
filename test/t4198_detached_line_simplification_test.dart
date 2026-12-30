@@ -288,7 +288,7 @@ void main() {
     expect(barrier, findsOneWidget);
   });
 
-  for (final String way in <String>['click', 'Esc', 'window']) {
+  for (final String way in <String>['click', 'window']) {
     testWidgets('closed by $way, it keeps the result', (
       WidgetTester tester,
     ) async {
@@ -297,8 +297,6 @@ void main() {
       switch (way) {
         case 'click':
           await tester.tapAt(drawingCenter(tester));
-        case 'Esc':
-          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         case 'window':
           panel.onClosed();
       }
@@ -309,6 +307,35 @@ void main() {
       expect(panel.isClosed, isTrue);
       expect(segmentCount(), lessThan(originalCount));
       expect(controller.isInteractiveLineSimplificationDialogOpen.value, false);
+    });
+  }
+
+  for (final bool isInPanel in <bool>[false, true]) {
+    testWidgets('Esc in the ${isInPanel ? 'panel' : 'drawing'} restores the '
+        'line', (WidgetTester tester) async {
+      final _FakePanel panel = await open(tester);
+
+      if (isInPanel) {
+        final BuildContext context = tester.element(barrier);
+        final OverlayEntry entry = OverlayEntry(
+          builder: (_) => panel.builder(context),
+        );
+
+        Overlay.of(context).insert(entry);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(Slider));
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        entry.remove();
+      } else {
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      }
+
+      await tester.pumpAndSettle();
+
+      expect(barrier, findsNothing);
+      expect(panel.isClosed, isTrue);
+      expect(segmentCount(), originalCount);
     });
   }
 

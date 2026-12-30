@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_typing_pause.dart';
 import 'package:mapiah/src/auxiliary/mp_dialog_aux.dart';
@@ -115,7 +116,7 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
     _metrics = metrics;
 
     if ((oldMetrics != null) && (oldMetrics.scale != metrics.scale)) {
-      _renewList();
+      _renewList(wasEnlarged: oldMetrics.isEnlarged);
     }
   }
 
@@ -165,6 +166,10 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
             .whereType<THProjectUnincludedFileRow>()
             .map((THProjectUnincludedFileRow row) => row.path)
             .toList();
+        final int renamedIndex = (renamedNodeId == null)
+            ? -1
+            : _rowIndexOf(<String>{renamedNodeId});
+
         _hasLeadingEmptyState = root == null;
 
         if (pathsNeedingLoad.isNotEmpty && !filterActive && !isParsing) {
@@ -174,6 +179,20 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
             rootConfigPath: rootConfigPath,
           );
         }
+
+        Widget emptyState() => KeyedSubtree(
+          key: _emptyStateKey,
+          child: _buildEmptyState(context, appLocalizations),
+        );
+
+        Widget rowAt(int rowIndex) => _buildRow(
+          visibleRows[rowIndex],
+          activeSelectedNodeId: activeSelectedNodeId,
+          renamedNodeId: renamedNodeId,
+          dirtyFilePaths: dirtyFilePaths,
+          unincludedSelection: unincludedSelection,
+          shownUnincludedPaths: shownUnincludedPaths,
+        );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -209,26 +228,36 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
               Expanded(
                 child: SizedBox(
                   key: _scrollViewportKey,
-                  child: ListView.builder(
+
+                  /// Up to a text of 100 %, lists of rows of the same height,
+                  /// which Flutter scrolls to any row of without building the
+                  /// ones in between. Above it, the heights are not known: see
+                  /// [THProjectTreeRowScroller].
+                  child: CustomScrollView(
                     key: ValueKey<int>(_listGeneration),
                     controller: _scrollController,
-                    itemCount: visibleRows.length + (root == null ? 1 : 0),
-                    itemBuilder: (BuildContext context, int index) {
-                      if (root == null && index == 0) {
-                        return KeyedSubtree(
-                          key: _emptyStateKey,
-                          child: _buildEmptyState(context, appLocalizations),
-                        );
-                      }
-                      return _buildRow(
-                        visibleRows[index - (root == null ? 1 : 0)],
-                        activeSelectedNodeId: activeSelectedNodeId,
-                        renamedNodeId: renamedNodeId,
-                        dirtyFilePaths: dirtyFilePaths,
-                        unincludedSelection: unincludedSelection,
-                        shownUnincludedPaths: shownUnincludedPaths,
-                      );
-                    },
+                    slivers: THProjectTreeMetrics.of(context).isEnlarged
+                        ? <Widget>[
+                            SliverList.builder(
+                              itemCount:
+                                  visibleRows.length + (root == null ? 1 : 0),
+                              itemBuilder: (BuildContext context, int index) =>
+                                  ((root == null) && (index == 0))
+                                  ? emptyState()
+                                  : rowAt(index - (root == null ? 1 : 0)),
+                            ),
+                          ]
+                        : <Widget>[
+                            if (root == null)
+                              SliverToBoxAdapter(child: emptyState()),
+                            for (final THProjectTreeRowRun run
+                                in projectTreeRowRuns(visibleRows))
+                              ..._buildRun(
+                                run,
+                                renamedIndex: renamedIndex,
+                                rowAt: rowAt,
+                              ),
+                          ],
                   ),
                 ),
               ),
@@ -237,6 +266,30 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
         );
       },
     );
+  }
+
+  /// The rows of [run], which have the same height: only the one at
+  /// [renamedIndex], with the field for the new name of its file, is higher.
+  static List<Widget> _buildRun(
+    THProjectTreeRowRun run, {
+    required int renamedIndex,
+    required Widget Function(int rowIndex) rowAt,
+  }) {
+    final int end = run.firstIndex + run.count;
+
+    Widget rows(int from, int to) => SliverFixedExtentList.builder(
+      itemExtent: run.extent,
+      itemCount: to - from,
+      itemBuilder: (BuildContext _, int index) => rowAt(from + index),
+    );
+
+    return ((renamedIndex < run.firstIndex) || (renamedIndex >= end))
+        ? <Widget>[rows(run.firstIndex, end)]
+        : <Widget>[
+            rows(run.firstIndex, renamedIndex),
+            SliverToBoxAdapter(child: rowAt(renamedIndex)),
+            rows(renamedIndex + 1, end),
+          ];
   }
 
   Widget _buildRow(
@@ -499,17 +552,15 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
   }
 
   /// Makes the next build use a new list, for rows of other heights, and
-  /// scrolls it to the row that was the first one shown.
-  void _renewList() {
-    final int? listIndex = _rowScroller.firstVisibleIndex();
-    final int rowIndex = (listIndex ?? 0) - (_hasLeadingEmptyState ? 1 : 0);
+  /// scrolls it to the row that was the first one shown. [wasEnlarged] tells
+  /// which of the lists of the last build showed it.
+  void _renewList({required bool wasEnlarged}) {
+    final int? rowIndex = _firstVisibleRowIndex(isEnlarged: wasEnlarged);
 
     _rowScroller.stop();
     _listGeneration++;
 
-    if ((listIndex == null) ||
-        (listIndex == 0) ||
-        (rowIndex >= _visibleRows.length)) {
+    if (rowIndex == null) {
       return;
     }
 
@@ -517,22 +568,99 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
     final int listGeneration = _listGeneration;
 
     WidgetsBinding.instance.addPostFrameCallback((Duration _) {
-      if (mounted && (listGeneration == _listGeneration)) {
+      if (!mounted || (listGeneration != _listGeneration)) {
+        return;
+      }
+
+      if (_metrics!.isEnlarged) {
         _rowScroller.scrollTo(
           indexOf: () => _listIndexOf(rowIds),
           minimumExtentOf: _minimumExtentOf,
           canContinue: () => mounted && (_dragController.activePayload == null),
           isAlignedToTop: true,
         );
+      } else if (_scrollController.hasClients) {
+        final int index = _rowIndexOf(rowIds);
+
+        if (index >= 0) {
+          _jumpTo(_topOffsetOf(index));
+        }
       }
     });
   }
 
+  /// The index in [_visibleRows] of the first row the viewport shows, or null
+  /// at the start of the list.
+  int? _firstVisibleRowIndex({required bool isEnlarged}) {
+    if (isEnlarged) {
+      final int listIndex = _rowScroller.firstVisibleIndex() ?? 0;
+      final int rowIndex = listIndex - (_hasLeadingEmptyState ? 1 : 0);
+
+      return ((listIndex > 0) &&
+              (rowIndex >= 0) &&
+              (rowIndex < _visibleRows.length))
+          ? rowIndex
+          : null;
+    }
+
+    if (!_scrollController.hasClients || (_scrollController.offset <= 0)) {
+      return null;
+    }
+
+    double bottom = _topOffsetOf(0);
+
+    if (_scrollController.offset < bottom) {
+      return null;
+    }
+
+    for (int i = 0; i < _visibleRows.length; i++) {
+      bottom += _visibleRows[i].extent;
+
+      if (bottom > _scrollController.offset) {
+        return i;
+      }
+    }
+
+    return null;
+  }
+
+  /// The index in [_visibleRows] of the first row of [rowIds], or -1.
+  int _rowIndexOf(Set<String> rowIds) => _visibleRows.indexWhere(
+    (THProjectTreeVisibleRow row) => rowIds.contains(row.rowId),
+  );
+
+  /// The offset of the top of the row at [index] in the lists for a text of up
+  /// to 100 %.
+  double _topOffsetOf(int index) {
+    /// Not the size of the context, which can't be read during a build.
+    final RenderObject? emptyState = _emptyStateKey.currentContext
+        ?.findRenderObject();
+
+    if ((emptyState is RenderBox) && emptyState.hasSize) {
+      _emptyStateExtent = emptyState.size.height;
+    }
+
+    return projectTreeRowTopOffset(
+      _visibleRows,
+      index,
+      leadingExtent: _hasLeadingEmptyState ? _emptyStateExtent : 0,
+    );
+  }
+
+  void _jumpTo(double offset) {
+    final ScrollPosition position = _scrollController.position;
+    final double clamped = offset
+        .clamp(position.minScrollExtent, position.maxScrollExtent)
+        .toDouble();
+
+    if (clamped != position.pixels) {
+      _scrollController.jumpTo(clamped);
+    }
+  }
+
   /// The index in the list of the first shown row of [rowIds], or -1.
   int _listIndexOf(Set<String> rowIds) {
-    final int index = _visibleRows.indexWhere(
-      (THProjectTreeVisibleRow row) => rowIds.contains(row.rowId),
-    );
+    final int index = _rowIndexOf(rowIds);
 
     return ((index >= 0) && _hasLeadingEmptyState) ? index + 1 : index;
   }
@@ -586,44 +714,20 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
       return;
     }
 
-    final int index = _visibleRows.indexWhere(
-      (THProjectTreeVisibleRow row) => requested.contains(row.rowId),
-    );
+    final int index = _rowIndexOf(requested);
 
     if (index < 0) {
       return;
     }
 
-    final Size? emptyStateSize = _emptyStateKey.currentContext?.size;
-
-    if (emptyStateSize != null) {
-      _emptyStateExtent = emptyStateSize.height;
-    }
-
-    final double top = projectTreeRowTopOffset(
-      _visibleRows,
-      index,
-      leadingExtent: _hasLeadingEmptyState ? _emptyStateExtent : 0,
-    );
+    final double top = _topOffsetOf(index);
     final double bottom = top + _visibleRows[index].extent;
     final ScrollPosition position = _scrollController.position;
-    final double pixels = position.pixels;
-    final double target;
 
-    if (top < pixels) {
-      target = top;
-    } else if (bottom > pixels + position.viewportDimension) {
-      target = bottom - position.viewportDimension;
-    } else {
-      return;
-    }
-
-    final double clamped = target
-        .clamp(position.minScrollExtent, position.maxScrollExtent)
-        .toDouble();
-
-    if (clamped != pixels) {
-      _scrollController.jumpTo(clamped);
+    if (top < position.pixels) {
+      _jumpTo(top);
+    } else if (bottom > position.pixels + position.viewportDimension) {
+      _jumpTo(bottom - position.viewportDimension);
     }
   }
 
@@ -699,7 +803,9 @@ class _THProjectTreeWidgetState extends State<THProjectTreeWidget> {
           context,
           listen: false,
         ).showProjectSearch(),
-        tooltip: appLocalizations.projectSearchOpenTooltip,
+        tooltip: MPShortcut.searchInFiles.tooltip(
+          appLocalizations.projectSearchOpenTooltip,
+        ),
       ),
       if (hasProject)
         _buildHeaderButton(

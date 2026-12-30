@@ -8,6 +8,7 @@ import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_element_edit_controller.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/widgets/mp_dialog_bottom_widget.dart';
+import 'package:mapiah/src/widgets/mp_dialog_buttons_widget.dart';
 import 'package:mapiah/src/widgets/mp_panel_title_mover_widget.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:material_ui/material_ui.dart';
@@ -395,12 +396,10 @@ class _MPInteractiveLineSimplificationDialogWidgetState
           ),
         ),
         MPDialogBottomWidget(
-          child: Wrap(
-            spacing: mpButtonSpace,
-            runSpacing: mpButtonSpace,
-            alignment: WrapAlignment.end,
-            children: [
-              TextButton(
+          child: MPDialogButtonsWidget(
+            buttons: <MPDialogButton>[
+              MPDialogButton(
+                label: _appLocalizations.mpButtonReset,
                 onPressed: () {
                   setState(() {
                     _lineSimplificationMethod =
@@ -410,25 +409,29 @@ class _MPInteractiveLineSimplificationDialogWidgetState
                   });
                   _updatePreview();
                 },
-                child: Text(_appLocalizations.mpButtonReset),
+                role: MPDialogButtonRole.apart,
               ),
-              ElevatedButton(
+              MPDialogButton(
+                label: _appLocalizations.buttonClose,
                 onPressed: () => widget.onResult(
                   MPInteractiveLineSimplificationDialogResult.close,
                 ),
-                child: Text(_appLocalizations.buttonClose),
+                role: MPDialogButtonRole.other,
+                style: MPDialogButtonStyle.elevated,
               ),
-              TextButton(
+              MPDialogButton(
+                label: _appLocalizations.mpButtonSave,
                 onPressed: () {
                   _elementEditController.commitInteractiveLineSimplification();
                 },
-                child: Text(_appLocalizations.mpButtonSave),
+                role: MPDialogButtonRole.main,
               ),
-              TextButton(
+              MPDialogButton(
+                label: _appLocalizations.mpButtonCancel,
                 onPressed: () => widget.onResult(
                   MPInteractiveLineSimplificationDialogResult.cancel,
                 ),
-                child: Text(_appLocalizations.mpButtonCancel),
+                role: MPDialogButtonRole.cancel,
               ),
             ],
           ),
@@ -441,11 +444,14 @@ class _MPInteractiveLineSimplificationDialogWidgetState
     if (widget.isInPanel) {
       return Material(
         color: theme.colorScheme.surfaceContainerHigh,
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) =>
-              buildContent(
-                constraints.hasTightHeight ? FlexFit.tight : FlexFit.loose,
-              ),
+        child: MPDialogKeysWidget(
+          handlesEscape: true,
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) =>
+                buildContent(
+                  constraints.hasTightHeight ? FlexFit.tight : FlexFit.loose,
+                ),
+          ),
         ),
       );
     }
@@ -460,7 +466,10 @@ class _MPInteractiveLineSimplificationDialogWidgetState
           maxWidth: _dialogWidth,
           maxHeight: _maxDialogHeight,
         ),
-        child: buildContent(FlexFit.loose),
+        child: MPDialogKeysWidget(
+          handlesEscape: true,
+          child: buildContent(FlexFit.loose),
+        ),
       ),
     );
 

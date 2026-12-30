@@ -292,7 +292,7 @@ class _MPWebBrowser implements MPUnderockBrowser {
 
   /// Sends the press and its release again as those of the right button.
   @override
-  void openMenuOnControlClick(bool Function(Offset position) opensMenuAt) {
+  void openMenuOnControlClick() {
     if (defaultTargetPlatform != TargetPlatform.macOS) {
       return;
     }
@@ -344,11 +344,7 @@ class _MPWebBrowser implements MPUnderockBrowser {
         isClickOver = true;
       }
 
-      if ((event.button == _mainButton) &&
-          event.ctrlKey &&
-          opensMenuAt(
-            Offset(event.clientX.toDouble(), event.clientY.toDouble()),
-          )) {
+      if ((event.button == _mainButton) && event.ctrlKey) {
         pressedPointerId = event.pointerId;
         isClickOver = false;
         sendAgain(

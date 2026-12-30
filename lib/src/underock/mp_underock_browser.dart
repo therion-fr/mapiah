@@ -52,7 +52,8 @@ abstract interface class MPUnderockBrowser {
   void sendToParent(String text);
 
   /// Calls [onKey] when F6 is pressed anywhere in the page, even before
-  /// Flutter starts. When it returns true, nobody else gets the key.
+  /// Flutter starts. When it returns true, the browser does nothing with it.
+  /// Flutter listens first, and gets the key in any case.
   void listenLeavingKey(bool Function({required bool isBackward}) onKey);
 
   /// Asks the person before the page closes or loads again when
@@ -74,9 +75,10 @@ abstract interface class MPUnderockBrowser {
   void keepTextFocus();
 
   /// On a Mac, makes a click with the Control key a right click, as everywhere
-  /// else on this system, where [opensMenuAt] says so: Flutter takes it for a
-  /// plain click, and the menu would not open.
-  void openMenuOnControlClick(bool Function(Offset position) opensMenuAt);
+  /// else on this system. `MPMacControlPress` does it too, but each browser
+  /// tells such a click in its own way, and Flutter gets no press at all from
+  /// Firefox.
+  void openMenuOnControlClick();
 
   /// Calls [onPress] with the position of each press on a control, before
   /// Flutter gets it. Flutter may keep such a press for itself: see

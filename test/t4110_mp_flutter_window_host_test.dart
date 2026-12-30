@@ -415,6 +415,31 @@ void main() {
   });
 
   group('activation', () {
+    test('a panel the system activates makes its owner the active window', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      final MPWorkspaceWindowController window = general.addWorkspaceWindow();
+
+      host.openPanel(
+        owner: main,
+        title: 'Test',
+        size: const Size(200, 100),
+        builder: (_) => const SizedBox(),
+        onClosed: () {},
+      );
+      general.setActiveWindow(window);
+      dialogs.single.simulateActivation(true);
+
+      expect(general.activeWindow, same(main));
+
+      /// Only when it is activated, not at its later changes.
+      general.setActiveWindow(window);
+      dialogs.single.simulateActivation(true);
+
+      expect(general.activeWindow, same(window));
+    });
+
     test('a window the system activates becomes the active window, with its '
         'tab focused', () async {
       final String a = openTextFile('a.th');
@@ -515,7 +540,7 @@ void main() {
   group('titles', () {
     test('follow each window\'s active file, once the main window\'s page '
         'sets its title', () async {
-      host.setTitle(main, 'Mapiah Multiwindow (experimental)');
+      host.updateTitle(main);
       await pumpEventQueue();
 
       expect(
@@ -560,7 +585,7 @@ void main() {
           listenable: mainController,
           builder: (BuildContext context, Widget? child) => Builder(
             builder: (BuildContext context) {
-              host.setTitle(main, 'Mapiah Multiwindow (experimental)');
+              host.updateTitle(main);
 
               return const SizedBox();
             },
@@ -578,7 +603,7 @@ void main() {
     testWidgets('a window destroyed before its title is set keeps quiet', (
       WidgetTester tester,
     ) async {
-      host.setTitle(main, 'Mapiah Multiwindow (experimental)');
+      host.updateTitle(main);
       mainController.destroy();
       await tester.pump();
 

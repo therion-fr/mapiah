@@ -99,3 +99,15 @@ personne. Cet essai est manuel : la CI ne le lance pas. Il dure moins d'une minu
    ```sh
    node packaging/web/check-keys.mjs build/web_underock chromium firefox
    ```
+
+## Touches partagées avec le navigateur
+
+- **F6** passe d'abord par les zones de Mapiah : l'arbre du projet, l'onglet actif, puis les fenêtres
+  d'options du dessin. Après la dernière zone, F6 sort vers la coque. Maj+F6 fait le chemin inverse :
+  depuis un texte, il passe par l'arbre, puis il sort. Depuis un dialogue, sous le voile et sur la
+  page d'échec, les deux sortent aussitôt.
+- **Ctrl++, Ctrl+- et Ctrl+0** changent la taille de la page entière, pas le zoom du dessin (WCAG
+  1.4.4). Les touches `+`, `-` et `1` règlent le zoom du dessin.
+- **F11** met le navigateur en plein écran.
+- Sur macOS, les menus et l'aide nomment les touches avec des mots : « Commande », pas « ⌘ ». Les
+  polices de la version web n'ont pas ces symboles.

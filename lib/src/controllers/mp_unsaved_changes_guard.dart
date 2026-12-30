@@ -106,6 +106,11 @@ class MPUnsavedChangesGuard {
   /// Whether a guarded action is asking now.
   bool get isRunning => _isRunning;
 
+  /// Forgets a question that a test left without an answer, which would
+  /// refuse every guarded action of the next ones.
+  @visibleForTesting
+  void resetForTesting() => _isRunning = false;
+
   /// Asks, one file at a time, about the unsaved files among [filenames],
   /// saving those the user chooses to save. Returns whether the caller may
   /// go on with the action that would drop them.

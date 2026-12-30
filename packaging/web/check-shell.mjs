@@ -416,11 +416,33 @@ const steps = {
 
     for (const file of ['a.th', 'plan.th2']) {
       await shell('request', 'document/open', { file, focus: true });
-      assert.match(await where(), /^mapiah/, file);
+      await page.waitForTimeout(START_SETTLE_MS);
+      const tab = await where();
+      assert.match(tab, /^mapiah/, file);
       assert.equal(await press('F6'), 'after', file);
-      assert.match(await press('F6'), /^mapiah/, file);
+      assert.equal(await press('F6'), tab, file);
+      // The project tree is before the tab.
+      const tree = await press('Shift+F6');
+      assert.match(tree, /^mapiah/, file);
+      assert.notEqual(tree, tab, file);
       assert.equal(await press('Shift+F6'), 'before', file);
+      assert.equal(await press('F6'), tree, file);
+      assert.equal(await press('F6'), tab, file);
     }
+
+    // The window of the options is after the drawing.
+    const drawing = await where();
+    const options = await press('Shift+F10');
+    assert.match(options, /^mapiah/, 'options of the drawing');
+    const pane = await press('F6');
+    assert.match(pane, /^mapiah/, 'window of the options');
+    assert.notEqual(pane, drawing, 'window of the options');
+    assert.equal(await press('F6'), 'after', 'window of the options');
+    assert.equal(await press('F6'), pane, 'window of the options');
+    assert.equal(await press('Shift+F6'), drawing, 'window of the options');
+    await press('Escape');
+    await press('Shift+F6');
+    await press('Shift+F6');
 
     await press('F6');
     await mapiah().getByRole('button', { name: 'Keyboard Shortcuts' }).click();
@@ -429,6 +451,59 @@ const steps = {
     assert.equal(await press('F6'), 'after', 'dialog');
     assert.match(await press('F6'), /^mapiah/, 'dialog');
     assert.equal(await press('Shift+F6'), 'before', 'dialog');
+  },
+
+  'leaves the zoom of the page and the full screen to the browser': async (open) => {
+    const { page, mapiah, shell, waitFor, where } = await open();
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('request', 'document/open', { file: 'plan.th2', focus: true });
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.match(await where(), /^mapiah/);
+    // Mapiah is asked last: the event tells then whether the browser acts.
+    await mapiah().evaluate(() => {
+      window.leftKeys = [];
+      window.addEventListener('keydown', (event) => {
+        setTimeout(() => { if (!event.defaultPrevented) window.leftKeys.push(event.key); });
+      }, true);
+    });
+    const zoom = () => mapiah().evaluate(() =>
+      /\d[\d.,]*\s?%/.exec(document.querySelector('flt-semantics-host').textContent
+        + [...document.querySelectorAll('[aria-label]')]
+          .map((element) => element.getAttribute('aria-label')).join(' '))?.[0]);
+    const before = await zoom();
+    assert.ok(before, 'the zoom shows');
+    for (const key of ['Control++', 'Control+-', 'Control+0', 'F11']) {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(SETTLE_MS);
+      assert.equal(await zoom(), before, `zoom of the drawing after ${key}`);
+    }
+    const left = await mapiah().evaluate(() => window.leftKeys);
+    for (const key of ['+', '-', '0', 'F11']) assert.ok(left.includes(key), `${key} for the browser`);
+    await page.keyboard.press('+');
+    await page.waitForTimeout(SETTLE_MS);
+    assert.notEqual(await zoom(), before, 'zoom of the drawing after +');
+  },
+
+  'undoes on the drawing what was typed in its text': async (open) => {
+    const { draft, page, shell, waitFor, where, arrives, press } = await open();
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('request', 'document/open', { file: 'plan.th2', focus: true });
+    await page.waitForTimeout(START_SETTLE_MS);
+    await press('F2');
+    await arrives(/^mapiah textarea/, 'text of the drawing');
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type('# mine');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await press('F2');
+    assert.doesNotMatch(await where(), /textarea/, 'drawing');
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    assert.match(draft.files['plan.th2'], /# mine/, 'text applied to the drawing');
+    await page.keyboard.press('Control+z');
+    await page.waitForTimeout(START_SETTLE_MS);
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    assert.equal(draft.files['plan.th2'], DRAFT['plan.th2'], 'drawing after an undo');
   },
 
   'leaves its failure page with F6 and Tab': async (open) => {

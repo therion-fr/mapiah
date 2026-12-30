@@ -112,7 +112,7 @@ dans Chromium et dans Firefox. Trois faits concernent les tickets suivants :
 - `MPUnderockDraftSaver` enregistre le brouillon et nomme les fichiers absents du serveur. #37 et #38
   l'emploient aussi.
 - Avant #38, une compilation vidait l'annulation des `.th2` modifiés, comme Ctrl+S.
-- Un exécuteur local suffit pour `test/t4189_mp_underock_real_server_test.dart`. Sans exécuteur, ses
+- Un exécuteur local suffit pour `test/t4268_mp_underock_real_server_test.dart`. Sans exécuteur, ses
   deux tests de compilation sont ignorés.
 
 Relevé du 23 décembre 2026 sur #38. L'enregistrement automatique est écrit, dans `lib/src/underock/`.

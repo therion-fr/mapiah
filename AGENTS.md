@@ -32,8 +32,31 @@ flutter gen-l10n                   # Generate localizations after .arb edits
 * It combines the `test/*_test.dart` files into shards (`test/all_tests_shard_<n>.dart`, generated on each run, not committed), each compiled and run once, all at the same time: one shard per processor by default, under `nice`.
 * It records how long each test file took in `.git/test_fast_durations.json`, shared by the main checkout and every worktree (only on a run that passed, with no extra `flutter test` args), and spreads the files so the shards take about the same time; a test file without a duration yet counts as an average one.
 * `TEST_FAST_REPORT=<path>` writes the JSON report of the run to `<path>`, relative to the checkout's root, instead of `.dart_tool/test_fast/last_run.json`, as the workflows do for their test report.
-* The test files of a shard share one process, so before each file its shard resets the state a fresh process starts with: settings, the project and its operations, tabs (`MPGeneralController.reset()`), the unincluded files scan, and the test surface and view (in a `(reset the test surface)` test of its own). `scripts/test_fast_shards.dart` writes this reset.
+* The test files of a shard share one process, so before each file its shard resets the state a fresh process starts with: settings, the project and its operations, tabs (`MPGeneralController.reset()`), the unincluded files scan, the loaded assets, and the test surface and view (in a `(reset the test surface)` test of its own). `scripts/test_fast_shards.dart` writes this reset.
 * A test that passes on its own or with `flutter test` but fails with `scripts/test_fast.sh` depends on state an earlier file left behind: an earlier test changes shared state it doesn't reset, such as a controller, a static or the test binding. Reset that state in the reset of `scripts/test_fast_shards.dart` (or in the test that changes it), rather than run the suite with `flutter test` instead.
+
+### After a Failure in the Full Tests
+
+When some tests fail in a run of all the tests, what to run after the fix depends on what the fix can affect:
+* **Only the failed tests**, such as an updated golden image, an expected value or text, or other code inside those test files: run only the affected tests, with `flutter test <test files>`. Don't run all the tests again. The affected tests are the failed ones and any other that uses what was changed, such as the same golden image.
+* **Anything else**, such as code in `lib/`, assets, or helpers, fixtures or `scripts/test_fast_shards.dart` that other tests use: run all the tests again.
+* A test that failed only with `scripts/test_fast.sh` and passes on its own also needs all the tests again: running it alone doesn't show that it is fixed.
+* Change a golden image or an expected value only when the new result is the intended one, never just to make the test pass.
+* `scripts/task_finish.sh` follows this rule by itself, also with `check`: commit the fix and run it again. It runs all the tests whenever it can't tell that only the failed ones are affected.
+
+### Timing Tests
+
+A timing test is any run whose purpose is to measure how long something takes: benchmarks, before and after comparisons, profiling. Other processes change its results, so run it only on a computer that is free enough, and only after the user says it is:
+
+1. Finish your own builds and other background work first, including the build of what will be measured.
+2. Check the current CPU load. On Linux, `vmstat 5 2` shows it in its last line: `id` is the percentage of idle CPU, and `r` the number of processes running or waiting for a processor. `top -b -d 5 -n 2 | grep -A 8 '^ *PID' | tail -8` shows the processes that use the most CPU (the first sample of `top` shows 0% for all of them, so it takes two).
+3. Ask the user if the computer is ready for the timing tests. Tell them the current load, the processes that use the most CPU, if any, and about how long the tests will take. Ask even when the load is low, since the user may be about to use the computer or know of other agents about to start something.
+4. Start only after the user confirms. If the load is high, recommend waiting.
+
+* One confirmation covers one round of timing tests. Check the load again before a later round, and ask again.
+* Check the load again right after the tests. If it went up because of other processes, say so and don't present the timings as reliable.
+* Alternate the versions being compared, repeat each one several times, and report the median and the spread.
+* This is not for the usual test runs, such as `scripts/test_fast.sh`, which don't need to ask.
 
 ## Architecture Summary
 

@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'package:mapiah/src/widgets/mp_dialog_buttons_widget.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show FileSystemException;
 import 'dart:typed_data';
 
 import 'package:charset/charset.dart';
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_platform.dart';
 import 'package:mapiah/src/auxiliary/mp_therion_runner.dart';
@@ -294,41 +296,50 @@ class _MPRunTherionDialogWidgetState extends State<MPRunTherionDialogWidget> {
     final AppLocalizations appLocalizations = mpLocator.appLocalizations;
     final bool? confirmed = await showDialog<bool>(
       context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: Text(
-          appLocalizations.mapiahTherionRunOpenGeneratedFilesConfirmTitle(
-            files.length,
-          ),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                appLocalizations
-                    .mapiahTherionRunOpenGeneratedFilesConfirmMessage,
-              ),
-              for (final String file in files) SelectableText(file),
-            ],
-          ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            key: const ValueKey<String>('MPRunTherionOpenGeneratedFilesCancel'),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(appLocalizations.mpButtonCancel),
-          ),
-          TextButton(
-            key: const ValueKey<String>(
-              'MPRunTherionOpenGeneratedFilesConfirm',
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(
-              appLocalizations.mapiahTherionRunOpenGeneratedFilesConfirmButton,
+      builder: (BuildContext dialogContext) => MPDialogKeysWidget(
+        child: AlertDialog(
+          title: Text(
+            appLocalizations.mapiahTherionRunOpenGeneratedFilesConfirmTitle(
+              files.length,
             ),
           ),
-        ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  appLocalizations
+                      .mapiahTherionRunOpenGeneratedFilesConfirmMessage,
+                ),
+                for (final String file in files) SelectableText(file),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            MPDialogButtonsWidget(
+              buttons: <MPDialogButton>[
+                MPDialogButton(
+                  key: const ValueKey<String>(
+                    'MPRunTherionOpenGeneratedFilesCancel',
+                  ),
+                  label: appLocalizations.mpButtonCancel,
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  role: MPDialogButtonRole.cancel,
+                ),
+                MPDialogButton(
+                  key: const ValueKey<String>(
+                    'MPRunTherionOpenGeneratedFilesConfirm',
+                  ),
+                  label: appLocalizations
+                      .mapiahTherionRunOpenGeneratedFilesConfirmButton,
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  role: MPDialogButtonRole.main,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
 
@@ -555,10 +566,12 @@ class _MPRunTherionDialogWidgetState extends State<MPRunTherionDialogWidget> {
     final String thConfigFileName = p.basename(widget.thConfigFilePath);
 
     return Shortcuts(
-      shortcuts: const <ShortcutActivator, Intent>{
-        SingleActivator(LogicalKeyboardKey.keyT): _RerunTherionIntent(),
-        SingleActivator(LogicalKeyboardKey.keyO): _OpenGeneratedFilesIntent(),
-        SingleActivator(LogicalKeyboardKey.escape): ActivateIntent(),
+      shortcuts: <ShortcutActivator, Intent>{
+        ...MPShortcut.runTherion.intentsTo(const _RerunTherionIntent()),
+        ...MPShortcut.openGeneratedFiles.intentsTo(
+          const _OpenGeneratedFilesIntent(),
+        ),
+        ...MPShortcut.close.intentsTo(const ActivateIntent()),
       },
       child: Actions(
         actions: <Type, Action<Intent>>{
@@ -858,14 +871,16 @@ class _MPRunTherionDialogWidgetState extends State<MPRunTherionDialogWidget> {
                                       _generatedFilesNotifier.value;
                                   final bool canOpen = _canOpenGeneratedFiles;
                                   final String tooltip = canOpen
-                                      ? appLocalizations
-                                            .mapiahTherionRunOpenGeneratedFilesButtonTooltip(
-                                              generatedFiles
-                                                  .map(p.basename)
-                                                  .join(
-                                                    mpGeneratedFileNamesSeparator,
-                                                  ),
-                                            )
+                                      ? MPShortcut.openGeneratedFiles.tooltip(
+                                          appLocalizations
+                                              .mapiahTherionRunOpenGeneratedFilesButtonTooltip(
+                                                generatedFiles
+                                                    .map(p.basename)
+                                                    .join(
+                                                      mpGeneratedFileNamesSeparator,
+                                                    ),
+                                              ),
+                                        )
                                       : appLocalizations
                                             .mapiahTherionRunNoGeneratedFilesTooltip;
 
@@ -897,8 +912,10 @@ class _MPRunTherionDialogWidgetState extends State<MPRunTherionDialogWidget> {
                                       Widget? child,
                                     ) {
                                       return Tooltip(
-                                        message: appLocalizations
-                                            .mapiahRunTherionButtonTooltip,
+                                        message: MPShortcut.runTherion.tooltip(
+                                          appLocalizations
+                                              .mapiahRunTherionButtonTooltip,
+                                        ),
                                         child: ElevatedButton(
                                           onPressed: isRunning
                                               ? null
@@ -912,8 +929,10 @@ class _MPRunTherionDialogWidgetState extends State<MPRunTherionDialogWidget> {
                                     },
                               ),
                               Tooltip(
-                                message: appLocalizations
-                                    .mapiahTherionRunCloseButtonTooltip,
+                                message: MPShortcut.close.tooltip(
+                                  appLocalizations
+                                      .mapiahTherionRunCloseButtonTooltip,
+                                ),
                                 child: ElevatedButton(
                                   onPressed: _closeDialog,
                                   child: Text(appLocalizations.buttonClose),

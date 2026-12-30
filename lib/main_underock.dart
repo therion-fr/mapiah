@@ -12,7 +12,6 @@ import 'package:mapiah/src/underock/mp_underock_constants.dart';
 import 'package:mapiah/src/underock/mp_underock_host.dart';
 import 'package:mapiah/src/underock/mp_underock_press.dart';
 import 'package:mapiah/src/underock/mp_underock_start.dart';
-import 'package:mapiah/src/widgets/mp_mac_control_click_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -28,7 +27,7 @@ Future<void> main() async {
   final MPUnderockBrowser browser = mpUnderockBrowser()
     ..keepAddress()
     ..keepTextFocus()
-    ..openMenuOnControlClick(MPMacControlClickWidget.opensMenuAt)
+    ..openMenuOnControlClick()
     ..listenControlPress(MPUnderockPress.tellTapRegions);
   final MPUnderockHost host = await MPUnderockHost.open(
     browser: browser,
@@ -55,7 +54,7 @@ Future<void> main() async {
         ..mpErrorReporter = MPUnderockClipboardRefusal.report;
 
       /// Without an option: `--thconfig` would run Therion too.
-      mapiah.main(<String>[?rootFile], appBuilder: host.appBuilder);
+      await mapiah.main(<String>[?rootFile], appBuilder: host.appBuilder);
 
       /// After it, as it initializes Flutter.
       MPUnderockAutosave(saver: ready.draftSaver);

@@ -4,16 +4,19 @@ import 'dart:async';
 import 'dart:ui' show ViewFocusEvent, ViewFocusState;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:mapiah/main.dart';
+import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
+import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/mp_workspace_window_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
-import 'package:mapiah/src/widgets/mp_mac_control_click_widget.dart';
+import 'package:mapiah/src/widgets/mp_menu_first_item_focus_widget.dart';
 import 'package:mapiah/src/widgets/mp_workspace_window_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Right-click context menu shared by the project tree rows and the file
-/// tabs. On macOS, a click with the Control key opens it too.
+/// tabs.
 ///
 /// The menu contents are computed on each right-click by
 /// [menuChildrenBuilder]; an empty result opens no menu. The menu opens after
@@ -115,6 +118,9 @@ class _THProjectTreeRowContextMenuWidgetState
 
   int _requestGeneration = 0;
 
+  /// What had the focus when the keyboard opened the menu, to give it back.
+  FocusNode? _focusBeforeMenu;
+
   /// The window of the open menu, watched only on Linux.
   MPWorkspaceWindowController? _watchedWindow;
 
@@ -185,6 +191,8 @@ class _THProjectTreeRowContextMenuWidgetState
 
   void _onMenuClosed() {
     _stopWatchingWindow();
+    _focusBeforeMenu?.requestFocus();
+    _focusBeforeMenu = null;
     widget.onAfterClose?.call();
   }
 
@@ -197,16 +205,33 @@ class _THProjectTreeRowContextMenuWidgetState
       style: widget.style,
       child: TapRegion(
         onTapInside: _closeOnPress,
-        child: MPMacControlClickWidget(
-          onControlClick: _openMenuAt,
-          child: GestureDetector(
-            onSecondaryTapUp: (TapUpDetails details) =>
-                _openMenuAt(details.localPosition),
+        child: GestureDetector(
+          onSecondaryTapUp: (TapUpDetails details) =>
+              _openMenuAt(details.localPosition),
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onKeyEvent: _onKeyEvent,
             child: widget.child,
           ),
         ),
       ),
     );
+  }
+
+  /// The key of the right-click menu, with the focus in the row.
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if ((event is! KeyDownEvent) ||
+        !MPShortcut.openContextMenu.matches(event)) {
+      return KeyEventResult.ignored;
+    }
+
+    _openMenuAt(
+      Offset(mpProjectTreeIndent, context.size?.height ?? 0),
+      isFromKeyboard: true,
+    );
+
+    return KeyEventResult.handled;
   }
 
   /// Closes the menu on a press on its own row. [MenuAnchor] only closes it on
@@ -218,7 +243,7 @@ class _THProjectTreeRowContextMenuWidgetState
   }
 
   /// Stores the current items and opens the menu after they are built.
-  void _openMenuAt(Offset position) {
+  void _openMenuAt(Offset position, {bool isFromKeyboard = false}) {
     widget.onBeforeOpen?.call();
     final List<Widget> menuChildren = widget.menuChildrenBuilder();
 
@@ -241,6 +266,7 @@ class _THProjectTreeRowContextMenuWidgetState
         generation: generation,
         rowId: rowId,
         position: position,
+        isFromKeyboard: isFromKeyboard,
       );
     });
   }
@@ -251,6 +277,7 @@ class _THProjectTreeRowContextMenuWidgetState
     required int generation,
     required String rowId,
     required Offset position,
+    required bool isFromKeyboard,
   }) {
     final bool isCurrentRequest =
         mounted &&
@@ -270,8 +297,14 @@ class _THProjectTreeRowContextMenuWidgetState
     }
 
     setState(() {
-      _menuChildren = menuChildren;
+      _menuChildren = <Widget>[
+        if (isFromKeyboard) const MPMenuFirstItemFocusWidget(),
+        ...menuChildren,
+      ];
     });
+    _focusBeforeMenu = isFromKeyboard
+        ? FocusManager.instance.primaryFocus
+        : null;
     _menuController.open(position: position);
     _watchWindow();
   }

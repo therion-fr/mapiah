@@ -1,25 +1,57 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mapiah/src/auxiliary/mp_directory_aux.dart';
 import 'package:mapiah/src/mp_file_read_write/th_config_file_parser.dart';
 import 'package:mapiah/src/mp_file_read_write/th_directive_rewrite_aux.dart';
 import 'package:mapiah/src/mp_file_read_write/th_file_parser.dart';
+import 'package:mapiah/src/mp_file_read_write/th_include_path_resolver.dart';
 import 'package:mapiah/src/mp_file_read_write/th_project_path_resolver.dart';
+import 'package:path/path.dart' as p;
 
 /// [path] as the project controller would canonicalize it: unchanged on
-/// Linux and macOS, with '\' separators on Windows.
-String _canonical(String path) => THProjectPathResolver.canonicalize(path);
+/// Linux and macOS, with the current drive and '\' separators on Windows,
+/// where a path without a drive isn't a whole one.
+String _canonical(String path) =>
+    THProjectPathResolver.canonicalize(p.absolute(path));
+
+/// A move in a project whose files all exist. The file rewritten is taken
+/// for the root one, so its `source` lines start from its own folder.
+THDirectiveMove _move({
+  required String oldPath,
+  required String newPath,
+  required String oldRootPath,
+  required String newRootPath,
+}) {
+  THIncludePathResolver resolver(String rootPath) => THIncludePathResolver(
+    projectRootDirectory: p.dirname(rootPath),
+    fileExists: (String path) => true,
+  );
+
+  return THDirectiveMove(
+    oldPath: oldPath,
+    newPath: newPath,
+    newRootPath: newRootPath,
+    oldResolver: resolver(oldRootPath),
+    newResolver: resolver(newRootPath),
+  );
+}
 
 /// The configuration file [text] after it moves from [from] to [to].
 String _movedConfig(
   String text, {
   String from = '/project/thconfig',
   String to = '/project/sub/thconfig',
-}) => THDirectiveRewriteAux.rewriteOwnOutgoingConfigDirectives(
+}) => THDirectiveRewriteAux.rewriteConfigDirectives(
   text: text,
   configFile: THConfigFileParser().parseString(text),
-  oldAbsolutePath: from,
-  newAbsolutePath: to,
+  canonicalPath: _canonical(from),
+  move: _move(
+    oldPath: _canonical(from),
+    newPath: _canonical(to),
+    oldRootPath: _canonical(from),
+    newRootPath: _canonical(to),
+  ),
 );
 
 /// The .th file [text] after it moves from [from] to [to].
@@ -27,11 +59,16 @@ String _movedData(
   String text, {
   String from = '/project/cave.th',
   String to = '/project/sub/cave.th',
-}) => THDirectiveRewriteAux.rewriteOwnOutgoingDataDirectives(
+}) => THDirectiveRewriteAux.rewriteDataDirectives(
   text: text,
   dataFile: THFileParser().parseString(text),
-  oldAbsolutePath: from,
-  newAbsolutePath: to,
+  canonicalPath: _canonical(from),
+  move: _move(
+    oldPath: _canonical(from),
+    newPath: _canonical(to),
+    oldRootPath: _canonical(from),
+    newRootPath: _canonical(to),
+  ),
 );
 
 /// The configuration file [text], at `/project/thconfig`, after the file
@@ -40,13 +77,21 @@ String _retargetedConfig(
   String text, {
   required String from,
   required String to,
-}) => THDirectiveRewriteAux.rewriteIncomingConfigDirectives(
-  text: text,
-  dependentConfigFile: THConfigFileParser().parseString(text),
-  dependentAbsolutePath: '/project/thconfig',
-  oldTargetCanonicalPath: _canonical(from),
-  newTargetCanonicalPath: _canonical(to),
-);
+}) {
+  final String path = _canonical('/project/thconfig');
+
+  return THDirectiveRewriteAux.rewriteConfigDirectives(
+    text: text,
+    configFile: THConfigFileParser().parseString(text),
+    canonicalPath: path,
+    move: _move(
+      oldPath: _canonical(from),
+      newPath: _canonical(to),
+      oldRootPath: path,
+      newRootPath: path,
+    ),
+  );
+}
 
 /// The .th file [text], at `/project/root.th`, after the file [from] moves
 /// to [to].
@@ -54,13 +99,21 @@ String _retargetedData(
   String text, {
   required String from,
   required String to,
-}) => THDirectiveRewriteAux.rewriteIncomingDataDirectives(
-  text: text,
-  dependentDataFile: THFileParser().parseString(text),
-  dependentAbsolutePath: '/project/root.th',
-  oldTargetCanonicalPath: _canonical(from),
-  newTargetCanonicalPath: _canonical(to),
-);
+}) {
+  final String path = _canonical('/project/root.th');
+
+  return THDirectiveRewriteAux.rewriteDataDirectives(
+    text: text,
+    dataFile: THFileParser().parseString(text),
+    canonicalPath: path,
+    move: _move(
+      oldPath: _canonical(from),
+      newPath: _canonical(to),
+      oldRootPath: path,
+      newRootPath: path,
+    ),
+  );
+}
 
 void main() {
   group('THDirectiveRewriteAux own-outgoing (config)', () {
@@ -228,13 +281,18 @@ void main() {
       // Written with '/' on every platform: Therion finds the directory of
       // an included file, against which its own relative paths resolve,
       // only up to the last '/'.
+      final String newPath = MPDirectoryAux.forwardSlashPath(
+        _canonical('/project/moved/cave.thconfig'),
+      );
+
+      expect(newPath, endsWith('/project/moved/cave.thconfig'));
       expect(
         _retargetedConfig(
-          'input /project/cave.thconfig',
+          'input ${MPDirectoryAux.forwardSlashPath(_canonical('/project/cave.thconfig'))}',
           from: '/project/cave.thconfig',
           to: '/project/moved/cave.thconfig',
         ),
-        'input /project/moved/cave.thconfig',
+        'input $newPath',
       );
     });
   });

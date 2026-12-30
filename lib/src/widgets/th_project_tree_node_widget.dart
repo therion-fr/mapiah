@@ -3,12 +3,14 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart' show mergeSort;
+import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_dialog_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_file_manager.dart';
 import 'package:mapiah/src/auxiliary/mp_new_project_file_aux.dart';
-import 'package:flutter/services.dart';
+import 'package:mapiah/src/auxiliary/mp_project_undo_aux.dart';
 import 'package:mapiah/src/auxiliary/th2_file_problem_text_aux.dart';
 import 'package:mapiah/src/auxiliary/th2_file_warning_aux.dart';
 import 'package:mapiah/src/auxiliary/th2_file_warning_text_aux.dart';
@@ -18,6 +20,7 @@ import 'package:mapiah/src/auxiliary/th_text_editor_diagnostic.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/mp_workspace_window_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
+import 'package:mapiah/src/controllers/th_project_controller.dart';
 import 'package:mapiah/src/controllers/types/th2_edit_mode.dart';
 import 'package:mapiah/src/controllers/th_project_new_file_aux.dart';
 import 'package:mapiah/src/controllers/th_project_tree_ui_controller.dart';
@@ -198,6 +201,16 @@ class THProjectTreeNodeWidget extends StatelessWidget {
       children.add(fixStation);
     }
 
+    final Widget? renameFile = _renameFileMenuItem(context, l10n);
+
+    if (renameFile != null) {
+      if (children.isNotEmpty && (equate == null) && (join == null)) {
+        children.add(const Divider());
+      }
+
+      children.add(renameFile);
+    }
+
     final Widget? renameScrap = _renameScrapMenuItem(context, l10n);
 
     if (renameScrap != null) {
@@ -220,6 +233,14 @@ class THProjectTreeNodeWidget extends StatelessWidget {
 
     if (coordinateSystems != null) {
       children.add(coordinateSystems);
+    }
+
+    final List<Widget> projectUndo = _projectUndoMenuItems();
+
+    if (projectUndo.isNotEmpty) {
+      children
+        ..add(const Divider())
+        ..addAll(projectUndo);
     }
 
     /// _Remove from project_, on rows with an include line of their own. See
@@ -250,7 +271,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
     }
 
     final List<Widget> fileItems = <Widget>[
-      ?_renameFileMenuItem(),
+      ?_managerRenameMenuItem(),
       ?_manageFileMenuItem(),
     ];
 
@@ -277,7 +298,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
   }
 
   /// The entry that asks for the new name of the file in its row.
-  Widget? _renameFileMenuItem() {
+  Widget? _managerRenameMenuItem() {
     final MPFileManager? fileManager = _renamer();
 
     if (fileManager == null) {
@@ -339,6 +360,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
           : () => unawaited(
               MPDialogAux.equateStations(context, node: currentNode),
             ),
+      trailingIcon: Text(MPShortcut.equateStations.label),
       child: Text(l10n.projectTreeEquateStations),
     );
   }
@@ -369,12 +391,14 @@ class THProjectTreeNodeWidget extends StatelessWidget {
       onPressed: mpLocator.thProjectController.isParsing
           ? null
           : () => unawaited(MPDialogAux.join(context, node: currentNode)),
+      trailingIcon: Text(MPShortcut.join.label),
       child: Text(l10n.projectTreeJoin),
     );
   }
 
   /// _Joins…_, on the project's root row, for all its `join` lines, and on
-  /// survey rows, for those written in the survey; null on other rows. See
+  /// survey rows, for those written in the survey; null on other rows. Its
+  /// keys, which are for the whole project, show only on the root row. See
   /// `docs/plans/2026-12-22-join-command.md`, phase 5.
   Widget? _joinsMenuItem(BuildContext context, AppLocalizations l10n) {
     final THProjectNode currentNode = node;
@@ -402,10 +426,11 @@ class THProjectTreeNodeWidget extends StatelessWidget {
                 MPDialogAux.joins(
                   context,
                   survey: (currentNode is THSurveyNode) ? currentNode : null,
-                  onShow: (THWrittenJoin written) => _showJoin(window, written),
+                  onShow: (THWrittenJoin written) => showJoin(window, written),
                 ),
               );
             },
+      trailingIcon: isRoot ? Text(MPShortcut.joins.label) : null,
       child: Text(l10n.projectTreeJoins),
     );
   }
@@ -436,7 +461,35 @@ class THProjectTreeNodeWidget extends StatelessWidget {
       onPressed: mpLocator.thProjectController.isParsing
           ? null
           : () => unawaited(MPDialogAux.fixStation(context, node: currentNode)),
+      trailingIcon: Text(MPShortcut.fixStation.label),
       child: Text(l10n.projectTreeFixStation),
+    );
+  }
+
+  /// _Rename file…_, on configuration, `.th` and `.th2` file rows; null on
+  /// other rows, and on files that are missing or not included. See
+  /// `docs/plans/2026-12-27-rename-project-file.md`, decision 1.
+  Widget? _renameFileMenuItem(BuildContext context, AppLocalizations l10n) {
+    final THProjectNode currentNode = node;
+
+    if (currentNode.id.startsWith('standalone:') ||
+        (currentNode is! THProjectFileNode) ||
+        !THProjectControllerBase.isRenameableNode(currentNode)) {
+      return null;
+    }
+
+    return MenuItemButton(
+      key: ValueKey('THProjectTreeRowContextMenuRenameFile|${node.id}'),
+      onPressed: mpLocator.thProjectController.isParsing
+          ? null
+          : () => unawaited(
+              MPDialogAux.renameFile(
+                context,
+                filePath: currentNode.absolutePath,
+              ),
+            ),
+      trailingIcon: Text(MPShortcut.renameFile.label),
+      child: Text(l10n.projectTreeRenameFile),
     );
   }
 
@@ -467,6 +520,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
           ? null
           : () =>
                 unawaited(MPDialogAux.renameScrap(context, node: currentNode)),
+      trailingIcon: Text(MPShortcut.renameScrap.label),
       child: Text(l10n.projectTreeRenameScrap),
     );
   }
@@ -499,6 +553,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
           : () => unawaited(
               MPDialogAux.renameStation(context, node: currentNode),
             ),
+      trailingIcon: Text(MPShortcut.renameStation.label),
       child: Text(l10n.projectTreeRenameStation),
     );
   }
@@ -532,6 +587,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
                 survey: (currentNode is THSurveyNode) ? currentNode : null,
               ),
             ),
+      trailingIcon: Text(MPShortcut.renameSurvey.label),
       child: Text(l10n.projectTreeRenameSurvey),
     );
   }
@@ -558,8 +614,44 @@ class THProjectTreeNodeWidget extends StatelessWidget {
       onPressed: mpLocator.thProjectController.isParsing
           ? null
           : () => unawaited(MPDialogAux.coordinateSystems(context)),
+      trailingIcon: Text(MPShortcut.coordinateSystems.label),
       child: Text(l10n.projectTreeCoordinateSystems),
     );
+  }
+
+  /// The undo and redo of the last project command that changed several files,
+  /// on the project's root row only, as it may have left no tab open.
+  /// Disabled when one of its files changed since. See
+  /// `docs/plans/2026-12-26-project-undo.md`, decision 6.
+  List<Widget> _projectUndoMenuItems() {
+    final THProjectController project = mpLocator.thProjectController;
+
+    if (!identical(node, project.projectRootNode)) {
+      return const <Widget>[];
+    }
+
+    final List<Widget> items = <Widget>[];
+
+    for (final bool redo in <bool>[false, true]) {
+      final MPProjectUndoItem? item = MPProjectUndoAux.lastCommandItem(
+        redo: redo,
+      );
+
+      if (item != null) {
+        items.add(
+          MenuItemButton(
+            key: ValueKey(
+              'THProjectTreeRowContextMenu${redo ? 'Redo' : 'Undo'}Command|'
+              '${node.id}',
+            ),
+            onPressed: item.onSelected,
+            child: Text(item.label),
+          ),
+        );
+      }
+    }
+
+    return items;
   }
 
   /// _Include new file before/inside/after_, each with a `.th` and a `.th2`
@@ -795,7 +887,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
                   edit.stateController.onButtonPressed(MPButtonType.addScrap);
                 });
               },
-        shortcut: const SingleActivator(LogicalKeyboardKey.keyK),
+        trailingIcon: Text(MPShortcut.addScrap.label),
         child: Text(l10n.th2ElementTreeAddScrap),
       ),
       const Divider(),
@@ -927,7 +1019,6 @@ class THProjectTreeNodeWidget extends StatelessWidget {
 
     final Color badgeColor = thTextEditorDiagnosticColor(
       THTextEditorDiagnosticSeverity.warning,
-      colorScheme,
     );
 
     return Tooltip(
@@ -941,7 +1032,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
         ),
         child: Text(
           '${warnings.length}',
-          style: TextStyle(color: colorScheme.onTertiary),
+          style: const TextStyle(color: Colors.black),
         ),
       ),
     );
@@ -1138,7 +1229,8 @@ class THProjectTreeNodeWidget extends StatelessWidget {
     lineNumber,
   );
 
-  static void _showJoin(
+  /// Shows a `join` line, in the text of its file.
+  static void showJoin(
     MPWorkspaceWindowController window,
     THWrittenJoin written,
   ) {
