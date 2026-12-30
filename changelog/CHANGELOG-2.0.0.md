@@ -158,6 +158,7 @@
   * The loupe slows Mapiah down much less in big drawings on computers with no 3D acceleration: turning it on, zooming, and selecting or deselecting elements with it on. It only draws the small area it shows, in smaller images.
   * Selecting or deselecting elements draws less around them again: each element says how far its symbols really reach. `t4261` checks it more strictly.
   * A long label whose point is far off the screen no longer disappears while part of its text should still be visible. Added a test to `t4261`.
+  * Saving a `.th2` file no longer changes the order of the options of a line point, such as `smooth off` before `altitude`. Mapiah sorted them, so tools such as git showed changes in points nobody had touched. A changed option stays in its place, a new one goes after the others, and undoing a removal puts the option back in its place. Added `t4307`, and tests to `t2100`.
 * Infrastructure maintenance:
   * The commands of the drawing area can be asked for by name, apart from their keys, and each state tells whether they apply: `commandAction()`, `isCommandUseful()` and `TH2FileEditStateController.performCommand()`. It is the first step of the menu bar of macOS. Added `t4212`.
   * `t4187` no longer looks for Therion on the computer, which made it fail on Windows.

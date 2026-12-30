@@ -410,6 +410,7 @@ mixin _$TH2FileEditElementEditController
   void executeSetOptionToElement({
     required THCommandOption option,
     required String plaOriginalLineInTH2File,
+    int? position,
   }) {
     final _$actionInfo = _$TH2FileEditElementEditControllerBaseActionController
         .startAction(
@@ -420,6 +421,7 @@ mixin _$TH2FileEditElementEditController
       return super.executeSetOptionToElement(
         option: option,
         plaOriginalLineInTH2File: plaOriginalLineInTH2File,
+        position: position,
       );
     } finally {
       _$TH2FileEditElementEditControllerBaseActionController.endAction(

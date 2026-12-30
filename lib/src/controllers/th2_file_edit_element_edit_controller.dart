@@ -909,6 +909,7 @@ abstract class TH2FileEditElementEditControllerBase with Store {
   void executeSetOptionToElement({
     required THCommandOption option,
     required String plaOriginalLineInTH2File,
+    int? position,
   }) {
     final THElement? originalParentElement = _th2File.tryElementByMPID(
       option.parentMPID,
@@ -932,6 +933,10 @@ abstract class TH2FileEditElementEditControllerBase with Store {
     }
 
     parentElement.addUpdateOption(option);
+
+    if (position != null) {
+      parentElement.moveOption(option.type, position);
+    }
 
     if (parentMPID >= 0) {
       _th2File.substituteElement(parentElement);
