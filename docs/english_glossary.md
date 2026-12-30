@@ -51,6 +51,7 @@ The translations start from the English texts, so each term here is one concept 
 | Term | Meaning | Don't use |
 |---|---|---|
 | broken file | a file with errors that keep Mapiah from showing it on the canvas | corrupt file |
+| byte order mark | the invisible bytes some programs write at the start of a UTF-8 file; say what it is where it is first used | BOM |
 | canvas | the part of the window where the drawing is shown and edited | drawing area |
 | cursor | the text cursor; for the mouse, _pointer_ | |
 | delete | to take an element, or a file, out of existence | erase |

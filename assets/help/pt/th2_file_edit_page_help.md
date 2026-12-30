@@ -878,6 +878,7 @@ Mesmo assim, algumas coisas são corrigidas quando o arquivo é lido, e as corre
 * **Opções da linha entre os pontos de linha** vão para a primeira linha do comando `line`. As opções dos pontos de linha ficam onde estão.
 * **Um subtipo definido antes do primeiro ponto de linha, ou nele**, se torna o subtipo da linha.
 * **Configurações encontradas mais abaixo** sobem para junto das que estão no início do arquivo.
+* **A codificação de um arquivo com marca de ordem de bytes** passa a ser `encoding UTF-8`, se a linha `encoding` dele indicar outra. Essa marca é invisível. Alguns programas, como o Bloco de Notas do Windows, a gravam no início de arquivos UTF-8.
 
 As configurações do início vão da linha `encoding` até o primeiro elemento que não é uma configuração, um comentário ou uma linha vazia. Comentários e linhas vazias entre configurações são mantidos. As configurações que sobem ficam antes das últimas linhas vazias dessa parte. Nada mais é movido.
 

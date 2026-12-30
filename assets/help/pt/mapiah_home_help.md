@@ -689,6 +689,8 @@ Os problemas que o Therion relata aparecem na árvore do projeto e nos arquivos 
 
 ## Salvar, atualizar e fechar
 
+Alguns programas, como o Bloco de Notas do Windows, gravam uma marca de ordem de bytes, invisível, no início de arquivos UTF-8. O Therion pode recusar um arquivo assim, por isso o Mapiah remove a marca quando você salva. Se a linha `encoding` de um arquivo `.th` ou de configuração com essa marca indicar outra codificação, o Mapiah a mostra como `encoding UTF-8` e a salva assim.
+
 ### Salvar todos
 
 Clique em _Salvar todos_ (Ctrl+Shift+E) para salvar todos os arquivos com alterações não salvas, sem perguntas sobre cada um. O botão fica na barra de ferramentas, e no menu _Mais ações_ dela, enquanto há algo para salvar.

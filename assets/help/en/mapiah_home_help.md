@@ -689,6 +689,8 @@ The problems Therion reports are shown in the project tree and in the files (see
 
 ## Saving, refreshing and closing
 
+Some programs, such as Windows Notepad, write an invisible byte order mark at the start of UTF-8 files. Therion can refuse such a file, so Mapiah removes the mark when you save. If the `encoding` line of a `.th` or configuration file with this mark names another encoding, Mapiah shows it as `encoding UTF-8` and saves it so.
+
 ### Save all
 
 Click _Save all_ (Ctrl+Shift+E) to save every file with unsaved changes, without being asked about each one. The button is in the toolbar, and in its _More actions_ menu, while there is something to save.

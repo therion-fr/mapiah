@@ -878,6 +878,7 @@ Even so, some things are corrected when the file is read, and the corrections ar
 * **Line options among the line points** move to the first line of the `line` command. Options of the line points stay where they are.
 * **A subtype set before or on the first line point** becomes the subtype of the line.
 * **Settings found further down** move up to the settings at the top of the file.
+* **The encoding of a file with a byte order mark** becomes `encoding UTF-8`, if its `encoding` line names another one. This mark is invisible. Some programs, such as Windows Notepad, write it at the start of UTF-8 files.
 
 The settings at the top go from the `encoding` line to the first element that isn't a setting, a comment or an empty line. Comments and empty lines between settings are kept. The settings that move up go before the last empty lines of this part. Nothing else moves.
 

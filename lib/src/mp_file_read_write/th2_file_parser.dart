@@ -3127,7 +3127,8 @@ class TH2FileParser {
   ///
   /// Blank bytes before the encoding line are skipped, as the parser discards
   /// them, and don't count toward the encoding line's length. A byte ≥ 0x80
-  /// is an ordinary character that is never a delimiter.
+  /// is an ordinary character that is never a delimiter. So a byte order mark
+  /// hides the encoding line after it: such a file is UTF-8.
   @useResult
   static ({String encoding, String? lineEnding}) detectEncodingFromBytes(
     Uint8List bytes,

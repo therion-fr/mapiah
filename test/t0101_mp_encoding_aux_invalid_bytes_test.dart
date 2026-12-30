@@ -165,4 +165,86 @@ void main() {
       }
     });
   });
+
+  group('MPEncodingAux names UTF-8 on the encoding line of a marked file', () {
+    const List<int> byteOrderMark = <int>[0xEF, 0xBB, 0xBF];
+
+    /// [bytes] decoded in both ways, which must agree.
+    String decode(List<int> bytes) {
+      final String decoded = MPEncodingAux.decode(bytes, 'UTF-8');
+
+      expect(
+        MPEncodingAux.decode(bytes, 'UTF-8', escapeInvalidBytes: true),
+        decoded,
+      );
+
+      return decoded;
+    }
+
+    for (final (String text, String expected) in <(String, String)>[
+      ('encoding iso8859-1\n# é œ\n', 'encoding UTF-8\n# é œ\n'),
+      ('encoding iso8859-1\n', 'encoding UTF-8\n'),
+      ('encoding iso8859-1', 'encoding UTF-8'),
+      ('encoding ASCII\n# é\n', 'encoding UTF-8\n# é\n'),
+      ('encoding klingon-7\n# é\n', 'encoding UTF-8\n# é\n'),
+      ('encoding "iso8859-1"\n# é\n', 'encoding UTF-8\n# é\n'),
+      (
+        ' \tENCODING \t cp1252 \t# été\r\nsurvey a\r\n',
+        ' \tENCODING \t UTF-8 \t# été\r\nsurvey a\r\n',
+      ),
+      ('encoding cp1252#été\n', 'encoding UTF-8#été\n'),
+      (
+        '\r\n # encoding cp1250\r\n\nencoding cp1252\r\n',
+        '\r\n # encoding cp1250\r\n\nencoding UTF-8\r\n',
+      ),
+      (
+        'encoding cp1252\nencoding cp1250\n',
+        'encoding UTF-8\nencoding cp1250\n',
+      ),
+    ]) {
+      test(jsonEncode(text), () {
+        expect(decode(<int>[...byteOrderMark, ...utf8.encode(text)]), expected);
+      });
+    }
+
+    test('and changes no other text', () {
+      for (final String text in <String>[
+        '',
+        'encoding utf-8\n# é\n',
+        'encoding  "utf-8"  # é\n',
+        'encoding\niso8859-1\n',
+        'encoding # iso8859-1\n',
+        'encodings iso8859-1\n',
+        '# encoding iso8859-1\n',
+        'survey é\nencoding iso8859-1\n',
+      ]) {
+        expect(
+          decode(<int>[...byteOrderMark, ...utf8.encode(text)]),
+          text,
+          reason: jsonEncode(text),
+        );
+      }
+    });
+
+    test('but not without a mark', () {
+      const String text = '# é\nencoding iso8859-1\n';
+
+      expect(decode(utf8.encode(text)), text);
+    });
+
+    test('but not with bytes that are not valid UTF-8', () {
+      final List<int> bytes = <int>[
+        ...utf8.encode('encoding iso8859-1\n# '),
+        0xE9,
+        0x0A,
+      ];
+      final String decoded = MPEncodingAux.decode(
+        <int>[...byteOrderMark, ...bytes],
+        'UTF-8',
+        escapeInvalidBytes: true,
+      );
+
+      expect(MPEncodingAux.encode(decoded, 'UTF-8'), bytes);
+    });
+  });
 }

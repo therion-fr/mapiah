@@ -62,6 +62,7 @@ Mapiah's Portuguese is Brazilian Portuguese: _arquivo_, _salvar_, _tela_, not _f
 | development build | versão de desenvolvimento | a debug or profile build, run from a checkout |
 | delete, remove (an element) | apagar | _remover_ for taking something out of a list or a selection, such as an option, a station, an image; a scrap is an element: _Apagar croqui_ |
 | discard | descartar | |
+| byte order mark | marca de ordem de bytes | not _BOM_ |
 | encoding | codificação | `encoding` when it means the Therion command |
 | find | localizar | _pesquisar_ for the search across files |
 | free software | software livre | |

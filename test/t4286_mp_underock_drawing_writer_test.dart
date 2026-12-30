@@ -142,6 +142,34 @@ void main() {
     expect(drawing.hasRedo, isTrue);
   });
 
+  test('a drawing with a byte order mark is written as UTF-8', () async {
+    const String wrong =
+        'encoding iso8859-1\n'
+        'scrap s1\n'
+        '  point 1 1 label -text "été"\n'
+        'endscrap\n';
+    final String right = wrong
+        .replaceFirst('iso8859-1', 'UTF-8')
+        .replaceFirst('été', 'œil vif');
+    final Uint8List original = Uint8List.fromList(<int>[
+      0xEF, 0xBB, 0xBF, // A byte order mark
+      ...utf8.encode(wrong),
+    ]);
+    final String filename = aux.fileSystem.pathOf('latin.th2');
+
+    aux.fileSystem.writeAsBytesSync(filename, original);
+
+    final TH2FileEditController drawing = await aux.openDrawing('latin.th2');
+
+    TH2TextModeTestAux.setPointText(drawing, 'œil vif');
+    expect(await writer.write(drawing), TH2FileSaveStatus.saved);
+    expect(aux.fileSystem.readAsBytesSync(filename), utf8.encode(right));
+
+    drawing.undo();
+    expect(writer.writeOriginal(drawing), isTrue);
+    expect(aux.fileSystem.readAsBytesSync(filename), original);
+  });
+
   test('a save of the person gives the file another original', () async {
     final TH2FileEditController drawing = await aux.openDrawing('plan.th2');
 

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:charset/charset.dart';
 import 'package:flutter/foundation.dart' show immutable, listEquals;
 import 'package:flutter/widgets.dart' show StringCharacters;
+import 'package:mapiah/src/constants/mp_constants.dart';
 
 /// A character that the encoding of its text lacks.
 @immutable
@@ -108,12 +109,24 @@ class MPEncodingAux {
   /// The UTF-8 byte order mark, U+FEFF.
   static const List<int> _byteOrderMark = <int>[0xEF, 0xBB, 0xBF];
 
+  /// An `encoding` line that is the first command of a text, after blank lines
+  /// and comments: what precedes the name of the encoding, then the name.
+  static final RegExp _firstEncodingLineRegex = RegExp(
+    r'^((?:[ \t\r]*(?:#[^\n]*)?\n)*[ \t]*encoding[ \t]+)'
+    r'("[^"\n]*"|[^\s"#\\]+)',
+    caseSensitive: false,
+  );
+
   /// Decodes [bytes] with [encodingName], or as UTF-8 when the name is
   /// unknown.
   ///
   /// UTF-8 text never starts with the byte order mark of its file: Therion
   /// takes the mark for a part of the first word, so it refuses the file. The
   /// next save writes the file without it.
+  ///
+  /// The mark says that the file is UTF-8, whatever its `encoding` line names.
+  /// When all of its bytes are valid, the text names UTF-8 on this line, which
+  /// would be wrong in the saved file.
   ///
   /// With [escapeInvalidBytes], bytes that are not valid UTF-8 don't throw a
   /// [FormatException]: each one becomes its own private-use character
@@ -127,11 +140,29 @@ class MPEncodingAux {
   }) {
     final Encoding encoding = encodingByTherionName(encodingName) ?? utf8;
 
-    if (escapeInvalidBytes && (encoding == utf8)) {
-      return _decodeUTF8EscapingInvalidBytes(bytes);
+    final String text = (escapeInvalidBytes && (encoding == utf8))
+        ? _decodeUTF8EscapingInvalidBytes(bytes)
+        : encoding.decode(bytes);
+
+    if ((encoding == utf8) &&
+        _startsWithByteOrderMark(bytes) &&
+        !_hasEscapedByte(text)) {
+      return _withUTF8EncodingLine(text);
     }
 
-    return encoding.decode(bytes);
+    return text;
+  }
+
+  /// [text] with UTF-8 as the encoding its first command names, if this
+  /// command is `encoding`. Nothing else of the line changes.
+  static String _withUTF8EncodingLine(String text) {
+    return text.replaceFirstMapped(_firstEncodingLineRegex, (Match match) {
+      final String name = match[2]!;
+      final bool isUTF8 =
+          name.replaceAll('"', '').toUpperCase() == mpDefaultEncoding;
+
+      return '${match[1]}${isUTF8 ? name : mpDefaultEncoding}';
+    });
   }
 
   /// Encodes [text] with [encodingName], or as UTF-8 when the name is
