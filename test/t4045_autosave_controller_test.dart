@@ -291,8 +291,8 @@ void main() {
       expect(backupText(entry.number), edited);
     });
 
-    test('a text its encoding can\'t write doesn\'t keep the other files '
-        'from being backed up', () async {
+    test('a text its encoding can\'t write is backed up in UTF-8, with the '
+        'other files', () async {
       final Directory directory = TH2TextModeTestAux.tempDirectory();
       final TH2FileEditController first = await TH2TextModeTestAux.open(
         _validTH2,
@@ -312,15 +312,55 @@ void main() {
         unencodable,
       );
 
-      TH2TextModeTestAux.edit(unencodable, '${session.content}# €\n');
+      final String edited = '${session.content}# €\n';
+
+      TH2TextModeTestAux.edit(unencodable, edited);
       addPoint(first);
       addPoint(last);
       await autosave.backupNow();
 
       expect(
         entries().values.map((MPAutosaveEntry entry) => entry.displayName),
-        unorderedEquals(<String>['first.th2', 'last.th2']),
+        unorderedEquals(<String>['first.th2', 'file.th2', 'last.th2']),
       );
+
+      final MPAutosaveEntry entry = entries().values.singleWhere(
+        (MPAutosaveEntry entry) => entry.displayName == 'file.th2',
+      );
+
+      expect(entry.kind, MPAutosaveEntryKind.th2Text);
+      expect(entry.encoding, mpDefaultEncoding);
+      expect(entry.fileEncoding, 'ISO8859-1');
+      expect(backupText(entry.number), edited);
+    });
+
+    test('a drawing with a character its encoding can\'t write is backed up '
+        'in UTF-8, over its previous backup', () async {
+      final TH2FileEditController controller = await TH2TextModeTestAux.open(
+        _validTH2
+            .replaceFirst('utf-8', 'ISO8859-1')
+            .replaceFirst('station -name 1', 'label'),
+      );
+
+      TH2TextModeTestAux.setPointText(controller, 'é');
+      await autosave.backupNow();
+
+      final int number = entries().keys.single;
+
+      expect(backupText(number), contains('-text é'));
+
+      TH2TextModeTestAux.setPointText(controller, '3 €');
+      await autosave.backupNow();
+
+      final MPAutosaveEntry entry = entries().values.single;
+
+      expect(entry.number, number);
+      expect(entry.kind, MPAutosaveEntryKind.th2);
+      expect(entry.encoding, mpDefaultEncoding);
+      expect(entry.fileEncoding, 'ISO8859-1');
+      expect(backupText(number), controller.serializeForTextMode().$1);
+      expect(backupText(number), startsWith('encoding ISO8859-1\n'));
+      expect(backupText(number), contains('3 €'));
     });
   });
 

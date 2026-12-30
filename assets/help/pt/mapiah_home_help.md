@@ -792,6 +792,10 @@ Se o arquivo raiz do projeto não existe mais, o projeto não pode ser reaberto.
 * Os arquivos de configuração e `.th` dele são salvos como cópias ao lado dos originais, com `.recovered-` e a data e hora do backup no nome, como `cave.th.recovered-20261209-103000`. Uma mensagem os lista. Nenhum arquivo existente é sobrescrito.
 * Os arquivos `.th2` dele ainda abrem, fora de projeto.
 
+Uma cópia mantém a codificação do arquivo dela. Se essa codificação não tem um caractere do texto, a cópia fica em UTF-8 e a linha `encoding` dela diz isso.
+
+Um arquivo `.th2` tem backup mesmo quando não pode ser salvo por causa de um caractere que a sua codificação não tem. O texto dele volta com esse caractere. Para salvar o arquivo, veja _Um desenho que não foi salvo_ na ajuda do editor de desenho.
+
 ### Vários projetos
 
 Só um projeto é recuperado a cada inicialização, o que tem o backup mais recente. Os outros são oferecidos nas próximas inicializações.

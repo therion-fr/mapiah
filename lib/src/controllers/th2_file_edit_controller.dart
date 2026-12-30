@@ -4059,10 +4059,11 @@ abstract class TH2FileEditControllerBase
   /// What an auto save backup of this file holds (decision 2 of
   /// `docs/plans/2026-12-08-auto-save-backups.md`): the text session's
   /// buffer while it has edits or the file is broken, otherwise the model
-  /// as Save writes it. Null when there is nothing to back up (a broken
-  /// file without an open text session) or its text can't be written in its
-  /// encoding (logged); the caller then keeps the previous backup.
-  ({MPAutosaveEntryKind kind, Uint8List bytes})? autosaveContent() {
+  /// as Save writes it. The encoding of the file may lack some of its
+  /// characters. Null when there is nothing to back up (a broken file without
+  /// an open text session) or the model can't be serialized (logged); the
+  /// caller then keeps the previous backup.
+  ({MPAutosaveEntryKind kind, String text})? autosaveText() {
     final TH2TextEditController? session = _textEditController;
     final bool isSessionOpen = (session != null) && session.isOpen;
     final bool isText = isSessionOpen && (session.isDirty || _isBroken);
@@ -4073,16 +4074,46 @@ abstract class TH2FileEditControllerBase
 
     try {
       if (isText) {
-        return (
-          kind: MPAutosaveEntryKind.th2Text,
-          bytes: MPEncodingAux.encode(session.content, _th2File.encoding),
-        );
+        return (kind: MPAutosaveEntryKind.th2Text, text: session.content);
       }
 
-      return (kind: MPAutosaveEntryKind.th2, bytes: _encodedFileContents());
+      return (
+        kind: MPAutosaveEntryKind.th2,
+        text: TH2FileWriter().serialize(
+          _th2File,
+          includeEmptyLines: _savedIncludeEmptyLines,
+          useOriginalRepresentation: _savedUseOriginalRepresentation,
+        ),
+      );
     } on Object catch (error, stackTrace) {
       mpLocator.mpLog.w(
         "Can't serialize ${_th2File.filename} for its auto save backup",
+        error: error,
+        stackTrace: stackTrace,
+      );
+
+      return null;
+    }
+  }
+
+  /// [autosaveText] in the encoding of the file, for a program around Mapiah
+  /// that writes the file itself. Null also when that encoding lacks a
+  /// character of the text (logged).
+  ({MPAutosaveEntryKind kind, Uint8List bytes})? autosaveContent() {
+    final ({MPAutosaveEntryKind kind, String text})? content = autosaveText();
+
+    if (content == null) {
+      return null;
+    }
+
+    try {
+      return (
+        kind: content.kind,
+        bytes: MPEncodingAux.encode(content.text, _th2File.encoding),
+      );
+    } on Object catch (error, stackTrace) {
+      mpLocator.mpLog.w(
+        "Can't write ${_th2File.filename} in its encoding",
         error: error,
         stackTrace: stackTrace,
       );
