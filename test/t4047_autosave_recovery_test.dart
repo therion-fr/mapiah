@@ -759,6 +759,7 @@ void main() {
           locator.mpGeneralController.th2FileEditControllers.single;
 
       expect(recovered.th2File.isNewFile, isTrue);
+      expect(recovered.th2File.encoding, 'ISO8859-1');
       expect(recovered.textEditController!.content, lost);
     });
 

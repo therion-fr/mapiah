@@ -12,6 +12,7 @@ import 'package:mapiah/src/controllers/th2_text_edit_controller.dart';
 import 'package:mapiah/src/controllers/th_text_file_save_result.dart';
 import 'package:mapiah/src/controllers/th_text_save_failure.dart';
 import 'package:mapiah/src/controllers/types/th2_edit_mode.dart';
+import 'package:mapiah/src/elements/command_options/th_command_option.dart';
 import 'package:path/path.dart' as p;
 
 import 'th2_text_mode_test_aux.dart';
@@ -75,6 +76,30 @@ void main() {
     expect(controller.saveFailure, isNotNull);
     expect(await controller.saveTH2File(), TH2FileSaveStatus.saved);
     expect(controller.saveFailure, isNull);
+  });
+
+  test('a character the encoding of a new drawing lacks', () async {
+    final TH2TextModeFakeFilePicker picker = TH2TextModeTestAux.installPicker();
+    final TH2FileEditController controller = MPLocator().mpGeneralController
+        .getTH2FileEditControllerForNewFile(
+          scrapTHID: '3€',
+          scrapOptions: const <THCommandOption>[],
+          encoding: 'ISO8859-1',
+        );
+
+    await expectLater(controller.saveAsTH2File(), throwsA(anything));
+
+    expect(picker.saveFileCalls, 0);
+    expect(controller.saveFailure!.cause, THTextSaveFailureCause.encoding);
+    expect(
+      controller.saveFailure!.unencodable,
+      MPUnencodableCharacter(
+        character: '€',
+        line: 2,
+        offset: controller.serializeForTextMode().$1.indexOf('€'),
+      ),
+    );
+    expect(controller.saveFailure!.encodingName, 'ISO8859-1');
   });
 
   test('a file that can not be written', () async {
