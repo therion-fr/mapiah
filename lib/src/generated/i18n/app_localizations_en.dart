@@ -1867,6 +1867,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Expand scraps of selected elements in the project tree';
 
   @override
+  String get mpSettingsSettingTH2EditKeepJunkLines => 'Keep junk lines';
+
+  @override
   String get mpSettingsSettingTH2EditLineSymbolUnit => 'Line symbol unit';
 
   @override
@@ -3950,7 +3953,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get th2FileEditPageSmoothLineSegments =>
-      'Turn on smooth option on line segments';
+      'Toggle smooth option on line segments';
 
   @override
   String get th2FileEditPageSnapButton => 'Snap';
@@ -4215,6 +4218,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String th2TextDiagnosticMovedSetting(int line) {
     return 'This setting will be moved to line $line';
   }
+
+  @override
+  String get th2TextDiagnosticRemovedBorderOfShortLine =>
+      'This area border refers to a removed line and will be removed';
+
+  @override
+  String get th2TextDiagnosticRemovedDuplicateLinePoint =>
+      'This duplicate line point will be removed';
+
+  @override
+  String get th2TextDiagnosticRemovedEmptyArea =>
+      'This area has no border and will be removed';
+
+  @override
+  String get th2TextDiagnosticRemovedShortLine =>
+      'This line has fewer than two points and will be removed';
 
   @override
   String get th2TextDiagnosticRewrittenLine => 'This line will be rewritten';

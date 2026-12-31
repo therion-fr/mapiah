@@ -133,6 +133,12 @@ void main() {
         'Ctrl+Alt+clique': '⌥⌘+clique',
         'Ctrl+mouse wheel': '⌘+mouse wheel',
         'Hold **Ctrl**, to': 'Hold **⌘**, to',
+        '_Ctrl+Maj+Z_ rétablit': '_⇧⌘Z_ rétablit',
+        'Ctrl+Alt+Maj+L': '⌥⇧⌘L',
+        'Alt+Maj+Flèche': '⌥⇧Flèche',
+        'Maj+Échap': '⇧Échap',
+        'Maj+clic': '⇧+clic',
+        'Majuscules': 'Majuscules',
         'Alternar': 'Alternar',
         'Control+click': 'Control+click',
         '_Ctrl+Space<!-- macos: ⌃Space -->_': '_⌃Space_',
@@ -162,8 +168,8 @@ void main() {
       expect(mpHelpForSystem('Ctrl+Z', MPHelpSystem.macos), 'Ctrl+Z');
     });
 
-    test('every English and Portuguese page with Ctrl is converted', () {
-      for (final String locale in <String>['en', 'pt']) {
+    test('every page with Ctrl is converted', () {
+      for (final String locale in <String>['en', 'fr', 'pt']) {
         for (final File page
             in Directory('assets/help/$locale')
                 .listSync()
@@ -178,7 +184,7 @@ void main() {
           expect(mpHasHelpKeysNote(source), isTrue, reason: page.path);
           expect(
             mpHelpForSystem(source, MPHelpSystem.macos),
-            isNot(matches(RegExp(r'Ctrl|(Alt|Shift)\+'))),
+            isNot(matches(RegExp(r'Ctrl|(Alt|Shift|Maj)\+'))),
             reason: page.path,
           );
         }
@@ -194,21 +200,20 @@ void main() {
         '2.0.0',
       );
 
-      expect(
-        html.contains('id="$macOSShortcutsID"'),
-        language.code != 'fr',
-        reason: language.code,
-      );
-      if (language.code != 'fr') {
-        final String chapter = html.substring(
-          html.indexOf('id="$macOSShortcutsID"'),
-        );
+      expect(html, contains('id="$macOSShortcutsID"'), reason: language.code);
 
-        expect(chapter, contains('<td>⇧⌘Z '));
-        expect(chapter, isNot(contains('Ctrl')));
-        expect(chapter, isNot(contains('F2')));
-        expect(html, contains('Ctrl+Shift+Z'));
-      }
+      final String chapter = html.substring(
+        html.indexOf('id="$macOSShortcutsID"'),
+      );
+
+      expect(chapter, contains('<td>⇧⌘Z '));
+      expect(chapter, isNot(contains('Ctrl')));
+      expect(chapter, isNot(contains('Maj')));
+      expect(chapter, isNot(contains('F2')));
+      expect(
+        html,
+        contains(language.code == 'fr' ? 'Ctrl+Maj+Z' : 'Ctrl+Shift+Z'),
+      );
     }
   });
 }

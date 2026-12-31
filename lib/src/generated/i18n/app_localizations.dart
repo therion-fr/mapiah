@@ -3363,6 +3363,12 @@ abstract class AppLocalizations {
   /// **'Expand scraps of selected elements in the project tree'**
   String get mpSettingsSettingTH2EditExpandScrapsOfSelectedElements;
 
+  /// Label for the TH2 edit setting that keeps in a .th2 file, instead of deleting them, its lines with fewer than two points, areas without a border and repeated line points. Used on: lib/src/pages/mp_settings_page.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Keep junk lines'**
+  String get mpSettingsSettingTH2EditKeepJunkLines;
+
   /// Label for the TH2 Therion line symbol unit setting. Used on: lib/src/pages/mp_settings_page.dart
   ///
   /// In en, this message translates to:
@@ -6547,7 +6553,7 @@ abstract class AppLocalizations {
   /// Tooltip for the smooth line segments FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Turn on smooth option on line segments'**
+  /// **'Toggle smooth option on line segments'**
   String get th2FileEditPageSmoothLineSegments;
 
   /// The label for the snap tool button. Used on: _TH2FileEditPageState._stateActionButtons
@@ -6975,6 +6981,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This setting will be moved to line {line}'**
   String th2TextDiagnosticMovedSetting(int line);
+
+  /// TH2 text information diagnostic. Used on: TH2TextEditController diagnostics
+  ///
+  /// In en, this message translates to:
+  /// **'This area border refers to a removed line and will be removed'**
+  String get th2TextDiagnosticRemovedBorderOfShortLine;
+
+  /// TH2 text information diagnostic. Used on: TH2TextEditController diagnostics
+  ///
+  /// In en, this message translates to:
+  /// **'This duplicate line point will be removed'**
+  String get th2TextDiagnosticRemovedDuplicateLinePoint;
+
+  /// TH2 text information diagnostic. Used on: TH2TextEditController diagnostics
+  ///
+  /// In en, this message translates to:
+  /// **'This area has no border and will be removed'**
+  String get th2TextDiagnosticRemovedEmptyArea;
+
+  /// TH2 text information diagnostic. Used on: TH2TextEditController diagnostics
+  ///
+  /// In en, this message translates to:
+  /// **'This line has fewer than two points and will be removed'**
+  String get th2TextDiagnosticRemovedShortLine;
 
   /// TH2 text information diagnostic. Used on: TH2TextEditController diagnostics
   ///

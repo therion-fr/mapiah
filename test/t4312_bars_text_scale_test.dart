@@ -6,14 +6,18 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mapiah/src/auxiliary/mp_help_find_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/auxiliary/mp_text_to_user.dart';
+import 'package:mapiah/src/controllers/mp_help_find_controller.dart';
 import 'package:mapiah/src/controllers/mp_ide_bridge_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/types/mp_global_key_widget_type.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
+import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations_en.dart';
 import 'package:mapiah/src/widgets/mp_file_tab_widget.dart';
+import 'package:mapiah/src/widgets/mp_find_bar_widget.dart';
 import 'package:mapiah/src/widgets/mp_snap_targets_widget.dart';
 import 'package:mapiah/src/widgets/th2_file_edit_action_buttons_widget.dart';
 import 'package:mapiah/src/widgets/th2_file_edit_bottom_status_bar_widget.dart';
@@ -662,5 +666,56 @@ void main() {
     );
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the find bar of a help page puts its buttons below the field '
+      'when a larger text leaves no room', (WidgetTester tester) async {
+    final TextEditingController text = TextEditingController();
+    final FocusNode focusNode = FocusNode();
+
+    addTearDown(text.dispose);
+    addTearDown(focusNode.dispose);
+
+    final Finder field = find.byKey(const ValueKey<String>('Help|FindField'));
+    final Finder close = find.byKey(
+      const ValueKey<String>('Help|FindCloseButton'),
+    );
+
+    await setView(tester, scale: 1, width: 500);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: MPFindBarWidget(
+            keyPrefix: 'Help',
+            find: MPHelpFindController(MPHelpPageText.fromMarkdown('A page')),
+            textController: text,
+            focusNode: focusNode,
+            onTapOutside: (_) {},
+            onNext: () {},
+            onPrevious: () {},
+            onClose: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(field, 'page');
+    await tester.pump();
+
+    final double usualWidth = tester.getSize(close).width;
+
+    expect(tester.getCenter(close).dy, tester.getCenter(field).dy);
+
+    await setView(tester, scale: 2);
+    await tester.pump();
+    expect(
+      tester.getTopLeft(close).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(field).dy),
+    );
+    expect(tester.getSize(close).width, greaterThan(usualWidth));
+    expect(text.text, 'page');
+    expect(focusNode.hasFocus, isTrue);
+    expect(tester.takeException(), isNull);
   });
 }

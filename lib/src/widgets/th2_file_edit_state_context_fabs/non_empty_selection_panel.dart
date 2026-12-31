@@ -302,11 +302,18 @@ class TH2FileEditNonEmptySelectionContextFABsPanel extends StatelessWidget {
                 TH2FileEditStateContextFABButton(
                   context: context,
                   heroTag: '${heroPrefix}_ctx_create_map_connection_lines',
-                  onPressed: null,
+                  onPressed:
+                      th2FileEditController.stateController.canPerformCommand(
+                        MPShortcut.createMapConnectionLines,
+                      )
+                      ? () => th2FileEditController.stateController
+                            .performCommand(MPShortcut.createMapConnectionLines)
+                      : null,
                   category: TH2FileEditStateContextFABCategory.other,
                   icon: Icons.add_link,
-                  tooltip:
-                      appLocalizations.th2FileEditPageCreateMapConnectionLines,
+                  tooltip: MPShortcut.createMapConnectionLines.tooltip(
+                    appLocalizations.th2FileEditPageCreateMapConnectionLines,
+                  ),
                 ),
                 TH2FileEditStateContextFABButton(
                   context: context,

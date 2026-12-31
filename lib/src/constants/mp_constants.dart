@@ -1014,6 +1014,25 @@ const int mpCanvasRecordingRasterizeMinBytes = 16 * 1024;
 /// `THElementsPainter`'s `onTilesNeeded`).
 const Duration mpCanvasTilesIdleDelay = Duration(milliseconds: 250);
 
+/// How long after the last step of a zoom the drawing starts to be drawn sharp,
+/// in pieces that a new step interrupts. It is shorter than the time between
+/// two quick steps of the mouse wheel only when they are slow, as preparing the
+/// pieces of a big drawing also takes a while.
+const Duration mpCanvasZoomEndDelay = Duration(milliseconds: 100);
+
+/// The most that each piece of the sharp drawing after a zoom draws, in line
+/// segments of an XVI sketch. A piece can't be interrupted: with no 3D
+/// acceleration, one takes about 25 ms.
+const int mpCanvasPieceMaxWeight = 1500;
+
+/// How often the sharp drawing being made after a zoom is shown: each time
+/// also delays its end.
+const Duration mpCanvasPiecesShowInterval = Duration(milliseconds: 200);
+
+/// How long an element takes to be drawn, about, in [mpCanvasPieceMaxWeight]'s
+/// line segments.
+const int mpElementDrawingWeight = 3;
+
 /// How far, in logical pixels, the drawing of an image's painter may reach
 /// beyond its points and still be drawn when they are outside a reused
 /// recording's area. The painters of elements give their own area instead (see
@@ -1024,18 +1043,32 @@ const double mpCanvasCullingMarginOnScreen = 256.0;
 /// beyond its `MPElementPainter.cullBounds`.
 const double mpElementEdgeMarginOnScreen = 2.0;
 
-/// How far a Therion symbol, a line's decoration or an area's pattern may
-/// reach from its element's points, in symbol units. `t4261` draws them all
-/// to check it.
-const double mpSymbolReachInSymbolUnits = 6.0;
+/// How far a Therion point symbol may reach from its point, in symbol units.
+/// `t4261` draws them all to check it.
+const double mpPointSymbolReachInSymbolUnits = 1.5;
 
-/// How far a placeholder shape, with its highlight borders, may reach from
-/// its point, in point radii.
-const double mpPointShapeReachInRadii = 6.0;
+/// How far a line's decoration or an area's pattern may reach from the line, in
+/// symbol units, besides the `l-size` of a slope. `t4261` draws them all to
+/// check it. In a zoomed out drawing, each line that seems to reach far from
+/// itself is drawn again for changes far from it.
+const double mpLineSymbolReachInSymbolUnits = 0.5;
 
-/// How far the strokes, ticks and marks of a line may reach from it, in line
-/// thicknesses.
-const double mpLineStrokeReachInThicknesses = 12.0;
+/// As [mpLineSymbolReachInSymbolUnits], for the decorations with random shapes,
+/// different in each line.
+const double mpRandomLineSymbolReachInSymbolUnits = 1.0;
+
+/// How far a placeholder shape may reach from its point, in point radii,
+/// without its strokes.
+const double mpPointShapeReachInRadii = 2.0;
+
+/// How long the tip of a sharp corner of a stroke may be, in stroke widths:
+/// what Flutter uses by default, as the strokes of lines and point shapes do.
+/// `Paint.strokeMiterLimit` doesn't always say it.
+const double mpDefaultStrokeMiterLimit = 4.0;
+
+/// How many lines of `.th2` files keep what their warnings need, by their text:
+/// see `TH2FileWarningAux`.
+const int mpTH2LineChecksMaxCount = 200000;
 
 /// How many XVI segments share a bounding box for culling.
 const int mpXVISegmentsPerCullingChunk = 256;
@@ -1106,10 +1139,15 @@ const int mpAreaPatternOpacityMaxPercent = 100;
 const int mpScrapBackgroundFillTransparency = 15;
 
 const double mpLineDirectionTickLength = 10.0;
+
+/// How much longer the direction ticks of a selected line are, and the first
+/// tick of any line.
+const double mpLongLineDirectionTickFactor = 1.5;
 const double mpAverageTangentDelta = 0.1;
 const int mpLineSegmentsPerDirectionTick = 5;
 const double mpXVILineThickness = 1.0;
 
+const double mpSqrt2 = math.sqrt2;
 final double mpSqrt3 = math.sqrt(3);
 final double mpSqrt3Over2 = mpSqrt3 / 2;
 
@@ -1136,12 +1174,19 @@ const double mpCompassArrowScreenBodyWidth = 3.0;
 const double mpCompassArrowHeadReferenceLengthOnScreen = 18.0;
 const double mpCompassArrowSideFactor = 0.5;
 const double mpCompassArrowTipBaseFactor = 0.5;
-const double mpCompassArrowVariableLengthScreenFactor = 5.0;
 const double mpCompassBoxSizeFactor = 0.8;
 const double mpCompassCardinalDirectionsFontSizeFactor = 0.1;
 const double mpCompassCardinalDirectionsTextOffsetFactor = 0.83;
 const double mpCompassCentralCircleFactor = 0.3;
 const double mpSlopeLinePointDefaultLSize = 40.0;
+
+/// The `l-size` and `orientation` arrow of the slope line points, with the
+/// measures of xTherion's: the width of its line and those of Tk's arrow heads.
+const double mpLSizeOrientationArrowDefaultLengthOnScreen = 30.0;
+const double mpLSizeOrientationArrowBodyHalfWidthOnScreen = 2.5;
+const double mpLSizeOrientationArrowHeadHalfWidthOnScreen = 5.5;
+const double mpLSizeOrientationArrowHeadNeckLengthOnScreen = 8.0;
+const double mpLSizeOrientationArrowHeadLengthOnScreen = 10.0;
 const int mpLSizeOptionDecimalPlaces = 1;
 const int mpOrientationOptionDecimalPlaces = 1;
 
@@ -1713,9 +1758,24 @@ const int mpTextEditorReparseDebounceMilliseconds = 300;
 
 /// The pause in typing after which a search or filter field acts on what
 /// was typed, so typing a word acts once, not once per letter: the text
-/// editor's find bar, the project-wide search and the project tree's
-/// filter (`MPTypingPause`).
+/// editor's and the help pages' find bars, the project-wide search and the
+/// project tree's filter (`MPTypingPause`).
 const int mpTypingPauseMilliseconds = 250;
+
+/// The matches of a find bar, in the text editors and the help pages: those
+/// of VS Code's light theme, for its `editor.findMatchHighlightBackground` and
+/// `editor.findMatchBackground`.
+const Color mpFindMatchColor = Color(0x55EA5C00);
+const Color mpActiveFindMatchColor = Color(0xFFA8AC94);
+
+/// How long a help page takes to scroll to a match of its find bar.
+const Duration mpHelpFindScrollDuration = Duration(milliseconds: 150);
+
+/// The space kept above and below the active match of a help page's find bar.
+const double mpHelpFindMatchMargin = 64;
+
+/// How many characters a widget among text counts as, for Flutter.
+const int mpPlaceholderSpanLength = 1;
 
 /// The length, in characters, of the `.th` and thconfig files of a project
 /// from which the references to rename are looked for in another isolate.

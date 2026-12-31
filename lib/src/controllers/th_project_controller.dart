@@ -3230,7 +3230,7 @@ abstract class THProjectControllerBase with Store {
           !controller.elementEditController.canCreateTHIDs(
             mpIDs: <int>[mpID],
           ) ||
-          controller.th2File.hasElementByTHID(object.name)) {
+          controller.th2File.isTHIDTaken(object.name)) {
         return null;
       }
 

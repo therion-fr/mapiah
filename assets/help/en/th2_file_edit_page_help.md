@@ -65,6 +65,7 @@ On macOS, Control+click does what a right click does, everywhere in Mapiah. To s
 - [Save](#save)
   - [A drawing that isn't saved](#a-drawing-that-isnt-saved)
   - [Original file format](#original-file-format)
+  - [Junk lines](#junk-lines)
 - [Images](#images)
   - [The list of images](#the-list-of-images)
   - [Image visibility](#image-visibility)
@@ -105,7 +106,7 @@ On macOS, Control+click does what a right click does, everywhere in Mapiah. To s
 ## Top bar
 
 * ![Save icon](assets/help/images/iconSave.png "Save") _Save_ (Ctrl+S): saves the file of the active tab. It is enabled only when there are changes to save.
-* ![Save as icon](assets/help/images/iconSaveAs.png "Save as") _Save as_ (Shift+Ctrl+S): saves the active file under another name.
+* ![Save as icon](assets/help/images/iconSaveAs.png "Save as") _Save as_ (Ctrl+Shift+S): saves the active file under another name.
 * _Save all_ (Ctrl+Shift+E): saves every file with unsaved changes. It is shown only while there are any.
 * ![Run Therion icon](assets/help/images/iconRunTherion.png "Run Therion") _Run Therion_ (T): runs Therion on the open project. It is disabled without a project that has a configuration file, and while the active tab is a file outside the project.
 * ![Settings icon](assets/help/images/iconSettings.png "Settings") _Settings_ (Ctrl+,): opens Mapiah's settings.
@@ -116,6 +117,8 @@ On macOS, Control+click does what a right click does, everywhere in Mapiah. To s
 In a narrow window, all of these are in the _More actions_ menu.
 
 To show Mapiah in full screen, press F11<!-- macos: ⌃⌘F -->. Press it again to go back.
+
+To find a text in this page, or in any other help page, press Ctrl+F.
 
 To open a project or a file, press Ctrl+O. With no project open, you can also use the buttons of the project tree.
 
@@ -181,7 +184,7 @@ Each file keeps its undo history while the project is open, even after you save 
 
 **In the active file**, press _Ctrl+F_ or click the magnifying glass in the editor's toolbar. Mapiah searches when you pause typing, or at once when you press _Enter_.
 
-**In all the files of the project**, press _Ctrl+Shift+F_ or click the magnifying glass at the top of the project tree. `.th2` files aren't searched.
+**In all the files of the project**, press _Ctrl+Shift+F_ or click the magnifying glass at the top of the project tree. `.th2` files aren't searched. Esc goes back to the project tree.
 
 To replace, click _Toggle replace_ at the start of the find bar. In the active file, you can use _Replace_ or _Replace all_. In all the files, only _Replace all_.
 
@@ -480,6 +483,7 @@ Other markers appear while you edit. They don't stop the text from being applied
 **Information markers** show what saving will change:
 
 * lines that will be rewritten;
+* junk lines that will be deleted, unless the _Keep junk lines_ setting is on;
 * settings that will move up to the top of the file, and to which line;
 * lines or line endings that will be added.
 
@@ -605,7 +609,7 @@ While you edit a line, you go on editing it if only that line changed. The line 
   * ![Add point button](assets/help/images/buttonAddPoint.png "Add point") _Add point_ (P).
   * ![Add line button](assets/help/images/buttonAddLine.png "Add line") _Add line_ (L): see [Drawing lines](#drawing-lines).
   * ![Add freehand line button](assets/help/images/buttonAddFreehandLine.png "Add freehand line") _Add freehand line_ (F): drag the pointer to draw. The line is simplified and made of straight line segments.
-  * ![Add area button](assets/help/images/buttonAddArea.png "Add area") _Add area_ (A): click the lines that are the border of the area.
+  * ![Add area button](assets/help/images/buttonAddArea.png "Add area") _Add area_ (A): click the lines that are the border of the area, and press Enter to finish.
   * _Add image_ (I) and _Add scrap_ (K).
 * ![Zoom options button](assets/help/images/buttonZoomOptions.png "Zoom options") _Zoom options_: rest the pointer on it to see the zoom buttons (see [Zoom and panning](#zoom-and-panning)).
 
@@ -631,6 +635,16 @@ In line edit, you change the points and the shape of one line.
 * Hold Ctrl to move only horizontally or vertically, or Shift to turn off the snap for the moment.
 
 Dragging a straight line segment doesn't bend it: it draws a selection window.
+
+**To change the `l-size` or the `orientation` of a slope line point**, drag its red arrow. The point doesn't need to be selected first. The arrow is there when the point has at least one of the two options, and turns yellow under the pointer.
+
+* The length of the arrow is the `l-size`, at the scale of the drawing: its tip is where the slope marks end. Without `l-size`, the arrow always has the same length on the screen.
+* The direction of the arrow is the `orientation`. Without it, the arrow is perpendicular to the line.
+* Dragging changes only the options the point already has. Hold Alt to also set the `l-size`, or Ctrl to also set the `orientation`.
+* All the points of the line that have one of these options show their arrows. Clicking or dragging an arrow selects its point, and only that one.
+* While the option window of the `l-size` or the `orientation` is open, only the arrow of the selected point can be dragged.
+
+To give a point its first arrow, set `l-size` or `orientation` in its options (O).
 
 ### Loupe
 
@@ -768,7 +782,7 @@ In a number with decimals, type a comma or a point. Mapiah changes the comma to 
 
 Two options also have buttons and shortcuts of their own:
 
-* _Toggle border option on selected slope lines_ (B): turns `border` on or off. Lines of other types don't change.
+* _Toggle border option on selected slope lines_ (Ctrl+B): turns `border` on or off. Lines of other types don't change.
 * _Toggle visibility option on selected elements_ (V): turns `visibility` off or on.
 
 To edit the options of a scrap, right-click its row in the project tree and choose _Options…_.
@@ -850,7 +864,7 @@ A new element only gets the options that its type accepts. For example, a defaul
 
 ## Save
 
-Press Ctrl+S to save the file, or Shift+Ctrl+S to save it under another name.
+Press Ctrl+S to save the file, or Ctrl+Shift+S to save it under another name.
 
 ### A drawing that isn't saved
 
@@ -892,9 +906,20 @@ Even so, some things are corrected when the file is read, and the corrections ar
 
 The settings at the top go from the `encoding` line to the first element that isn't a setting, a comment or an empty line. Comments and empty lines between settings are kept. The settings that move up go before the last empty lines of this part. Nothing else moves.
 
-Some elements can't be drawn: lines with fewer than two line points, and areas without a border. Mapiah keeps their text in the file, at the same place. They don't appear on the canvas and can't be selected there. To see or change them, use the [text mode](#text-mode).
+### Junk lines
 
-Consecutive line points at the same place are kept too. Mapiah usually shows them as one point. If you move or delete this point, its repeated points are deleted from the file.
+Junk lines are parts of the file that add nothing to the drawing:
+
+* lines with fewer than two line points;
+* areas without a border;
+* repeated line points: consecutive line points at the same place.
+
+Mapiah deletes them when it reads the file. To keep them, turn on the _Keep junk lines_ setting before you open the file. In the online version, it is on by default.
+
+When they are kept, their text stays in the file, at the same place:
+
+* **Lines and areas** don't appear on the canvas and can't be selected there. To see or change them, use the [text mode](#text-mode). Their IDs can't be given to other elements.
+* **Repeated line points** usually appear as one point. If you move or delete this point, its repeated points are deleted from the file.
 
 ## Images
 
@@ -1067,8 +1092,8 @@ Simplifying removes the line points that a line can do without, keeping its shap
 ### Simplification methods
 
 * **Simplify lines** (Ctrl+L): each line segment keeps its type, straight or Bézier curve.
-* **Simplify lines forcing Bézier** (Ctrl+Shift+B): everything becomes Bézier curves first.
-* **Simplify lines forcing straight** (Ctrl+Shift+L): everything becomes straight line segments first.
+* **Simplify lines forcing Bézier** (B): everything becomes Bézier curves first.
+* **Simplify lines forcing straight** (Shift+B): everything becomes straight line segments first.
 
 ### Simplify with a preview
 

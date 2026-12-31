@@ -167,6 +167,30 @@ mixin _$TH2FileEditElementEditController
     });
   }
 
+  late final _$_highlightedLinePointArrowMPIDAtom = Atom(
+    name: 'TH2FileEditElementEditControllerBase._highlightedLinePointArrowMPID',
+    context: context,
+  );
+
+  int? get highlightedLinePointArrowMPID {
+    _$_highlightedLinePointArrowMPIDAtom.reportRead();
+    return super._highlightedLinePointArrowMPID;
+  }
+
+  @override
+  int? get _highlightedLinePointArrowMPID => highlightedLinePointArrowMPID;
+
+  @override
+  set _highlightedLinePointArrowMPID(int? value) {
+    _$_highlightedLinePointArrowMPIDAtom.reportWrite(
+      value,
+      super._highlightedLinePointArrowMPID,
+      () {
+        super._highlightedLinePointArrowMPID = value;
+      },
+    );
+  }
+
   late final _$_lastUsedStationNameAtom = Atom(
     name: 'TH2FileEditElementEditControllerBase._lastUsedStationName',
     context: context,
@@ -848,6 +872,21 @@ mixin _$TH2FileEditElementEditController
         orientation: orientation,
         lSize: lSize,
       );
+    } finally {
+      _$TH2FileEditElementEditControllerBaseActionController.endAction(
+        _$actionInfo,
+      );
+    }
+  }
+
+  @override
+  void setHighlightedLinePointArrowMPID(int? lineSegmentMPID) {
+    final _$actionInfo = _$TH2FileEditElementEditControllerBaseActionController
+        .startAction(
+          name: 'TH2FileEditElementEditControllerBase.setHighlightedLinePointArrowMPID',
+        );
+    try {
+      return super.setHighlightedLinePointArrowMPID(lineSegmentMPID);
     } finally {
       _$TH2FileEditElementEditControllerBaseActionController.endAction(
         _$actionInfo,

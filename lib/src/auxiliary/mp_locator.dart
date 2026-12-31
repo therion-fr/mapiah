@@ -51,8 +51,11 @@ class MPLocator {
   TH2ElementTypePreviewCache<TH2ElementTypePreviewKey>?
   _th2ElementTypePreviewCache;
 
-  MPSettingsController get mpSettingsController => _mpSettingsController ??=
-      MPSettingsController(doubleDefaults: mpDoubleSettingDefaults);
+  MPSettingsController get mpSettingsController =>
+      _mpSettingsController ??= MPSettingsController(
+        doubleDefaults: mpDoubleSettingDefaults,
+        boolDefaults: mpBoolSettingDefaults,
+      );
 
   /// Makes [controller] the settings controller, or lets the next read of
   /// [mpSettingsController] create one with `null`, and returns the one it
@@ -151,6 +154,9 @@ class MPLocator {
   /// [mpSettingsController] is created.
   Map<MPSettingID, double> mpDoubleSettingDefaults =
       const <MPSettingID, double>{};
+
+  /// The same for the settings that are on or off.
+  Map<MPSettingID, bool> mpBoolSettingDefaults = const <MPSettingID, bool>{};
 
   /// What lets the user choose the image to add to a drawing: a file of this
   /// computer. Set it once, at startup.

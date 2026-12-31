@@ -244,6 +244,10 @@ abstract class MPSettingsControllerBase with Store {
   /// from the one in [_doubleDefaultSettings].
   final Map<MPSettingID, double> _doubleDefaults;
 
+  /// The same for the settings that are on or off, whose usual defaults are in
+  /// [_boolDefaultSettings].
+  final Map<MPSettingID, bool> _boolDefaults;
+
   static final Map<MPSettingID, Enum> _enumDefaultSettings =
       <MPSettingID, Enum>{};
 
@@ -287,16 +291,24 @@ abstract class MPSettingsControllerBase with Store {
   late final SharedPreferencesWithCache prefs;
   late final Future<void> initialized;
 
-  /// [doubleDefaults] replaces the default values of the settings it has. A
-  /// stored value still comes first.
+  /// [doubleDefaults] and [boolDefaults] replace the default values of the
+  /// settings they have. A stored value still comes first.
   MPSettingsControllerBase({
     Map<MPSettingID, double> doubleDefaults = const <MPSettingID, double>{},
-  }) : _doubleDefaults = Map<MPSettingID, double>.unmodifiable(doubleDefaults) {
+    Map<MPSettingID, bool> boolDefaults = const <MPSettingID, bool>{},
+  }) : _doubleDefaults = Map<MPSettingID, double>.unmodifiable(doubleDefaults),
+       _boolDefaults = Map<MPSettingID, bool>.unmodifiable(boolDefaults) {
     assert(
       doubleDefaults.keys.every(
         (MPSettingID id) => id.type() == MPSettingType.double,
       ),
       'doubleDefaults has a setting that is not of type double',
+    );
+    assert(
+      boolDefaults.keys.every(
+        (MPSettingID id) => id.type() == MPSettingType.bool,
+      ),
+      'boolDefaults has a setting that is not of type bool',
     );
     initialized = _initializeAsync();
   }
@@ -538,11 +550,9 @@ abstract class MPSettingsControllerBase with Store {
       );
     }
 
-    if (_boolDefaultSettings.containsKey(id)) {
-      return _boolDefaultSettings[id]!;
-    }
-
-    return mpDefaultDefaultBoolSetting;
+    return _boolDefaults[id] ??
+        _boolDefaultSettings[id] ??
+        mpDefaultDefaultBoolSetting;
   }
 
   double? getDoubleIfSet(MPSettingID id) {
