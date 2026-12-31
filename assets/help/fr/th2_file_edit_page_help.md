@@ -65,6 +65,7 @@ Sous macOS, Contrôle+clic fait la même chose qu'un clic droit, partout dans Ma
 - [Enregistrer](#enregistrer)
   - [Un dessin qui n'est pas enregistré](#un-dessin-qui-nest-pas-enregistré)
   - [Format du fichier d'origine](#format-du-fichier-dorigine)
+  - [Lignes inutiles](#lignes-inutiles)
 - [Images](#images)
   - [La liste des images](#la-liste-des-images)
   - [Visibilité d'une image](#visibilité-dune-image)
@@ -481,7 +482,8 @@ D'autres marques apparaissent pendant vos modifications. Elles n'empêchent pas 
 
 **Les marques d'information** montrent ce que l'enregistrement changera :
 
-* les lignes qui seront réécrites ou supprimées, comme les points de ligne en double, les lignes de moins de deux points et les aires sans contour ;
+* les lignes qui seront réécrites ;
+* les lignes inutiles qui seront supprimées, sauf si le réglage _Garder les lignes inutiles_ est activé ;
 * les réglages qui remonteront au début du fichier, et à quelle ligne ;
 * les lignes ou les fins de ligne qui seront ajoutées.
 
@@ -896,16 +898,28 @@ Mapiah garde autant que possible le texte d'origine du fichier. Les lignes que v
 
 Pourtant, la lecture du fichier corrige certaines choses, et ces corrections sont enregistrées avec lui :
 
-* **Points de ligne répétés** : les points de ligne consécutifs à la même place sont réunis en un seul.
-* **Les lignes de moins de deux points de ligne** sont supprimées.
 * **Les contours d'aire qui n'existent pas** sont supprimés : ceux dont aucune ligne du fichier n'a l'ID.
-* **Les aires sans contour** sont supprimées.
 * **Les options de ligne placées parmi les points de ligne** passent sur la première ligne de la commande `line`. Les options des points de ligne restent où elles sont.
 * **Un sous-type défini avant le premier point de ligne, ou sur celui-ci**, devient le sous-type de la ligne.
 * **Les réglages trouvés plus bas** remontent parmi les réglages du début du fichier.
 * **L'encodage d'un fichier avec une marque d'ordre des octets** devient `encoding UTF-8`, si sa ligne `encoding` en nomme un autre. Cette marque est invisible. Certains programmes, comme le Bloc-notes de Windows, l'écrivent au début des fichiers UTF-8.
 
 Les réglages du début vont de la ligne `encoding` au premier élément qui n'est ni un réglage, ni un commentaire, ni une ligne vide. Les commentaires et les lignes vides entre les réglages sont gardés. Les réglages qui remontent vont avant les dernières lignes vides de cette partie. Rien d'autre ne bouge.
+
+### Lignes inutiles
+
+Les lignes inutiles sont des parties du fichier qui n'ajoutent rien au dessin :
+
+* les lignes de moins de deux points de ligne ;
+* les aires sans contour ;
+* les points de ligne répétés : des points de ligne consécutifs à la même place.
+
+Mapiah les supprime quand il lit le fichier. Pour les garder, activez le réglage _Garder les lignes inutiles_ avant d'ouvrir le fichier. Dans la version en ligne, il est activé par défaut.
+
+Quand elles sont gardées, leur texte reste dans le fichier, à la même place :
+
+* **Les lignes et les aires** n'apparaissent pas sur le canevas et ne peuvent pas y être sélectionnées. Pour les voir ou les modifier, utilisez le [mode texte](#mode-texte). Leurs ID ne peuvent pas être donnés à d'autres éléments.
+* **Les points de ligne répétés** apparaissent en général comme un seul point. Si vous déplacez ou supprimez ce point, les points qui le répètent sont supprimés du fichier.
 
 ## Images
 

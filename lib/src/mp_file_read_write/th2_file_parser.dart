@@ -114,7 +114,7 @@ class TH2FileParser {
 
   /// Called by [parse] just before the clean-up passes.
   @visibleForTesting
-  static void Function()? beforeCleanUpForTesting;
+  static void Function(TH2File file)? beforeCleanUpForTesting;
 
   final Set<int> _mpIDsToCleanOriginalLine = {};
 
@@ -1225,7 +1225,7 @@ class TH2FileParser {
 
     final THScrap newScrap = THScrap(
       parentMPID: _currentParentMPID,
-      thID: scrapId,
+      thID: _availableScrapTHID(scrapId),
       originalLineInTH2File: _currentOriginalLine,
     );
     _addElement(
@@ -1243,6 +1243,32 @@ class TH2FileParser {
 
     _optionFromElement(element[2], _scrapRegularOptions);
     _addChildParser(_scrapContentParser);
+  }
+
+  /// [thID], or a stand-in when another element of the file already has it: the
+  /// repeated ID is reported and the rest of the file is still read. The
+  /// stand-in has a space, so it is never the ID of another element.
+  String _availableScrapTHID(String thID) {
+    return _reportsRepeatedTHID(thID)
+        ? _parsedTH2File.getNewTHID(prefix: '$thID ')
+        : thID;
+  }
+
+  /// Reports [thID] and returns true when an element other than [mpID] already
+  /// has it.
+  bool _reportsRepeatedTHID(String thID, {int? mpID}) {
+    final int? ownerMPID = _parsedTH2File.mpIDByTHID(thID);
+
+    if ((ownerMPID == null) || (ownerMPID == mpID)) {
+      return false;
+    }
+
+    _addProblem(
+      kind: TH2FileProblemKind.repeatedID,
+      detail: "Repeated ID: '$thID'",
+    );
+
+    return true;
   }
 
   void _injectEndScrap(List<dynamic> element) {
@@ -2184,16 +2210,22 @@ class TH2FileParser {
       _addToMPIDsToCleanOriginalLine(_currentHasOptions.mpID);
     }
 
+    if (_reportsRepeatedTHID(thID, mpID: _currentHasOptions.mpID)) {
+      return;
+    }
+
+    /// Registers first: a second ID throws here, and then the element must not
+    /// have the option, as removing it would look for an ID it hasn't.
+    _th2FileElementEditController.registerElementWithTHID(
+      _currentHasOptions,
+      thID,
+    );
     MPElementEditAux.addOptionToElement(
       option: THIDCommandOption(
         parentMPID: _currentHasOptions.mpID,
         thID: thID,
       ),
       element: _currentHasOptions,
-    );
-    _th2FileElementEditController.registerElementWithTHID(
-      _currentHasOptions,
-      thID,
     );
   }
 
@@ -3360,7 +3392,7 @@ class TH2FileParser {
 
     _scanStructureProblems();
     _injectContents();
-    beforeCleanUpForTesting?.call();
+    beforeCleanUpForTesting?.call(_parsedTH2File);
     _cleanOriginalLinesInFile();
     _indexSourceLines();
     _linesCleanUp(_parsedTH2File);

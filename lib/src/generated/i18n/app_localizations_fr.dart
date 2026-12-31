@@ -1908,7 +1908,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'Déplier dans l\'arbre du projet les scraps des éléments sélectionnés';
 
   @override
-  String get mpSettingsSettingTH2EditKeepJunkLines => 'Keep junk lines';
+  String get mpSettingsSettingTH2EditKeepJunkLines =>
+      'Garder les lignes inutiles';
 
   @override
   String get mpSettingsSettingTH2EditLineSymbolUnit =>
@@ -4182,6 +4183,9 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get th2FileProblemPlaOutsideScrap =>
       'Point, ligne ou aire hors d\'un scrap';
+
+  @override
+  String get th2FileProblemRepeatedID => 'This ID is already used in the file';
 
   @override
   String get th2FileProblemScrapInsideScrap =>

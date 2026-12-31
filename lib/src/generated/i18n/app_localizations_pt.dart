@@ -4155,6 +4155,9 @@ class AppLocalizationsPt extends AppLocalizations {
       'Ponto, linha ou área fora de um croqui';
 
   @override
+  String get th2FileProblemRepeatedID => 'Este ID já é usado no arquivo';
+
+  @override
   String get th2FileProblemScrapInsideScrap => 'Croqui dentro de outro croqui';
 
   @override
