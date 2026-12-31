@@ -6,7 +6,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:mapiah/src/auxiliary/mp_command_line_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_widgets_binding.dart';
-import 'package:mapiah/src/auxiliary/mp_win32_console.dart';
+import 'package:mapiah/src/auxiliary/mp_win32_console.dart'
+    if (dart.library.js_interop) 'package:mapiah/src/auxiliary/mp_win32_console_web.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:package_info_plus/package_info_plus.dart';
