@@ -8,15 +8,19 @@ import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/mp_general_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
+import 'package:mapiah/src/controllers/th2_file_edit_option_edit_controller.dart';
 import 'package:mapiah/src/controllers/th_text_save_failure.dart';
 import 'package:mapiah/src/controllers/types/mp_window_type.dart';
 import 'package:mapiah/src/controllers/types/th2_edit_mode.dart';
+import 'package:mapiah/src/elements/command_options/th_command_option.dart';
 import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations_en.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations_fr.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations_pt.dart';
+import 'package:mapiah/src/widgets/mp_overlay_window_widget.dart';
 import 'package:mapiah/src/widgets/th2_file_widget.dart';
 import 'package:mapiah/src/widgets/th_text_editor_widget.dart';
+import 'package:mapiah/src/widgets/types/mp_option_state_type.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'th2_file_tabs_page_test_aux.dart';
@@ -147,7 +151,7 @@ void main() {
     });
   }
 
-  testWidgets('the window of the options closes: it would cover the banner', (
+  testWidgets('the window of the options closes, as after a save', (
     WidgetTester tester,
   ) async {
     final TH2FileEditController controller = await open(tester);
@@ -173,6 +177,80 @@ void main() {
     );
     expect(find.text(message), findsOneWidget);
   });
+
+  for (final double textScale in <double>[1, 2]) {
+    final String textSize = '${(textScale * 100).round()} %';
+
+    testWidgets('after an automatic write that fails, the window of an option '
+        'stays open below the banner, with what was typed ($textSize)', (
+      WidgetTester tester,
+    ) async {
+      const String typed = 'A title not applied yet';
+      final TH2FileEditController controller = await open(
+        tester,
+        textScale: textScale,
+      );
+      final Finder window = find.descendant(
+        of: find.byType(MPOverlayWindowWidget),
+        matching: find.byType(Material),
+      );
+      final Finder field = find.descendant(
+        of: find.byType(MPOverlayWindowWidget),
+        matching: find.byType(TextField),
+      );
+
+      TH2TextModeTestAux.setPointText(controller, '3 €');
+      controller.optionEditController.setOptionsScrapMPID(
+        controller.th2File.scrapMPIDs.first,
+      );
+
+      /// At the top of the drawing area, where the banner appears.
+      controller.overlayWindowController.showOptionChoicesOverlayWindow(
+        outerAnchorPosition: Offset.zero,
+        optionInfo: MPOptionInfo(
+          type: THCommandOptionType.title,
+          state: MPOptionStateType.unset,
+        ),
+        openerType: MPWindowType.scrapOptions,
+      );
+      await settle(tester);
+      await tester.tap(find.text('Set'));
+      await settle(tester);
+      await tester.enterText(field, typed);
+      await settle(tester);
+
+      final Rect before = tester.getRect(window.first);
+
+      expect(before.top, tester.getRect(canvas).top);
+      expect(banner, findsNothing);
+
+      /// What an automatic write does when it fails: unlike a save that the
+      /// user asks for, it leaves the option windows open.
+      controller.noteSaveFailure(null);
+      await settle(tester);
+
+      final Rect bannerRect = tester.getRect(banner);
+
+      expect(find.text(message).hitTestable(), findsOneWidget);
+      expect(button.hitTestable(), findsOneWidget);
+      expect(bannerRect.bottom, greaterThan(before.top));
+      expect(
+        tester.getRect(window.first).top,
+        greaterThanOrEqualTo(bannerRect.bottom),
+      );
+      expect(tester.widget<TextField>(field).controller!.text, typed);
+      expect(
+        tester
+            .state<EditableTextState>(
+              find.descendant(of: field, matching: find.byType(EditableText)),
+            )
+            .widget
+            .focusNode
+            .hasFocus,
+        isTrue,
+      );
+    });
+  }
 
   testWidgets('the button opens the text at the character, and the banner '
       'goes once it is saved', (WidgetTester tester) async {

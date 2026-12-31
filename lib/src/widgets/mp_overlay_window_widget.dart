@@ -20,6 +20,7 @@ import 'package:mapiah/src/widgets/mp_workspace_window_scope.dart';
 import 'package:mapiah/src/widgets/types/mp_overlay_window_type.dart';
 import 'package:mapiah/src/widgets/mp_panel_title_mover_widget.dart';
 import 'package:mapiah/src/widgets/mp_popped_out_overlay_window_scope.dart';
+import 'package:mapiah/src/widgets/mp_sideways_scroll_widget.dart';
 import 'package:mapiah/src/widgets/types/mp_widget_position_type.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobx/mobx.dart' hide Listener;
@@ -37,6 +38,11 @@ class MPOverlayWindowWidget extends StatefulWidget {
   final ValueChanged<KeyDownEvent>? onKeyDownEvent;
   final ValueChanged<KeyUpEvent>? onKeyUpEvent;
 
+  /// Whether all of the [children] can be as narrow as a sub-panel, whatever
+  /// the size of the text, by getting narrower or going to another line. The
+  /// other windows scroll sideways there.
+  final bool fitsPanelWidth;
+
   const MPOverlayWindowWidget({
     super.key,
     required this.th2FileEditController,
@@ -48,6 +54,7 @@ class MPOverlayWindowWidget extends StatefulWidget {
     required this.innerAnchorType,
     this.onKeyDownEvent,
     this.onKeyUpEvent,
+    this.fitsPanelWidth = false,
   });
 
   @override
@@ -383,13 +390,7 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
     if (MPPoppedOutOverlayWindowScope.maybeOf(context) != null) {
       return Material(
         color: Theme.of(context).colorScheme.primaryFixed,
-        child: _buildWithBottom(
-          Padding(
-            padding: const EdgeInsets.all(mpOverlayWindowPadding),
-            child: _buildPanelContent(context),
-          ),
-          isInPanel: true,
-        ),
+        child: _buildWithBottom(_buildPanelContent(context), isInPanel: true),
       );
     }
 
@@ -474,12 +475,9 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
     BuildContext context, {
     required double minWidth,
   }) {
-    /// The default color of the bar barely shows on this window.
-    final Color barColor = Theme.of(context).colorScheme.onPrimaryFixedVariant;
-
     return ScrollbarTheme(
       data: ScrollbarThemeData(
-        thumbColor: WidgetStatePropertyAll<Color>(barColor),
+        thumbColor: WidgetStatePropertyAll<Color>(_barColor(context)),
       ),
       child: Scrollbar(
         controller: _horizontalScrollController,
@@ -527,11 +525,17 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
     );
   }
 
-  /// The title and the content in a panel. The user can make a panel narrower
-  /// than its content, which then also scrolls sideways. A sub-panel fits its
-  /// content, so its size can't depend on its window's.
+  /// The title and the content in a panel, with their margins. The user can
+  /// make a panel narrower than its content, which then also scrolls sideways.
   Widget _buildPanelContent(BuildContext context) {
     final MPWindowType? type = MPOverlayWindowTypeScope.typeOf(context);
+    final bool isSubPanel =
+        (type == null) || overlayWindowController.isSubPanel(type);
+
+    if (isSubPanel && !widget.fitsPanelWidth) {
+      return _buildSubPanelContent(context);
+    }
+
     final Widget content = SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -540,22 +544,58 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
       ),
     );
 
-    if ((type == null) || overlayWindowController.isSubPanel(type)) {
-      return content;
-    }
-
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: constraints.maxWidth),
-            child: IntrinsicWidth(child: content),
-          ),
-        );
-      },
+    return Padding(
+      padding: const EdgeInsets.all(mpOverlayWindowPadding),
+      child: isSubPanel
+          ? content
+          : LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                    child: IntrinsicWidth(child: content),
+                  ),
+                );
+              },
+            ),
     );
   }
+
+  /// The title and the content in a sub-panel, which is as wide as its content
+  /// up to a limit. A wider content scrolls sideways under the title, whose
+  /// close button stays in view.
+  Widget _buildSubPanelContent(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: mpOverlayWindowTitlePadding,
+          child: _buildPanelTitleRow(context),
+        ),
+        Flexible(
+          child: MPSidewaysScrollWidget(
+            controller: _horizontalScrollController,
+            padding: mpOverlayWindowBelowTitlePadding,
+            barColor: _barColor(context),
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: widget.children,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The default color of the bar barely shows on this window.
+  Color _barColor(BuildContext context) =>
+      Theme.of(context).colorScheme.onPrimaryFixedVariant;
 
   /// Whether this overlay window opens in a panel. In the drawing area it is
   /// then only measured, hidden, with a panel's title, so the panel gets the

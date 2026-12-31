@@ -4980,7 +4980,7 @@ abstract class TH2FileEditControllerBase
   }
 
   /// [noteSaveFailure], for a save the user asked for. The option windows
-  /// close, as after a save that succeeds: they would cover the banner.
+  /// close, as after a save that succeeds.
   void _showSaveFailure(Object error, {String? path}) {
     noteSaveFailure(error, path: path);
 

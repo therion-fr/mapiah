@@ -198,6 +198,7 @@ class _MPStationsOptionWidgetState extends State<MPStationsOptionWidget>
       outerAnchorPosition: widget.outerAnchorPosition,
       innerAnchorType: widget.innerAnchorType,
       th2FileEditController: widget.th2FileEditController,
+      fitsPanelWidth: true,
       bottom: MPOptionBottomWidget(
         onPressedOk: _isOkButtonEnabled ? _okButtonPressed : null,
         onPressedCancel: _cancelButtonPressed,
@@ -263,6 +264,7 @@ class _MPStationsOptionWidgetState extends State<MPStationsOptionWidget>
                                 onChanged: (value) {
                                   _updateIsValid();
                                 },
+                                fitsPanelWidth: true,
                               ),
                             ),
                             IconButton(

@@ -834,7 +834,7 @@ const steps = {
     assert.equal(draft.files['latin.th2'], LATIN_DRAWING, 'nothing is written');
     assert.match(await where(), /^mapiah/);
     assert.equal(await mapiah().locator('textarea').count(), 0, 'the drawing is shown');
-    // The window of the options, still open, covers the message: a click on the drawing closes it.
+    // The window of the options, still open, stays below the message: a click on the drawing closes it.
     await page.mouse.click(700, 480);
     await page.waitForTimeout(SETTLE_MS);
     await capture(page, `${name}-drawing-not-saved`);
