@@ -91,7 +91,7 @@ class MPNewProjectFileAux {
       MPNewProjectFileType.th => '${encodingLine}survey $name\nendsurvey\n',
       MPNewProjectFileType.th2 =>
         '${encodingLine}scrap $newScrapID\n'
-            '${THIDAux.endscrapLine(newScrapID)}\n',
+            '${THIDAux.newEndscrapLine(newScrapID)}\n',
     };
   }
 

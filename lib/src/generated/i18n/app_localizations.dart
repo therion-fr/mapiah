@@ -1080,10 +1080,10 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get mapiahTherionRunCloseButtonTooltip;
 
-  /// Title for the Therion output dialog. Used on: _MPRunTherionDialogWidgetState.build
+  /// Title for the Run Therion dialog. Used on: _MPRunTherionDialogWidgetState.build
   ///
   /// In en, this message translates to:
-  /// **'Therion output'**
+  /// **'Run Therion'**
   String get mapiahTherionRunDialogTitle;
 
   /// Label for Therion run elapsed time. Used on: _MPRunTherionDialogWidgetState.build
@@ -3471,6 +3471,12 @@ abstract class AppLocalizations {
   /// **'Visualization method'**
   String get mpSettingsSettingTH2EditVisualizationMethod;
 
+  /// Label for the TH2 edit setting that adds the ID of a scrap to its endscrap line when Mapiah creates or renames the scrap. 'endscrap' is a Therion command and is not translated. Used on: lib/src/pages/mp_settings_page.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Write the scrap ID on endscrap'**
+  String get mpSettingsSettingTH2EditWriteScrapIDOnEndscrap;
+
   /// Label for the setting that chooses when the text editor autocomplete list opens. Used on: lib/src/pages/mp_settings_page.dart
   ///
   /// In en, this message translates to:
@@ -4064,6 +4070,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'\"{command}\" was redone only in this file. These files changed since, or lost their undo history: {files}.'**
   String projectRedoOnlyHereMessage(String command, String files);
+
+  /// Button that redoes the rename of a file. Its text must differ from the Cancel button beside it. Used on: MPProjectUndoDialog
+  ///
+  /// In en, this message translates to:
+  /// **'Redo the rename'**
+  String get projectRedoRenameFileDialogButton;
 
   /// Title of the question before redoing the rename of a file
   ///
@@ -4984,6 +4996,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'\"{command}\" was undone only in this file. These files changed since, or lost their undo history: {files}.'**
   String projectUndoOnlyHereMessage(String command, String files);
+
+  /// Button that undoes the rename of a file. Its text must differ from the Cancel button beside it. Used on: MPProjectUndoDialog
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the rename'**
+  String get projectUndoRenameFileDialogButton;
 
   /// Title of the question before undoing the rename of a file
   ///

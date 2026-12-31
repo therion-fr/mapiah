@@ -1976,6 +1976,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Mode d\'affichage des symboles';
 
   @override
+  String get mpSettingsSettingTH2EditWriteScrapIDOnEndscrap =>
+      'Write the scrap ID on endscrap';
+
+  @override
   String get mpSettingsSettingTextEditorAutocomplete =>
       'Complétion automatique';
 
@@ -2351,6 +2355,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String projectRedoOnlyHereMessage(String command, String files) {
     return 'La commande « $command » a été rétablie seulement dans ce fichier. Ces fichiers ont changé depuis, ou n\'ont plus leur historique d\'annulation : $files.';
   }
+
+  @override
+  String get projectRedoRenameFileDialogButton => 'Redo the rename';
 
   @override
   String projectRedoRenameFileDialogTitle(String command) {
@@ -3048,6 +3055,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String projectUndoOnlyHereMessage(String command, String files) {
     return 'La commande « $command » a été annulée seulement dans ce fichier. Ces fichiers ont changé depuis, ou n\'ont plus leur historique d\'annulation : $files.';
   }
+
+  @override
+  String get projectUndoRenameFileDialogButton => 'Undo the rename';
 
   @override
   String projectUndoRenameFileDialogTitle(String command) {
@@ -4185,7 +4195,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'Point, ligne ou aire hors d\'un scrap';
 
   @override
-  String get th2FileProblemRepeatedID => 'This ID is already used in the file';
+  String get th2FileProblemRepeatedID =>
+      'Cet ID est déjà utilisé dans le fichier';
 
   @override
   String get th2FileProblemScrapInsideScrap =>

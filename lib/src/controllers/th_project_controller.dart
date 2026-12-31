@@ -4377,6 +4377,7 @@ abstract class THProjectControllerBase with Store {
     );
 
     return THScrapRenameAux.plan(
+      addsEndscrapID: mpLocator.mpSettingsController.writeScrapIDOnEndscrap,
       scrapID: scrapID,
       newID: newID,
       references: found.references,

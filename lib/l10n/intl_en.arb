@@ -950,9 +950,9 @@
     "description": "Tooltip for the Close button in the Run Therion dialog, indicating the Escape keyboard shortcut. Used on: _MPRunTherionDialogWidgetState.build",
     "type": "text"
   },
-  "mapiahTherionRunDialogTitle": "Therion output",
+  "mapiahTherionRunDialogTitle": "Run Therion",
   "@mapiahTherionRunDialogTitle": {
-    "description": "Title for the Therion output dialog. Used on: _MPRunTherionDialogWidgetState.build",
+    "description": "Title for the Run Therion dialog. Used on: _MPRunTherionDialogWidgetState.build",
     "type": "text"
   },
   "mapiahTherionRunElapsedLabel": "Elapsed time: {elapsed} s",
@@ -2906,6 +2906,10 @@
     "description": "Label for the TH2 visualization method setting. Used on: lib/src/pages/mp_settings_page.dart",
     "type": "text"
   },
+  "mpSettingsSettingTH2EditWriteScrapIDOnEndscrap": "Write the scrap ID on endscrap",
+  "@mpSettingsSettingTH2EditWriteScrapIDOnEndscrap": {
+    "description": "Label for the TH2 edit setting that adds the ID of a scrap to its endscrap line when Mapiah creates or renames the scrap. 'endscrap' is a Therion command and is not translated. Used on: lib/src/pages/mp_settings_page.dart"
+  },
   "mpSettingsSettingTextEditorAutocomplete": "Autocomplete",
   "@mpSettingsSettingTextEditorAutocomplete": {
     "description": "Label for the setting that chooses when the text editor autocomplete list opens. Used on: lib/src/pages/mp_settings_page.dart",
@@ -3494,6 +3498,10 @@
         "type": "String"
       }
     }
+  },
+  "projectRedoRenameFileDialogButton": "Redo the rename",
+  "@projectRedoRenameFileDialogButton": {
+    "description": "Button that redoes the rename of a file. Its text must differ from the Cancel button beside it. Used on: MPProjectUndoDialog"
   },
   "projectRedoRenameFileDialogTitle": "Redo \"{command}\"?",
   "@projectRedoRenameFileDialogTitle": {
@@ -4478,6 +4486,10 @@
         "type": "String"
       }
     }
+  },
+  "projectUndoRenameFileDialogButton": "Undo the rename",
+  "@projectUndoRenameFileDialogButton": {
+    "description": "Button that undoes the rename of a file. Its text must differ from the Cancel button beside it. Used on: MPProjectUndoDialog"
   },
   "projectUndoRenameFileDialogTitle": "Undo \"{command}\"?",
   "@projectUndoRenameFileDialogTitle": {
