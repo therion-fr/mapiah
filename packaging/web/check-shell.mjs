@@ -587,6 +587,129 @@ const steps = {
     assert.equal(draft.files['plan.th2'], DRAFT['plan.th2'], 'drawing after an undo');
   },
 
+  'leaves the focus in the drawing or the text after a click on a button': async (open) => {
+    const { draft, page, mapiah, shell, waitFor, arrives } = await open();
+    const saved = async (file) => {
+      assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+      return draft.files[file];
+    };
+    const press = async (key) => {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(SETTLE_MS);
+    };
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('request', 'document/open', { file: 'plan.th2', focus: true });
+    await arrives(/^mapiah flt-semantics$/, 'drawing');
+    // Two changes: Undo stays enabled after a click. A disabled button gives the focus back anyway.
+    await press('Control+a');
+    await press('Control+d');
+    const doubled = await saved('plan.th2');
+    assert.notEqual(doubled, DRAFT['plan.th2'], 'elements duplicated');
+    await press('Delete');
+    const deleted = await saved('plan.th2');
+    assert.notEqual(deleted, doubled, 'elements deleted');
+
+    const staysAfter = async (label, place) => {
+      await mapiah().getByRole('button', { name: label }).first().click();
+      await arrives(place, `click on ${label}`);
+    };
+    const drawing = /^mapiah flt-semantics$/;
+    await staysAfter(/^Undo '/, drawing);
+    assert.equal(await saved('plan.th2'), doubled, 'click on Undo');
+    await press('Control+y');
+    assert.equal(await saved('plan.th2'), deleted, 'Ctrl+Y after a click on Undo');
+    await press('Control+z');
+    await press('Control+z');
+    assert.equal(await saved('plan.th2'), DRAFT['plan.th2'], 'Ctrl+Z twice');
+    await staysAfter(/^Redo '/, drawing);
+    assert.equal(await saved('plan.th2'), doubled, 'click on Redo');
+    await press('Control+z');
+    assert.equal(await saved('plan.th2'), DRAFT['plan.th2'], 'Ctrl+Z after a click on Redo');
+    for (const label of [/^Toggle loupe/, /^Zoom options/]) await staysAfter(label, drawing);
+    await press('Control+y');
+    assert.equal(await saved('plan.th2'), doubled, 'Ctrl+Y after the other buttons');
+
+    // The web engine of Flutter takes some places of a click for those of a screen reader. Chromium
+    // and Firefox round the place of every click, made here or not: it is written over.
+    const clicksAt = async (x, y, detail, place) => {
+      await shell('request', 'document/open', { file: 'plan.th2', focus: true });
+      await arrives(drawing, 'drawing');
+      await mapiah().getByRole('button', { name: /^Toggle loupe/ }).first()
+        .evaluate((element, [clientX, clientY, count]) => {
+          const event = new PointerEvent('click', { bubbles: true, cancelable: true, detail: count });
+          Object.defineProperty(event, 'clientX', { value: clientX, configurable: true });
+          Object.defineProperty(event, 'clientY', { value: clientY, configurable: true });
+          element.dispatchEvent(event);
+        }, [x, y, detail]);
+      await arrives(place, `click at ${x}, ${y} with detail ${detail}`);
+    };
+    for (const [x, y] of [[900.5, 180], [900, 180.5], [900, 180], [1, 1], [1.5, 1]]) {
+      await clicksAt(x, y, 1, drawing);
+    }
+    await clicksAt(900, 180, 0, /^mapiah button Toggle loupe/);
+
+    await shell('request', 'document/open', { file: 'a.th', focus: true });
+    await arrives(/^mapiah textarea/, 'text');
+    await page.keyboard.type('# one');
+    const typed = await saved('a.th');
+    assert.match(typed, /# one/);
+    await staysAfter(/^Undo/, /^mapiah textarea/);
+    assert.notEqual(await saved('a.th'), typed, 'click on Undo in a text');
+    await page.keyboard.type('# two');
+    assert.match(await saved('a.th'), /# two/, 'text typed after a click on Undo');
+  },
+
+  'gives the focus to the fields, the menus and the dialogs, and to a button with the keys': async (open) => {
+    const { draft, page, mapiah, shell, waitFor, where, arrives, press } = await open();
+    const button = (label) => mapiah().getByRole('button', { name: label }).first();
+    const drawing = /^mapiah flt-semantics$/;
+    const openDrawing = async () => {
+      await shell('request', 'document/open', { file: 'plan.th2', focus: true });
+      await arrives(drawing, 'drawing');
+    };
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await openDrawing();
+    await mapiah().getByLabel('Filter tree').first().click();
+    await arrives(/^mapiah input/, 'field');
+    await openDrawing();
+    // The percentage is a button that becomes a field.
+    await button(/^Click to type a zoom/).click();
+    await arrives(/^mapiah input/, 'field in place of a button');
+    await press('Escape');
+
+    await openDrawing();
+    await button(/^Keyboard shortcuts/).click();
+    await arrives(/^mapiah group Keyboard shortcuts/, 'dialog');
+    assert.match(await press('Tab'), /^mapiah button Find/, 'Tab in the dialog');
+    await press('Escape');
+    await arrives(drawing, 'dialog closed');
+
+    await button(/^Settings/).click();
+    await button(/^Language/).click();
+    await arrives(/^mapiah menuitem System/, 'menu of a field');
+    assert.match(await press('ArrowDown'), /^mapiah menuitem English/, 'arrow in the menu');
+    await press('ArrowUp');
+    await press('Enter');
+    await button('Cancel').click();
+
+    // The keys reach the button, and leave the focus there.
+    await openDrawing();
+    await press('Control+a');
+    await press('Control+d');
+    await press('Delete');
+    await shell('request', 'document/flush');
+    const deleted = draft.files['plan.th2'];
+    let place = await where();
+    for (let i = 0; i < 20 && !place.startsWith('mapiah button Undo'); i += 1) place = await press('Tab');
+    assert.match(place, /^mapiah button Undo/, 'Tab to Undo');
+    await press('Enter');
+    await arrives(/^mapiah button Undo/, 'Enter on Undo');
+    await shell('request', 'document/flush');
+    assert.notEqual(draft.files['plan.th2'], deleted, 'Enter on Undo');
+  },
+
   'leaves its failure page with F6 and Tab': async (open) => {
     const { page, shell, where, press } = await open('/?draft=absent');
     await page.waitForFunction(() => window.shell.received.length > 0, null,

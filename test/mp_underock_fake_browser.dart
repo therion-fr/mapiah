@@ -136,7 +136,7 @@ class MPUnderockFakeBrowser implements MPUnderockBrowser {
   void keepAddress() {}
 
   @override
-  void keepTextFocus() {}
+  void keepFocus() {}
 
   @override
   void openMenuOnControlClick() {}

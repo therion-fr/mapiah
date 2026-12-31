@@ -64,6 +64,19 @@ extension type _Event(JSObject _) implements JSObject {
   external void stopImmediatePropagation();
 }
 
+extension type _MouseEvent(JSObject _) implements _Event {
+  external num get clientX;
+
+  external num get clientY;
+
+  /// How many clicks in a row, 0 without a pointer.
+  external int get detail;
+}
+
+extension type _PropertyDescriptor._(JSObject _) implements JSObject {
+  external factory _PropertyDescriptor({num value});
+}
+
 @JS('PointerEvent')
 extension type _PointerEvent._(JSObject _) implements _Event {
   external factory _PointerEvent(String type, _PointerEventInit init);
@@ -151,6 +164,13 @@ external _Window get _window;
 @JS('HTMLElement.prototype')
 external _ElementPrototype get _elementPrototype;
 
+@JS('Object.defineProperty')
+external void _defineProperty(
+  JSObject object,
+  String name,
+  _PropertyDescriptor descriptor,
+);
+
 String? _textOf(JSAny? data) =>
     data.isA<JSString>() ? (data as JSString).toDart : null;
 
@@ -191,6 +211,17 @@ class _MPWebBrowser implements MPUnderockBrowser {
   static const String _controlSelector = '[flt-tappable]';
 
   static const Set<String> _textTags = <String>{'INPUT', 'TEXTAREA'};
+
+  /// The element that a page names when none of its elements has the focus.
+  static const String _bodyTag = 'BODY';
+
+  /// A place this close to the corner of the page is the one of a screen reader
+  /// for the web engine of Flutter, when both coordinates are.
+  static const double _screenReaderCorner = 2;
+
+  /// What makes a whole coordinate the one of a mouse for the web engine of
+  /// Flutter: past [_screenReaderCorner], and not whole.
+  static const double _mouseShift = _screenReaderCorner + 0.5;
 
   /// The buttons of the mouse, as in `button` of an event.
   static const int _mainButton = 0;
@@ -272,22 +303,72 @@ class _MPWebBrowser implements MPUnderockBrowser {
   bool get isTextFocused =>
       _textTags.contains(_window.document.activeElement?.tagName.toUpperCase());
 
-  /// Stops the press on a button before it takes the focus from a text. Not
-  /// when the page does not have the focus: the press then gives it.
-  @override
-  void keepTextFocus() {
-    void listener(_Event event) {
-      final JSAny? target = event.target;
+  /// Whether an element of the page has the focus, and not only the page.
+  bool get _isControlFocused {
+    final String? tagName = _window.document.activeElement?.tagName;
 
-      if (hasFocus &&
-          isTextFocused &&
-          target.isA<JSObject>() &&
-          ((target! as _Element).closest(_buttonSelector) != null)) {
+    return (tagName != null) && (tagName.toUpperCase() != _bodyTag);
+  }
+
+  /// Whether the pointer of [event] is on a button while another control has the
+  /// focus. Not when the page does not have the focus: the button then takes it.
+  bool _isOnOtherButton(_Event event) {
+    final JSAny? target = event.target;
+
+    return hasFocus &&
+        _isControlFocused &&
+        target.isA<JSObject>() &&
+        ((target! as _Element).closest(_buttonSelector) != null);
+  }
+
+  /// Whether the web engine of Flutter takes a click on a button for the one of a
+  /// screen reader, as `_isLikelyAssistiveTechnologyActivation` of its
+  /// `platform_dispatcher.dart` does: at the corner of the page, or when both
+  /// coordinates are whole.
+  bool _isTakenForScreenReader(_MouseEvent event) {
+    final num x = event.clientX;
+    final num y = event.clientY;
+    final bool isAtCorner =
+        (x >= 0) &&
+        (y >= 0) &&
+        (x <= _screenReaderCorner) &&
+        (y <= _screenReaderCorner);
+    final bool isWhole = (x == x.round()) && (y == y.round());
+
+    return isAtCorner || isWhole;
+  }
+
+  /// Two of them move the focus: the browser at the press, then the web engine
+  /// of Flutter at the click, when it takes the click for the one of a screen
+  /// reader: see [_isTakenForScreenReader]. The browsers round the coordinates
+  /// of the mouse, so it takes almost all of them for it.
+  @override
+  void keepFocus() {
+    void onPress(_Event event) {
+      if (_isOnOtherButton(event)) {
         event.preventDefault();
       }
     }
 
-    _window.addEventListener('mousedown', listener.toJS, true);
+    /// A click without a press, as a screen reader may send, has no `detail`:
+    /// the engine still gives the focus to its button.
+    void onClick(_MouseEvent event) {
+      if ((event.detail > 0) &&
+          _isTakenForScreenReader(event) &&
+          _isOnOtherButton(event)) {
+        _defineProperty(
+          event,
+          'clientX',
+          _PropertyDescriptor(
+            value: event.clientX.floorToDouble() + _mouseShift,
+          ),
+        );
+      }
+    }
+
+    _window
+      ..addEventListener('mousedown', onPress.toJS, true)
+      ..addEventListener('click', onClick.toJS, true);
   }
 
   /// Sends the press and its release again as those of the right button.

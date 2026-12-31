@@ -183,6 +183,14 @@ prototype qui la tranche.
   des fichiers fermés ne le prennent (T-PMW-34).
 - **T-MAP-18** Mapiah web ne demande aucune police absente de sa construction. « About Mapiah » ne
   cherche pas de nouvelle version : le serveur choisit celle qu'il sert.
+- **T-MAP-19** Après un clic sur un bouton, le focus reste dans le texte, le dessin ou l'autre contrôle
+  qui l'avait, comme sur le bureau. Le contrôle garde donc ses touches. Un champ de texte, un menu ou
+  une boîte de dialogue prend toujours le focus. Au clavier, rien ne change : le focus va sur le
+  bouton et y reste. Si le focus était dans la coque, le clic le donne au bouton. Le code est
+  `keepFocus`, dans `lib/src/underock/mp_underock_browser_web.dart`. Il arrête le navigateur à la
+  pression, puis le moteur web de Flutter au clic. Le moteur prend un clic à des coordonnées entières
+  pour celui d'un lecteur d'écran. Un clic sans pointeur, qu'un lecteur d'écran peut envoyer, donne
+  encore le focus au bouton.
 - **T-MAP-07** La construction web du fork n'envoie aucune télémétrie vers l'amont.
 - **T-MAP-08** Chaque abstraction (T-MAP-01 à T-MAP-03) est d'abord proposée à l'amont. Le code
   propre à l'éditeur vit dans des fichiers neufs. Un fichier de l'amont ne reçoit que le point

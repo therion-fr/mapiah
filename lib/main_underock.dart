@@ -26,7 +26,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 Future<void> main() async {
   final MPUnderockBrowser browser = mpUnderockBrowser()
     ..keepAddress()
-    ..keepTextFocus()
+    ..keepFocus()
     ..openMenuOnControlClick()
     ..listenControlPress(MPUnderockPress.tellTapRegions);
   final MPUnderockHost host = await MPUnderockHost.open(

@@ -67,12 +67,13 @@ abstract interface class MPUnderockBrowser {
   /// types goes to no text.
   bool get isTextFocused;
 
-  /// Leaves the focus of the keyboard in its text field when the person
-  /// presses a button with a pointer, as Flutter does out of a browser. The
-  /// button would take it otherwise, and Firefox would not always give it
-  /// back: after _Paste_ in the menu of a text, the text and the keys were
-  /// lost.
-  void keepTextFocus();
+  /// Leaves the focus of the keyboard in the text, the drawing or the other
+  /// control that has it when the person presses a button with a pointer, as
+  /// Flutter does out of a browser. The button would take it otherwise: the
+  /// drawing would no longer get its keys. Firefox would not always give it
+  /// back to a text: after _Paste_ in the menu of a text, the text and the keys
+  /// were lost. The keys still give the focus to a button.
+  void keepFocus();
 
   /// On a Mac, makes a click with the Control key a right click, as everywhere
   /// else on this system. `MPMacControlPress` does it too, but each browser
