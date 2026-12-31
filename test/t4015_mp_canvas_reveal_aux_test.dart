@@ -145,6 +145,7 @@ void main() {
       double scale = 1,
       Offset center = const Offset(400, 300),
       List<Rect> obstacles = buttons,
+      double padding = 0,
     }) => MPCanvasRevealAux.reveal(
       visible: atScale(visible, scale, center),
       target: target,
@@ -153,24 +154,38 @@ void main() {
       obstacles: <Rect>[
         for (final Rect obstacle in obstacles) atScale(obstacle, scale, center),
       ],
+      padding: padding,
     );
 
     /// Checks that [result] shows [target] whole and clear of the buttons,
     /// and that showing it again changes nothing.
-    void expectClear(MPCanvasRevealResult result, Rect target) {
+    void expectClear(
+      MPCanvasRevealResult result,
+      Rect target, {
+      double padding = 0,
+    }) {
       final Rect view = atScale(visible, result.scale, result.center);
 
       expect(view.expandToInclude(target), view);
 
       for (final Rect button in buttons) {
         expect(
-          atScale(button, result.scale, result.center).overlaps(target),
+          atScale(
+            button.inflate(padding),
+            result.scale,
+            result.center,
+          ).overlaps(target),
           isFalse,
         );
       }
 
       expect(
-        reveal(target, scale: result.scale, center: result.center),
+        reveal(
+          target,
+          scale: result.scale,
+          center: result.center,
+          padding: padding,
+        ),
         isNull,
       );
     }
@@ -291,6 +306,206 @@ void main() {
         expect(result.scale, lessThan(1));
         expectClear(result, target);
       }
+    });
+
+    test('the padding around a target moves out of them too', () {
+      // 4 px right of the group: alone, the target is clear of it.
+      final Rect target = Rect.fromLTWH(356, 400, 10, 10);
+
+      expect(reveal(target), isNull);
+
+      final MPCanvasRevealResult result = reveal(target, padding: 14.5)!;
+
+      // 14.5 px, then 8 px, right of the group: 356 goes to 374.5.
+      expect(result.scale, 1);
+      expect(result.center.dx, closeTo(381.5, 1e-9));
+      expect(result.center.dy, closeTo(300, 1e-9));
+      expectClear(result, target, padding: 14.5);
+    });
+
+    test('the padding is in screen pixels at any scale', () {
+      const Offset center = Offset(-70, 30);
+
+      for (final double scale in const <double>[0.01, 0.5, 4, 250]) {
+        final Rect target = Rect.fromCenter(
+          center: atScale(bottomRight, scale, center).center,
+          width: 20 / scale,
+          height: 20 / scale,
+        );
+        final MPCanvasRevealResult result = reveal(
+          target,
+          scale: scale,
+          center: center,
+          padding: 18,
+        )!;
+
+        expect(result.scale, scale);
+        expectClear(result, target, padding: 18);
+      }
+    });
+
+    test('the padding counts only for the buttons, not for the edges', () {
+      // Its padding goes out of the view, away from the buttons.
+      expect(
+        reveal(const Rect.fromLTRB(400, 2, 410, 12), padding: 14.5),
+        isNull,
+      );
+
+      const Rect outside = Rect.fromLTRB(400, -100, 410, -90);
+
+      expect(reveal(outside, padding: 14.5)!.center, reveal(outside)!.center);
+    });
+
+    test('a target that fits without its padding is shown as without it', () {
+      // The free width between the groups is 728 - 352 = 376 px at most, and
+      // 360 px with the space around them: this one leaves 5 px on each side.
+      const Rect inView = Rect.fromLTRB(365, 130, 715, 470);
+      const Rect outOfView = Rect.fromLTRB(365, -500, 715, -160);
+
+      expect(reveal(inView), isNull);
+      expect(reveal(inView, padding: 18), isNull);
+
+      final MPCanvasRevealResult result = reveal(outOfView, padding: 18)!;
+
+      expect(result.center, reveal(outOfView)!.center);
+      expect(result.scale, 1);
+      expect(
+        reveal(
+          outOfView,
+          scale: result.scale,
+          center: result.center,
+          padding: 18,
+        ),
+        isNull,
+      );
+    });
+
+    test('a target larger than the view zooms out with its padding clear', () {
+      for (final Rect target in const <Rect>[
+        Rect.fromLTRB(-1000, -1000, 1000, 1000),
+        Rect.fromLTRB(-5000, 0, 5000, 10),
+        Rect.fromLTRB(0, -5000, 0, 5000),
+      ]) {
+        final MPCanvasRevealResult result = reveal(target, padding: 18)!;
+
+        expect(result.scale, lessThan(1));
+        expectClear(result, target, padding: 18);
+      }
+    });
+
+    group('fit', () {
+      MPCanvasRevealResult fit(
+        Rect target, {
+        double scale = 1,
+        Offset center = const Offset(400, 300),
+        List<Rect> obstacles = buttons,
+        double padding = 0,
+      }) => MPCanvasRevealAux.fit(
+        visible: atScale(visible, scale, center),
+        target: target,
+        scale: scale,
+        screenSize: screen,
+        obstacles: <Rect>[
+          for (final Rect obstacle in obstacles)
+            atScale(obstacle, scale, center),
+        ],
+        padding: padding,
+      );
+
+      const Rect wide = Rect.fromLTRB(-5000, 0, 5000, 10);
+      const Rect tall = Rect.fromLTRB(0, -5000, 0, 5000);
+
+      test('without them, a target fills the view, larger or smaller', () {
+        for (final (Rect target, double scale) in const <(Rect, double)>[
+          (Rect.fromLTRB(0, 0, 7200, 10), 0.1),
+          (Rect.fromLTRB(0, 0, 10, 5400), 0.1),
+          (Rect.fromLTRB(300, 300, 372, 310), 10),
+          // As if it were 10 units wide.
+          (Rect.fromLTRB(300, 300, 300, 300), 54),
+        ]) {
+          final MPCanvasRevealResult result = fit(
+            target,
+            obstacles: const <Rect>[],
+          );
+
+          // The scale is rounded down.
+          expect(result.scale, closeTo(scale, scale * 0.03));
+          expect(result.center, target.center);
+        }
+      });
+
+      test('a target clear of them at the plain zoom keeps this zoom', () {
+        // At the middle of the view, right of the first group.
+        const Rect target = Rect.fromLTRB(0, 0, 0.1, 0.1);
+        final MPCanvasRevealResult result = fit(target, padding: 14.5);
+        final MPCanvasRevealResult plain = fit(
+          target,
+          obstacles: const <Rect>[],
+        );
+
+        expect(result.center, plain.center);
+        expect(result.scale, plain.scale);
+      });
+
+      test('a target under them goes to the largest free area', () {
+        for (final Rect target in const <Rect>[
+          wide,
+          tall,
+          Rect.fromLTRB(0, 0, 10, 15),
+        ]) {
+          for (final double scale in const <double>[0.01, 1, 250]) {
+            final MPCanvasRevealResult result = fit(
+              target,
+              scale: scale,
+              center: const Offset(-70, 30),
+              padding: 18,
+            );
+            final MPCanvasRevealResult plain = fit(
+              target,
+              obstacles: const <Rect>[],
+            );
+
+            expectClear(result, target, padding: 18);
+            expect(result.scale, lessThanOrEqualTo(plain.scale));
+            expect(result.scale, greaterThanOrEqualTo(plain.scale / 2));
+          }
+        }
+      });
+
+      test('without room for the padding, only the target is kept clear', () {
+        // Between the margin of the view and the space around the bar, a strip
+        // of 96 px is left, or 78 px with the padding: more, then less, than
+        // half of the 170 px of the plain zoom.
+        const List<Rect> bars = <Rect>[Rect.fromLTRB(0, 134, 800, 600)];
+        const Rect target = Rect.fromLTRB(0, 0, 720, 170);
+        final MPCanvasRevealResult plain = fit(
+          target,
+          obstacles: const <Rect>[],
+        );
+        final MPCanvasRevealResult result = fit(
+          target,
+          obstacles: bars,
+          padding: 18,
+        );
+
+        expect(result.scale, greaterThanOrEqualTo(plain.scale / 2));
+        expect(result.center, isNot(plain.center));
+        expect(result.scale, fit(target, obstacles: bars).scale);
+      });
+
+      test('a free area that shows it too small is not used', () {
+        // The strip left at the bottom is far too low.
+        const List<Rect> bars = <Rect>[Rect.fromLTRB(0, 100, 800, 600)];
+        const Rect target = Rect.fromLTRB(0, 0, 720, 540);
+        final MPCanvasRevealResult plain = fit(
+          target,
+          obstacles: const <Rect>[],
+        );
+        final MPCanvasRevealResult result = fit(target, obstacles: bars);
+
+        expect(result.center, plain.center);
+        expect(result.scale, plain.scale);
+      });
     });
 
     test('a very small view zooms out as without them', () {

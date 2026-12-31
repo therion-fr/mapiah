@@ -23,7 +23,6 @@ import 'package:mapiah/src/controllers/mp_workspace_window_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th2_text_edit_controller.dart';
 import 'package:mapiah/src/controllers/types/th2_edit_mode.dart';
-import 'package:mapiah/src/controllers/types/mp_zoom_to_fit_type.dart';
 import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/state_machine/mp_th2_file_edit_state_machine/types/mp_button_type.dart';
@@ -737,11 +736,11 @@ class _TH2ElementRow extends StatelessWidget {
     controller.revealSelection();
   }
 
-  /// Zooms to the selection, opening the file's tab again if it was closed
-  /// between the two taps.
+  /// Zooms to the selection, clear of the buttons over the canvas, opening the
+  /// file's tab again if it was closed between the two taps.
   void _applyDoubleTapExtras(TH2FileEditController controller) {
     _showFileTab();
-    controller.requestZoomToFit(MPZoomToFitType.selection);
+    controller.requestZoomToSelectionClearOfButtons();
   }
 
   void _onBeforeOpenMenu() {

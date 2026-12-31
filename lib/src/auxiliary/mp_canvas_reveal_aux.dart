@@ -14,9 +14,9 @@ class MPCanvasRevealResult {
   const MPCanvasRevealResult({required this.center, required this.scale});
 }
 
-/// Moves the view to show a target: pans as little as possible, and zooms
-/// out only when the target doesn't fit at the current scale. Never zooms
-/// in.
+/// Moves the view to show a target. [reveal] pans as little as possible, and
+/// zooms out only when the target doesn't fit at the current scale: it never
+/// zooms in. [fit] zooms in or out so that the target fills the view.
 class MPCanvasRevealAux {
   /// The new center and scale that show [target], or `null` when [target] is
   /// already fully inside [visible] and no obstacle covers it.
@@ -30,12 +30,18 @@ class MPCanvasRevealAux {
   /// the free areas to try, so give only a few. They never make the view zoom
   /// out by themselves: a [target] that is wholly in the view but too large
   /// for the areas they leave free stays where it is.
+  ///
+  /// [padding] is how far what is drawn around [target], such as the frame of
+  /// the selection, goes out of it, in screen pixels. It is kept clear of
+  /// [obstacles] too when there is room, but not of the edges of the view.
+  /// Without room for it, the result is the one without [padding].
   static MPCanvasRevealResult? reveal({
     required Rect visible,
     required Rect target,
     required double scale,
     required Size screenSize,
     List<Rect> obstacles = const <Rect>[],
+    double padding = 0,
   }) {
     final bool isInside =
         (target.left >= visible.left) &&
@@ -43,31 +49,51 @@ class MPCanvasRevealAux {
         (target.top >= visible.top) &&
         (target.bottom <= visible.bottom);
 
-    if (isInside && !obstacles.any(target.overlaps)) {
+    if (isInside &&
+        !_isCovered(
+          target: target,
+          obstacles: obstacles,
+          distance: padding / scale,
+        )) {
       return null;
     }
 
-    final double marginX = visible.width * mpCanvasVisibleMargin / 2.0;
-    final double marginY = visible.height * mpCanvasVisibleMargin / 2.0;
-    final Rect inner = Rect.fromLTRB(
-      visible.left + marginX,
-      visible.top + marginY,
-      visible.right - marginX,
-      visible.bottom - marginY,
-    );
+    final Rect inner = _innerArea(visible);
 
-    final List<Rect> freeAreas = _freeAreas(
-      inner: inner,
-      obstacles: obstacles,
-      gap: mpButtonSpace / scale,
-    );
-    final Offset? freePan = _smallestPan(target: target, areas: freeAreas);
+    /// The free areas that keep the padding clear, then those that don't.
+    final List<List<Rect>> freeAreasByPadding = <List<Rect>>[
+      for (final double keptPadding in _paddingsToTry(padding))
+        _freeAreas(
+          inner: inner,
+          obstacles: obstacles,
+          gap: (mpButtonSpace + keptPadding) / scale,
+        ),
+    ];
 
-    if (freePan != null) {
-      return MPCanvasRevealResult(
-        center: visible.center + freePan,
-        scale: scale,
+    if (isInside && !obstacles.any(target.overlaps)) {
+      /// Only the padding is covered: without room for it, nothing changes.
+      final Offset? paddedPan = _smallestPan(
+        target: target,
+        areas: freeAreasByPadding.first,
       );
+
+      return (paddedPan == null)
+          ? null
+          : MPCanvasRevealResult(
+              center: visible.center + paddedPan,
+              scale: scale,
+            );
+    }
+
+    for (final List<Rect> freeAreas in freeAreasByPadding) {
+      final Offset? freePan = _smallestPan(target: target, areas: freeAreas);
+
+      if (freePan != null) {
+        return MPCanvasRevealResult(
+          center: visible.center + freePan,
+          scale: scale,
+        );
+      }
     }
 
     if (isInside) {
@@ -80,32 +106,22 @@ class MPCanvasRevealAux {
       return MPCanvasRevealResult(center: visible.center + pan, scale: scale);
     }
 
-    final double targetWidth = (target.width < mpMinimumSizeForDrawing)
-        ? mpMinimumSizeForDrawing
-        : target.width;
-    final double targetHeight = (target.height < mpMinimumSizeForDrawing)
-        ? mpMinimumSizeForDrawing
-        : target.height;
-    final double scaleWidth =
-        (screenSize.width * (1.0 - mpCanvasVisibleMargin)) / targetWidth;
-    final double scaleHeight =
-        (screenSize.height * (1.0 - mpCanvasVisibleMargin)) / targetHeight;
-    final double fitScale = MPNumericAux.roundScale(
-      (scaleWidth < scaleHeight) ? scaleWidth : scaleHeight,
-    );
+    final double fitScale = _fitScale(target: target, screenSize: screenSize);
 
     if (obstacles.isNotEmpty) {
-      final MPCanvasRevealResult? freeFit = _fitInFreeArea(
-        visible: visible,
-        areas: freeAreas,
-        targetCenter: target.center,
-        targetSize: Size(targetWidth, targetHeight),
-        scale: scale,
-      );
+      for (final List<Rect> freeAreas in freeAreasByPadding) {
+        final MPCanvasRevealResult? freeFit = _fitInFreeArea(
+          visible: visible,
+          areas: freeAreas,
+          target: target,
+          scale: scale,
+          minimumScale: fitScale * mpCanvasRevealMinimumFreeScaleRatio,
+          maximumScale: scale,
+        );
 
-      if ((freeFit != null) &&
-          (freeFit.scale >= fitScale * mpCanvasRevealMinimumFreeScaleRatio)) {
-        return freeFit;
+        if (freeFit != null) {
+          return freeFit;
+        }
       }
     }
 
@@ -114,6 +130,111 @@ class MPCanvasRevealAux {
       scale: (fitScale < scale) ? fitScale : scale,
     );
   }
+
+  /// The center and scale that make [target] fill the view, as `zoomToFit`
+  /// does, unless an obstacle would then cover it: [target] fills instead the
+  /// free area that shows it the largest, if there is one that shows it large
+  /// enough. The parameters are those of [reveal], for the current view.
+  static MPCanvasRevealResult fit({
+    required Rect visible,
+    required Rect target,
+    required double scale,
+    required Size screenSize,
+    List<Rect> obstacles = const <Rect>[],
+    double padding = 0,
+  }) {
+    final double fitScale = _fitScale(target: target, screenSize: screenSize);
+    final MPCanvasRevealResult wholeViewFit = MPCanvasRevealResult(
+      center: target.center,
+      scale: fitScale,
+    );
+    final double zoomRatio = scale / fitScale;
+
+    /// The obstacles stay where they are on the screen: this is where they are
+    /// on the canvas once the view changed.
+    final List<Rect> movedObstacles = <Rect>[
+      for (final Rect obstacle in obstacles)
+        Rect.fromPoints(
+          target.center + ((obstacle.topLeft - visible.center) * zoomRatio),
+          target.center + ((obstacle.bottomRight - visible.center) * zoomRatio),
+        ),
+    ];
+
+    for (final double keptPadding in _paddingsToTry(padding)) {
+      if (!_isCovered(
+        target: target,
+        obstacles: movedObstacles,
+        distance: keptPadding / fitScale,
+      )) {
+        return wholeViewFit;
+      }
+
+      final MPCanvasRevealResult? freeFit = _fitInFreeArea(
+        visible: visible,
+        areas: _freeAreas(
+          inner: _innerArea(visible),
+          obstacles: obstacles,
+          gap: (mpButtonSpace + keptPadding) / scale,
+        ),
+        target: target,
+        scale: scale,
+        minimumScale: fitScale * mpCanvasRevealMinimumFreeScaleRatio,
+        maximumScale: fitScale,
+      );
+
+      if (freeFit != null) {
+        return freeFit;
+      }
+    }
+
+    return wholeViewFit;
+  }
+
+  /// [padding], then none at all for when there is no room for it.
+  static List<double> _paddingsToTry(double padding) => <double>[
+    if (padding > 0) padding,
+    0,
+  ];
+
+  /// [visible] without its margin.
+  static Rect _innerArea(Rect visible) {
+    final double marginX = visible.width * mpCanvasVisibleMargin / 2.0;
+    final double marginY = visible.height * mpCanvasVisibleMargin / 2.0;
+
+    return Rect.fromLTRB(
+      visible.left + marginX,
+      visible.top + marginY,
+      visible.right - marginX,
+      visible.bottom - marginY,
+    );
+  }
+
+  /// The size to give [target] to work out a scale: that of a point is zero.
+  static Size _sizeToFit(Rect target) => Size(
+    math.max(target.width, mpMinimumSizeForDrawing),
+    math.max(target.height, mpMinimumSizeForDrawing),
+  );
+
+  /// The scale at which [target] fills the whole view but its margin.
+  static double _fitScale({required Rect target, required Size screenSize}) {
+    final Size targetSize = _sizeToFit(target);
+    final double scaleWidth =
+        (screenSize.width * (1.0 - mpCanvasVisibleMargin)) / targetSize.width;
+    final double scaleHeight =
+        (screenSize.height * (1.0 - mpCanvasVisibleMargin)) / targetSize.height;
+
+    return MPNumericAux.roundScale(math.min(scaleWidth, scaleHeight));
+  }
+
+  /// Whether one of [obstacles] is over [target] or less than [distance] away
+  /// from it.
+  static bool _isCovered({
+    required Rect target,
+    required List<Rect> obstacles,
+    required double distance,
+  }) => obstacles.any(
+    (Rect obstacle) => obstacle.inflate(distance).overlaps(target),
+  );
 
   /// The largest rectangles inside [inner] that stay [gap] away from every
   /// one of [obstacles]. They may overlap each other.
@@ -184,15 +305,18 @@ class MPCanvasRevealAux {
     return smallest;
   }
 
-  /// Zooms out to fit the target in the one of [areas] that shows it the
-  /// largest, at its center. `null` without any area.
+  /// Zooms to fit [target] in the one of [areas] that shows it the largest, at
+  /// its center, at [maximumScale] at most. `null` without any area, or when
+  /// the scale would be below [minimumScale].
   static MPCanvasRevealResult? _fitInFreeArea({
     required Rect visible,
     required List<Rect> areas,
-    required Offset targetCenter,
-    required Size targetSize,
+    required Rect target,
     required double scale,
+    required double minimumScale,
+    required double maximumScale,
   }) {
+    final Size targetSize = _sizeToFit(target);
     Rect? bestArea;
     double bestRatio = 0;
 
@@ -214,16 +338,20 @@ class MPCanvasRevealAux {
 
     final double fitScale = math.min(
       MPNumericAux.roundScale(bestRatio * scale),
-      scale,
+      maximumScale,
     );
 
+    if (fitScale < minimumScale) {
+      return null;
+    }
+
     /// The area stays where it is on the screen, so its distance to the
-    /// middle of the view grows on the canvas as the scale shrinks.
+    /// middle of the view changes on the canvas with the scale.
     final Offset areaOffset =
         (bestArea.center - visible.center) * (scale / fitScale);
 
     return MPCanvasRevealResult(
-      center: targetCenter - areaOffset,
+      center: target.center - areaOffset,
       scale: fitScale,
     );
   }

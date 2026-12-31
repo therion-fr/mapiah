@@ -3181,6 +3181,18 @@ abstract class TH2FileEditControllerBase
     _reveal(TH2CanvasRevealScraps(scrapMPIDs.toList()));
   }
 
+  /// Zooms to the selection, as [zoomToFit] does, but clear of the buttons over
+  /// the canvas when there is room, once the canvas is laid out.
+  void requestZoomToSelectionClearOfButtons() {
+    if (!_isCanvasLaidOut) {
+      /// The first layout zooms to the selection at once, instead of showing
+      /// the whole file until the buttons are there.
+      _pendingZoomToFitType = MPZoomToFitType.selection;
+    }
+
+    _reveal(const TH2CanvasRevealZoomToSelection());
+  }
+
   /// Applies the reveal that waits, once the canvas is laid out. When the
   /// canvas is on the screen, this waits for the end of the frame, since the
   /// buttons over it change with the selection. When it isn't, the view moves
@@ -3214,6 +3226,7 @@ abstract class TH2FileEditControllerBase
   void _applyReveal(TH2CanvasRevealRequest request) {
     final Rect? target = switch (request) {
       TH2CanvasRevealSelection() => _selectionRevealRect(),
+      TH2CanvasRevealZoomToSelection() => _selectionZoomRect(),
       TH2CanvasRevealScraps(:final List<int> scrapMPIDs) => _scrapsRevealRect(
         scrapMPIDs,
       ),
@@ -3223,21 +3236,29 @@ abstract class TH2FileEditControllerBase
       return;
     }
 
-    _revealCanvasRect(target);
-  }
-
-  void _revealCanvasRect(Rect target) {
-    final Rect visible = Rect.fromPoints(
-      offsetScreenToCanvas(Offset.zero),
-      offsetScreenToCanvas(Offset(_screenSize.width, _screenSize.height)),
-    );
-    final MPCanvasRevealResult? result = MPCanvasRevealAux.reveal(
-      visible: visible,
-      target: target,
-      scale: _canvasScale,
-      screenSize: _screenSize,
-      obstacles: _canvasButtonsRects(),
-    );
+    final Rect visible = visibleCanvasArea;
+    final List<Rect> obstacles = _canvasButtonsRects();
+    final double padding = (request is TH2CanvasRevealScraps)
+        ? 0
+        : _selectionFrameOverflow;
+    final MPCanvasRevealResult? result =
+        (request is TH2CanvasRevealZoomToSelection)
+        ? MPCanvasRevealAux.fit(
+            visible: visible,
+            target: target,
+            scale: _canvasScale,
+            screenSize: _screenSize,
+            obstacles: obstacles,
+            padding: padding,
+          )
+        : MPCanvasRevealAux.reveal(
+            visible: visible,
+            target: target,
+            scale: _canvasScale,
+            screenSize: _screenSize,
+            obstacles: obstacles,
+            padding: padding,
+          );
 
     if (result == null) {
       return;
@@ -3250,6 +3271,26 @@ abstract class TH2FileEditControllerBase
     } else {
       setCanvasScale(result.scale);
     }
+  }
+
+  /// How far the frame of the selection, or its transform handles, goes out of
+  /// the selection's bounding box, in screen pixels.
+  double get _selectionFrameOverflow {
+    if (!showSelectionHandles) {
+      return 0;
+    }
+
+    if (moveScaleRotateElementController.shouldShowElementTransformHandles) {
+      return mpImageTransformHandleOffsetOnScreen +
+          (mpImageTransformHandleLengthOnScreen / 2);
+    }
+
+    final double overflow =
+        mpSelectionHandleDistance +
+        (mpSelectionHandleSize / 2) +
+        (mpSelectionHandleLineThickness / 2);
+
+    return overflow / devicePixelRatio;
   }
 
   /// Where the groups of buttons over the canvas are, in canvas coordinates.
@@ -3309,6 +3350,12 @@ abstract class TH2FileEditControllerBase
     return union;
   }
 
+  /// The selection's bounding box, or `null` without a selection.
+  Rect? _selectionZoomRect() =>
+      selectionController.mpSelectedElementsLogical.isEmpty
+      ? null
+      : selectionController.getSelectedElementsBoundingBoxOnCanvas();
+
   /// The selected line point's position, or the selection's bounding box.
   Rect? _selectionRevealRect() {
     final Map<int, MPSelectedEndControlPoint> selectedEndControlPoints =
@@ -3322,11 +3369,7 @@ abstract class TH2FileEditControllerBase
       return Rect.fromCenter(center: position, width: 0, height: 0);
     }
 
-    if (selectionController.mpSelectedElementsLogical.isEmpty) {
-      return null;
-    }
-
-    return selectionController.getSelectedElementsBoundingBoxOnCanvas();
+    return _selectionZoomRect();
   }
 
   void _applyPendingRevealAfterFrame() {

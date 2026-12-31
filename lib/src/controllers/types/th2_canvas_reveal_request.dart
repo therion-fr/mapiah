@@ -12,6 +12,11 @@ final class TH2CanvasRevealSelection extends TH2CanvasRevealRequest {
   const TH2CanvasRevealSelection();
 }
 
+/// Zoom to the current selection, in or out.
+final class TH2CanvasRevealZoomToSelection extends TH2CanvasRevealRequest {
+  const TH2CanvasRevealZoomToSelection();
+}
+
 /// Reveal the given scraps.
 final class TH2CanvasRevealScraps extends TH2CanvasRevealRequest {
   final List<int> scrapMPIDs;

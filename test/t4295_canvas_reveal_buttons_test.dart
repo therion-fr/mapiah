@@ -8,6 +8,7 @@ import 'package:mapiah/src/auxiliary/mp_text_to_user.dart';
 import 'package:mapiah/src/auxiliary/th_project_tree_visible_row.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/types/mp_global_key_widget_type.dart';
+import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:mapiah/src/controllers/types/mp_zoom_to_fit_type.dart';
 import 'package:mapiah/src/controllers/types/th2_edit_mode.dart';
 import 'package:mapiah/src/elements/th_element.dart';
@@ -33,6 +34,10 @@ const String _contents =
     '    -3000 -100\n'
     '    3000 -100\n'
     '  endline\n'
+    '  line wall -id tall\n'
+    '    -200 -2500\n'
+    '    -200 2500\n'
+    '  endline\n'
     'endscrap\n'
     'scrap s2 -projection plan\n'
     '  point -4000 4000 station -id p2 -name 2\n'
@@ -43,6 +48,14 @@ const List<MPGlobalKeyWidgetType> _groups = <MPGlobalKeyWidgetType>[
   MPGlobalKeyWidgetType.drawingButtons,
   MPGlobalKeyWidgetType.stateButtons,
 ];
+
+/// How far the frame of the selection goes out of the selected elements, on the
+/// screen: without the transform handles, then with them.
+const double _plainFrameOverflow = 14.5;
+const double _handlesFrameOverflow = 18;
+
+/// The space kept between the buttons and what is shown beside them.
+const double _buttonsGap = 8;
 
 void main() {
   if (!THTestAux.ensureTestEnvironment()) {
@@ -95,6 +108,29 @@ void main() {
     }
   }
 
+  /// Checks that the frame around [canvasRect], [overflow] pixels away from it,
+  /// is clear of the buttons.
+  void expectFrameClear(
+    TH2FileEditController controller,
+    Rect canvasRect,
+    double overflow,
+  ) {
+    final Rect frame = screenRect(controller, canvasRect).inflate(overflow);
+
+    for (final MPGlobalKeyWidgetType type in _groups) {
+      final Rect group = groupRect(controller, type)!;
+
+      expect(
+        group.inflate(_buttonsGap - 1e-6).overlaps(frame),
+        isFalse,
+        reason: '$type covers $frame',
+      );
+    }
+  }
+
+  void enableTransforms(bool isEnabled) => mpLocator.mpSettingsController
+      .setBool(MPSettingID.TH2Edit_EnableElementTransforms, isEnabled);
+
   void select(TH2FileEditController controller, List<String> thIDs) =>
       controller.selectionController.setSelectedElements(<THElement>[
         for (final String thID in thIDs) controller.th2File.elementByTHID(thID),
@@ -120,13 +156,16 @@ void main() {
   }
 
   /// Opens the project with `a.th2` loaded, without its tab.
-  Future<String> openProject(WidgetTester tester) async {
+  Future<String> openProject(
+    WidgetTester tester, {
+    Size window = const Size(1600, 1000),
+  }) async {
     final TH2TreeTestProject project = TH2TreeTestProject.create(
       aContents: _contents,
     );
 
     projects.add(project);
-    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(buildTH2TreeTestApp());
@@ -145,8 +184,11 @@ void main() {
   }
 
   /// Opens the project with the tab of `a.th2`, at scale 1.
-  Future<TH2FileEditController> openDrawing(WidgetTester tester) async {
-    final String path = await openProject(tester);
+  Future<TH2FileEditController> openDrawing(
+    WidgetTester tester, {
+    Size window = const Size(1600, 1000),
+  }) async {
+    final String path = await openProject(tester, window: window);
 
     mpLocator.mpGeneralController.addFileTab(path);
     await tester.pump();
@@ -158,6 +200,50 @@ void main() {
     await tester.pump();
 
     return controller;
+  }
+
+  /// Clicks the row of [thID] in the project tree twice, with a frame between
+  /// the clicks when [pumpsBetween].
+  Future<void> doubleClickRow(
+    WidgetTester tester,
+    String path,
+    String thID, {
+    bool pumpsBetween = false,
+  }) async {
+    final TH2FileEditController controller = controllerOf(path);
+
+    mpLocator.thProjectTreeUIController.expandedNodeIds.add(
+      th2NodeOf(projects.last, 'a.th2').id,
+    );
+    expandTH2TreeScraps(path);
+    await tester.pump();
+
+    final Finder row = find.byKey(
+      ValueKey<String>(
+        'TH2ElementTreeRowWidget|${th2ElementTreeRowId(th2FilePath: path, elementMPID: controller.th2File.mpIDByTHID(thID)!)}',
+      ),
+    );
+
+    await tester.tap(row, kind: PointerDeviceKind.mouse);
+    if (pumpsBetween) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.tap(row, kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    await tester.pump();
+  }
+
+  /// The center and the scale of the view of [controller].
+  (Offset, double) viewOf(TH2FileEditController controller) => (
+    Offset(controller.canvasCenterX, controller.canvasCenterY),
+    controller.canvasScale,
+  );
+
+  /// The view that _Zoom to selection_ gives, which ignores the buttons.
+  (Offset, double) plainZoomView(TH2FileEditController controller) {
+    controller.zoomToFit(zoomFitToType: MPZoomToFitType.selection);
+
+    return viewOf(controller);
   }
 
   setUp(() async {
@@ -176,6 +262,9 @@ void main() {
   });
 
   tearDown(() {
+    mpLocator.mpSettingsController.resetBool(
+      MPSettingID.TH2Edit_EnableElementTransforms,
+    );
     mpLocator.thProjectController.closeProject();
     mpLocator.mpGeneralController.reset();
     mpLocator.thProjectController.isParsing = false;
@@ -240,6 +329,80 @@ void main() {
     }
   });
 
+  for (final (String name, String thID, bool hasTransforms, double overflow)
+      in const <(String, String, bool, double)>[
+        ('a point', 'p1', true, _plainFrameOverflow),
+        ('a line', 'short', false, _plainFrameOverflow),
+        ('a line with handles', 'short', true, _handlesFrameOverflow),
+      ]) {
+    testWidgets('the frame of $name under or near each group of buttons moves '
+        'clear of them', (WidgetTester tester) async {
+      enableTransforms(hasTransforms);
+
+      final TH2FileEditController controller = await openDrawing(tester);
+
+      select(controller, <String>[thID]);
+      await tester.pump();
+
+      final Size half = boxOf(controller, thID).size / 2;
+
+      for (final MPGlobalKeyWidgetType type in _groups) {
+        final Rect group = groupRect(controller, type)!;
+        // Beside the group, 4 px away: only the frame is under the buttons.
+        final Offset near = switch (type) {
+          MPGlobalKeyWidgetType.contextButtons =>
+            group.centerRight + Offset(half.width + 4, 0),
+          MPGlobalKeyWidgetType.drawingButtons =>
+            group.centerLeft - Offset(half.width + 4, 0),
+          _ => group.bottomCenter + Offset(0, half.height + 4),
+        };
+
+        for (final Offset position in <Offset>[near, group.center]) {
+          place(controller, thID, position);
+          controller.revealSelection();
+          await tester.pump();
+
+          expect(controller.canvasScale, 1);
+          expectClear(controller, boxOf(controller, thID));
+          expectFrameClear(controller, boxOf(controller, thID), overflow);
+
+          // Shown again, it stays where it is.
+          final double centerX = controller.canvasCenterX;
+          final double centerY = controller.canvasCenterY;
+
+          controller.revealSelection();
+          await tester.pump();
+          expect(controller.canvasCenterX, centerX);
+          expect(controller.canvasCenterY, centerY);
+        }
+      }
+    });
+  }
+
+  testWidgets('a frame clear of the buttons leaves the view alone', (
+    WidgetTester tester,
+  ) async {
+    final TH2FileEditController controller = await openDrawing(tester);
+
+    select(controller, <String>['p1']);
+    await tester.pump();
+
+    final Rect group = groupRect(controller, _groups.first)!;
+
+    // One pixel between the frame and the buttons.
+    place(
+      controller,
+      'p1',
+      group.centerRight + const Offset(_plainFrameOverflow + 1, 0),
+    );
+
+    final double centerX = controller.canvasCenterX;
+
+    controller.revealSelection();
+    await tester.pump();
+    expect(controller.canvasCenterX, centerX);
+  });
+
   testWidgets('the buttons that come with the selection are avoided', (
     WidgetTester tester,
   ) async {
@@ -279,6 +442,11 @@ void main() {
 
     expect(controller.canvasScale, lessThan(1));
     expectClear(controller, boxOf(controller, 'wide'));
+    expectFrameClear(
+      controller,
+      boxOf(controller, 'wide'),
+      _handlesFrameOverflow,
+    );
 
     final int scrapMPID = controller.th2File.elementByTHID('p1').parentMPID;
 
@@ -387,35 +555,135 @@ void main() {
     expect(controller.canvasScale, scale);
   });
 
-  testWidgets('a double click that opens the tab zooms to the element and '
-      'stays there', (WidgetTester tester) async {
+  /// In the narrow window, the middle of the drawing, where a plain zoom puts a
+  /// vertical line, is under the buttons on the left.
+  for (final (String thID, Size window) in const <(String, Size)>[
+    ('wide', Size(1600, 1000)),
+    ('tall', Size(1100, 1000)),
+  ]) {
+    for (final bool pumpsBetween in const <bool>[false, true]) {
+      final String clicks = pumpsBetween ? 'slow' : 'fast';
+
+      testWidgets('a $clicks double click on $thID zooms to it clear of the '
+          'buttons', (WidgetTester tester) async {
+        final TH2FileEditController controller = await openDrawing(
+          tester,
+          window: window,
+        );
+
+        await doubleClickRow(
+          tester,
+          controller.th2File.filename,
+          thID,
+          pumpsBetween: pumpsBetween,
+        );
+
+        final (Offset, double) view = viewOf(controller);
+
+        expectClear(controller, boxOf(controller, thID));
+        expectFrameClear(
+          controller,
+          boxOf(controller, thID),
+          _plainFrameOverflow,
+        );
+
+        // The view of a plain zoom has a button over it.
+        final (Offset, double) plainView = plainZoomView(controller);
+
+        expect(view, isNot(plainView));
+        expect(view.$2, greaterThanOrEqualTo(plainView.$2 / 2));
+      });
+
+      testWidgets('a $clicks double click on $thID opens its closed tab again '
+          'clear of the buttons', (WidgetTester tester) async {
+        final TH2FileEditController controller = await openDrawing(
+          tester,
+          window: window,
+        );
+        final String path = controller.th2File.filename;
+
+        controller.close();
+        await tester.pump();
+        expect(groupRect(controller, _groups.first), isNull);
+
+        await doubleClickRow(tester, path, thID, pumpsBetween: pumpsBetween);
+
+        expectClear(controller, boxOf(controller, thID));
+        expect(viewOf(controller), isNot(plainZoomView(controller)));
+      });
+
+      testWidgets('a $clicks double click on $thID opens its tab for the first '
+          'time clear of the buttons', (WidgetTester tester) async {
+        final String path = await openProject(tester, window: window);
+        final TH2FileEditController controller = controllerOf(path);
+
+        expect(controller.screenSize.isEmpty, isTrue);
+
+        await doubleClickRow(tester, path, thID, pumpsBetween: pumpsBetween);
+
+        expect(controller.screenSize.isEmpty, isFalse);
+        expectClear(controller, boxOf(controller, thID));
+        expect(viewOf(controller), isNot(plainZoomView(controller)));
+      });
+    }
+  }
+
+  testWidgets('a double click on an element far smaller than the view zooms in '
+      'to it, clear of the buttons', (WidgetTester tester) async {
+    final TH2FileEditController controller = await openDrawing(tester);
+
+    await doubleClickRow(tester, controller.th2File.filename, 'short');
+
+    expect(controller.canvasScale, greaterThan(1));
+    expectClear(controller, boxOf(controller, 'short'));
+  });
+
+  testWidgets('a double click that brings nothing under the buttons gives the '
+      'view of a plain zoom', (WidgetTester tester) async {
+    final TH2FileEditController controller = await openDrawing(tester);
+    final String path = controller.th2File.filename;
+
+    await doubleClickRow(tester, path, 'p1');
+
+    final (Offset, double) openView = viewOf(controller);
+
+    expect(openView.$2, greaterThan(1));
+    expect(openView, plainZoomView(controller));
+
+    controller.setCanvasScale(1);
+    controller.close();
+    await tester.pump();
+    th2ElementTreeTapTracker.reset();
+    await doubleClickRow(tester, path, 'p1');
+    expect(viewOf(controller), openView);
+  });
+
+  testWidgets('a double click that opens the tab for the first time, without '
+      'buttons in the way, gives the view of a plain zoom', (
+    WidgetTester tester,
+  ) async {
     final String path = await openProject(tester);
     final TH2FileEditController controller = controllerOf(path);
 
-    mpLocator.thProjectTreeUIController.expandedNodeIds.add(
-      th2NodeOf(projects.last, 'a.th2').id,
-    );
-    expandTH2TreeScraps(path);
+    await doubleClickRow(tester, path, 'p1');
+
+    expect(viewOf(controller), plainZoomView(controller));
+  });
+
+  testWidgets('a zoom to fit cancels the zoom of a double click that waits', (
+    WidgetTester tester,
+  ) async {
+    final TH2FileEditController controller = await openDrawing(tester);
+
+    select(controller, <String>['wide']);
+    controller.requestZoomToSelectionClearOfButtons();
+
+    final (Offset, double) plainView = plainZoomView(controller);
+
+    await tester.pump();
     await tester.pump();
 
-    final Finder row = find.byKey(
-      ValueKey<String>(
-        'TH2ElementTreeRowWidget|${th2ElementTreeRowId(th2FilePath: path, elementMPID: controller.th2File.mpIDByTHID('wide')!)}',
-      ),
-    );
-
-    await tester.tap(row, kind: PointerDeviceKind.mouse);
-    await tester.tap(row, kind: PointerDeviceKind.mouse);
-    await tester.pump();
-    await tester.pump();
-
-    expect(controller.screenSize.isEmpty, isFalse);
-    expect(
-      (Offset(controller.canvasCenterX, controller.canvasCenterY) -
-              boxOf(controller, 'wide').center)
-          .distance,
-      lessThan(1e-6),
-    );
+    expect(viewOf(controller), plainView);
   });
 
   testWidgets('a file closed before the next frame is left alone', (
