@@ -62,177 +62,161 @@ class TH2FileEditStateActionButtonsWidget extends StatelessWidget {
         th2FileEditController.redrawSnapTargetsWindow;
 
         return MPStateButtonsPositionWidget(
-          child: Column(
-            key: th2FileEditController
-                .overlayWindowController
-                .globalKeyWidgetKeyByType[MPGlobalKeyWidgetType.stateButtons],
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  FloatingActionButton(
-                    heroTag: '${heroPrefix}_search_select',
-                    mini: true,
-                    tooltip: appLocalizations.th2FileEditPageSearchSelectButton,
-                    onPressed: () => _onSearchSelectPressed(context),
-                    child: const Icon(Icons.search),
-                  ),
-                  if (th2FileEditController.showRemoveButton) ...<Widget>[
-                    const SizedBox(width: mpButtonSpace),
-                    FloatingActionButton(
-                      heroTag: '${heroPrefix}_remove',
-                      mini: true,
-                      tooltip: MPShortcut.remove.tooltip(
-                        appLocalizations.th2FileEditPageRemoveButton,
-                      ),
-                      backgroundColor: enableRemoveButton
-                          ? null
-                          : colorScheme.surfaceContainerLowest,
-                      foregroundColor: enableRemoveButton
-                          ? null
-                          : colorScheme.surfaceContainerHighest,
-                      onPressed: enableRemoveButton ? _onRemovePressed : null,
-                      elevation: enableRemoveButton ? 6.0 : 3.0,
-                      child: const Icon(Icons.delete_outlined),
-                    ),
-                  ],
-                  if (th2FileEditController.showUndoRedoButtons) ...<Widget>[
-                    const SizedBox(width: mpButtonSpace),
-                    FloatingActionButton(
-                      heroTag: '${heroPrefix}_undo',
-                      mini: true,
-                      tooltip: hasUndo
-                          ? th2FileEditController.undoDescription
-                          : appLocalizations.th2FileEditPageNoUndoAvailable,
-                      backgroundColor: hasUndo
-                          ? null
-                          : colorScheme.surfaceContainerLowest,
-                      foregroundColor: hasUndo
-                          ? null
-                          : colorScheme.surfaceContainerHighest,
-                      onPressed: hasUndo ? _onUndoPressed : null,
-                      elevation: hasUndo ? 6.0 : 3.0,
-                      child: const Icon(Icons.undo),
-                    ),
-                    const SizedBox(width: mpButtonSpace),
-                    FloatingActionButton(
-                      heroTag: '${heroPrefix}_redo',
-                      mini: true,
-                      tooltip: hasRedo
-                          ? th2FileEditController.redoDescription
-                          : appLocalizations.th2FileEditPageNoRedoAvailable,
-                      backgroundColor: hasRedo
-                          ? null
-                          : colorScheme.surfaceContainerLowest,
-                      foregroundColor: hasRedo
-                          ? null
-                          : colorScheme.surfaceContainerHighest,
-                      onPressed: hasRedo ? _onRedoPressed : null,
-                      elevation: hasRedo ? 6.0 : 3.0,
-                      child: const Icon(Icons.redo),
-                    ),
-                  ],
-                ],
+          groupKey: th2FileEditController
+              .overlayWindowController
+              .globalKeyWidgetKeyByType[MPGlobalKeyWidgetType.stateButtons],
+          rows: <List<Widget?>>[
+            <Widget?>[
+              FloatingActionButton(
+                heroTag: '${heroPrefix}_search_select',
+                mini: true,
+                tooltip: appLocalizations.th2FileEditPageSearchSelectButton,
+                onPressed: () => _onSearchSelectPressed(context),
+                child: const Icon(Icons.search),
               ),
-              const SizedBox(height: mpButtonSpace),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  FloatingActionButton(
-                    key: ValueKey<String>(
-                      'TH2FileEditStateActionButtonsWidget|TextMode|$heroPrefix',
-                    ),
-                    heroTag: '${heroPrefix}_text_mode',
-                    mini: true,
-                    onPressed: th2FileEditController.requestEnterTextMode,
-                    tooltip: MPShortcut.toggleTextMode.tooltip(
-                      appLocalizations.th2EditModeTextTooltip,
-                    ),
-                    child: const Icon(Icons.notes),
+              if (th2FileEditController.showRemoveButton)
+                FloatingActionButton(
+                  heroTag: '${heroPrefix}_remove',
+                  mini: true,
+                  tooltip: MPShortcut.remove.tooltip(
+                    appLocalizations.th2FileEditPageRemoveButton,
                   ),
-                  const SizedBox(width: mpButtonSpace),
-                  _viewToggleButton(
-                    colorScheme: colorScheme,
-                    heroTag: '${heroPrefix}_toggle_loupe',
-                    icon: Icons.zoom_in,
-                    isOn: isLoupeOn,
-                    onPressed: th2FileEditController.toggleShowLoupeSetting,
-                    tooltip: MPShortcut.toggleLoupe.tooltip(
-                      appLocalizations.th2FileEditPageToggleLoupe,
-                    ),
+                  backgroundColor: enableRemoveButton
+                      ? null
+                      : colorScheme.surfaceContainerLowest,
+                  foregroundColor: enableRemoveButton
+                      ? null
+                      : colorScheme.surfaceContainerHighest,
+                  onPressed: enableRemoveButton ? _onRemovePressed : null,
+                  elevation: enableRemoveButton ? 6.0 : 3.0,
+                  child: const Icon(Icons.delete_outlined),
+                )
+              else
+                null,
+              if (th2FileEditController.showUndoRedoButtons) ...<Widget>[
+                FloatingActionButton(
+                  heroTag: '${heroPrefix}_undo',
+                  mini: true,
+                  tooltip: hasUndo
+                      ? th2FileEditController.undoDescription
+                      : appLocalizations.th2FileEditPageNoUndoAvailable,
+                  backgroundColor: hasUndo
+                      ? null
+                      : colorScheme.surfaceContainerLowest,
+                  foregroundColor: hasUndo
+                      ? null
+                      : colorScheme.surfaceContainerHighest,
+                  onPressed: hasUndo ? _onUndoPressed : null,
+                  elevation: hasUndo ? 6.0 : 3.0,
+                  child: const Icon(Icons.undo),
+                ),
+                FloatingActionButton(
+                  heroTag: '${heroPrefix}_redo',
+                  mini: true,
+                  tooltip: hasRedo
+                      ? th2FileEditController.redoDescription
+                      : appLocalizations.th2FileEditPageNoRedoAvailable,
+                  backgroundColor: hasRedo
+                      ? null
+                      : colorScheme.surfaceContainerLowest,
+                  foregroundColor: hasRedo
+                      ? null
+                      : colorScheme.surfaceContainerHighest,
+                  onPressed: hasRedo ? _onRedoPressed : null,
+                  elevation: hasRedo ? 6.0 : 3.0,
+                  child: const Icon(Icons.redo),
+                ),
+              ] else ...<Widget?>[null, null],
+            ],
+            <Widget?>[
+              FloatingActionButton(
+                key: ValueKey<String>(
+                  'TH2FileEditStateActionButtonsWidget|TextMode|$heroPrefix',
+                ),
+                heroTag: '${heroPrefix}_text_mode',
+                mini: true,
+                onPressed: th2FileEditController.requestEnterTextMode,
+                tooltip: MPShortcut.toggleTextMode.tooltip(
+                  appLocalizations.th2EditModeTextTooltip,
+                ),
+                child: const Icon(Icons.notes),
+              ),
+              _viewToggleButton(
+                colorScheme: colorScheme,
+                heroTag: '${heroPrefix}_toggle_loupe',
+                icon: Icons.zoom_in,
+                isOn: isLoupeOn,
+                onPressed: th2FileEditController.toggleShowLoupeSetting,
+                tooltip: MPShortcut.toggleLoupe.tooltip(
+                  appLocalizations.th2FileEditPageToggleLoupe,
+                ),
+              ),
+              _viewToggleButton(
+                colorScheme: colorScheme,
+                heroTag: '${heroPrefix}_toggle_direction_ticks',
+                icon: Icons.arrow_right_alt,
+                isOn: isDirectionTicksOn,
+                onPressed: th2FileEditController
+                    .toggleShowDirectionTicksOnNonSelectedLinesSetting,
+                tooltip: MPShortcut.toggleDirectionTicks.tooltip(
+                  appLocalizations.th2FileEditPageToggleDirectionTicks,
+                ),
+              ),
+              if (showSnapButton)
+                FloatingActionButton(
+                  key:
+                      th2FileEditController
+                          .overlayWindowController
+                          .globalKeyWidgetKeyByType[MPGlobalKeyWidgetType
+                          .snapTargetsButton]!,
+                  heroTag: '${heroPrefix}_snap',
+                  mini: true,
+                  tooltip: appLocalizations.th2FileEditPageSnapButton,
+                  onPressed: _onSnapPressed,
+                  backgroundColor: isSomeSnapTargetActive
+                      ? null
+                      : colorScheme.surfaceContainerLowest,
+                  foregroundColor: isSomeSnapTargetActive
+                      ? null
+                      : colorScheme.surfaceContainerHighest,
+                  elevation: isSomeSnapTargetActive ? 6.0 : 3.0,
+                  child: Image.asset(
+                    'assets/icons/snap-tool.png',
+                    width: mpFloatingStateActionZoomIconSize,
+                    height: mpFloatingStateActionZoomIconSize,
+                    color: isSomeSnapTargetActive
+                        ? null
+                        : colorScheme.surfaceContainerHighest,
                   ),
-                  const SizedBox(width: mpButtonSpace),
-                  _viewToggleButton(
-                    colorScheme: colorScheme,
-                    heroTag: '${heroPrefix}_toggle_direction_ticks',
-                    icon: Icons.arrow_right_alt,
-                    isOn: isDirectionTicksOn,
-                    onPressed: th2FileEditController
-                        .toggleShowDirectionTicksOnNonSelectedLinesSetting,
-                    tooltip: MPShortcut.toggleDirectionTicks.tooltip(
-                      appLocalizations.th2FileEditPageToggleDirectionTicks,
-                    ),
-                  ),
-                  if (showSnapButton) ...<Widget>[
-                    const SizedBox(width: mpButtonSpace),
-                    FloatingActionButton(
-                      key:
-                          th2FileEditController
-                              .overlayWindowController
-                              .globalKeyWidgetKeyByType[MPGlobalKeyWidgetType
-                              .snapTargetsButton]!,
-                      heroTag: '${heroPrefix}_snap',
-                      mini: true,
-                      tooltip: appLocalizations.th2FileEditPageSnapButton,
-                      onPressed: _onSnapPressed,
-                      backgroundColor: isSomeSnapTargetActive
+                )
+              else
+                null,
+              FloatingActionButton(
+                heroTag: '${heroPrefix}_default_options',
+                mini: true,
+                tooltip: appLocalizations.mpDefaultOptionsToolbarTooltip,
+                onPressed: _onDefaultOptionsButtonPressed,
+                backgroundColor: isDefaultOptionsShown
+                    ? (hasAnyDefaultOptions
+                          ? colorScheme.primaryContainer
+                          : colorScheme.surfaceContainerLowest)
+                    : (hasAnyDefaultOptions
                           ? null
-                          : colorScheme.surfaceContainerLowest,
-                      foregroundColor: isSomeSnapTargetActive
+                          : colorScheme.surfaceContainerLowest),
+                foregroundColor: isDefaultOptionsShown
+                    ? (hasAnyDefaultOptions
+                          ? colorScheme.onPrimaryContainer
+                          : colorScheme.surfaceContainerHighest)
+                    : (hasAnyDefaultOptions
                           ? null
-                          : colorScheme.surfaceContainerHighest,
-                      elevation: isSomeSnapTargetActive ? 6.0 : 3.0,
-                      child: Image.asset(
-                        'assets/icons/snap-tool.png',
-                        width: mpFloatingStateActionZoomIconSize,
-                        height: mpFloatingStateActionZoomIconSize,
-                        color: isSomeSnapTargetActive
-                            ? null
-                            : colorScheme.surfaceContainerHighest,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(width: mpButtonSpace),
-                  FloatingActionButton(
-                    heroTag: '${heroPrefix}_default_options',
-                    mini: true,
-                    tooltip: appLocalizations.mpDefaultOptionsToolbarTooltip,
-                    onPressed: _onDefaultOptionsButtonPressed,
-                    backgroundColor: isDefaultOptionsShown
-                        ? (hasAnyDefaultOptions
-                              ? colorScheme.primaryContainer
-                              : colorScheme.surfaceContainerLowest)
-                        : (hasAnyDefaultOptions
-                              ? null
-                              : colorScheme.surfaceContainerLowest),
-                    foregroundColor: isDefaultOptionsShown
-                        ? (hasAnyDefaultOptions
-                              ? colorScheme.onPrimaryContainer
-                              : colorScheme.surfaceContainerHighest)
-                        : (hasAnyDefaultOptions
-                              ? null
-                              : colorScheme.surfaceContainerHighest),
-                    elevation: isDefaultOptionsShown
-                        ? 1.0
-                        : (hasAnyDefaultOptions ? 6.0 : 3.0),
-                    child: const Icon(Icons.auto_fix_high),
-                  ),
-                ],
+                          : colorScheme.surfaceContainerHighest),
+                elevation: isDefaultOptionsShown
+                    ? 1.0
+                    : (hasAnyDefaultOptions ? 6.0 : 3.0),
+                child: const Icon(Icons.auto_fix_high),
               ),
             ],
-          ),
+          ],
         );
       },
     );

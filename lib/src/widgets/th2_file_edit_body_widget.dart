@@ -14,6 +14,7 @@ import 'package:mapiah/src/widgets/th2_file_edit_state_action_buttons_widget.dar
 import 'package:mapiah/src/widgets/th2_file_edit_state_context_fabs_widget.dart';
 import 'package:mapiah/src/widgets/mp_bar_metrics.dart';
 import 'package:mapiah/src/widgets/mp_loupe_widget.dart';
+import 'package:mapiah/src/widgets/mp_scroll_notification_stopper_widget.dart';
 import 'package:mapiah/src/widgets/th2_file_widget.dart';
 import 'package:mapiah/src/widgets/th2_broken_file_body_widget.dart';
 import 'package:mapiah/src/widgets/th2_text_edit_body_widget.dart';
@@ -161,12 +162,7 @@ class _TH2FileEditBodyWidgetState extends State<TH2FileEditBodyWidget> {
                     constraints: BoxConstraints(
                       maxHeight: maxHeight * mpDrawingBarsMaxHeightShare,
                     ),
-                    // The app bar would take another color, as if the
-                    // drawing scrolled under it.
-                    child: NotificationListener<Notification>(
-                      onNotification: (Notification notification) =>
-                          (notification is ScrollNotification) ||
-                          (notification is ScrollMetricsNotification),
+                    child: MPScrollNotificationStopperWidget(
                       child: SingleChildScrollView(reverse: true, child: bars),
                     ),
                   )
@@ -178,6 +174,14 @@ class _TH2FileEditBodyWidgetState extends State<TH2FileEditBodyWidget> {
   }
 
   Widget _buildEditor(String heroPrefix) {
+    /// With a larger text, the options of the tools can reach the buttons at the
+    /// left of a small drawing.
+    final bool areToolsOnTop = MPBarMetrics.of(context).isEnlarged;
+    final Widget contextButtons = TH2FileEditStateContextFABsWidget(
+      key: ValueKey<String>('TH2FileEditStateContextFABsWidget|$heroPrefix'),
+      heroPrefix: heroPrefix,
+      th2FileEditController: th2FileEditController,
+    );
     final Widget editorStack = Stack(
       children: [
         // Canvas painters draw pan/zoom-transformed content without
@@ -199,14 +203,13 @@ class _TH2FileEditBodyWidgetState extends State<TH2FileEditBodyWidget> {
           heroPrefix: heroPrefix,
           th2FileEditController: th2FileEditController,
         ),
+        if (areToolsOnTop) contextButtons,
         TH2FileEditActionButtonsWidget(
+          key: ValueKey<String>('TH2FileEditActionButtonsWidget|$heroPrefix'),
           heroPrefix: heroPrefix,
           th2FileEditController: th2FileEditController,
         ),
-        TH2FileEditStateContextFABsWidget(
-          heroPrefix: heroPrefix,
-          th2FileEditController: th2FileEditController,
-        ),
+        if (!areToolsOnTop) contextButtons,
       ],
     );
 

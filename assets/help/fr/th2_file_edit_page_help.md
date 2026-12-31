@@ -570,6 +570,8 @@ Pour changer l'encodage, modifiez la ligne `encoding`.
 
 Le canevas montre le dessin. Ses boutons sont dans les coins supérieur droit et inférieur droit. D'autres boutons apparaissent selon la sélection ou l'outil en cours, comme _Simplifier les lignes_ quand une ligne est sélectionnée.
 
+Avec un texte agrandi à plus de 100 %, le canevas peut être trop petit pour ces places. Les boutons du coin supérieur droit vont alors vers la gauche, et ceux de la sélection ou de l'outil passent en dessous. Quand certains de ces derniers ne tiennent pas, tournez la molette de la souris sur eux, ou faites glisser la barre à leur gauche, pour voir les autres.
+
 ### Coin supérieur droit
 
 La première rangée contient les actions sur le dessin :

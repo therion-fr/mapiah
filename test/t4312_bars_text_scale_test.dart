@@ -2,6 +2,7 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -14,15 +15,24 @@ import 'package:mapiah/src/controllers/mp_ide_bridge_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/types/mp_global_key_widget_type.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
+import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations_en.dart';
+import 'package:mapiah/src/state_machine/mp_th2_file_edit_state_machine/types/mp_button_type.dart';
 import 'package:mapiah/src/widgets/mp_file_tab_widget.dart';
 import 'package:mapiah/src/widgets/mp_find_bar_widget.dart';
+import 'package:mapiah/src/widgets/mp_overlay_window_widget.dart';
 import 'package:mapiah/src/widgets/mp_snap_targets_widget.dart';
 import 'package:mapiah/src/widgets/th2_file_edit_action_buttons_widget.dart';
 import 'package:mapiah/src/widgets/th2_file_edit_bottom_status_bar_widget.dart';
 import 'package:mapiah/src/widgets/th2_file_edit_last_used_pla_buttons_widget.dart';
 import 'package:mapiah/src/widgets/th2_file_edit_state_action_buttons_widget.dart';
+import 'package:mapiah/src/widgets/th2_file_edit_state_context_fabs/add_element_panel.dart';
+import 'package:mapiah/src/widgets/th2_file_edit_state_context_fabs/empty_selection_panel.dart';
+import 'package:mapiah/src/widgets/th2_file_edit_state_context_fabs/image_operation_panel.dart';
+import 'package:mapiah/src/widgets/th2_file_edit_state_context_fabs/non_empty_selection_panel.dart';
+import 'package:mapiah/src/widgets/th2_file_edit_state_context_fabs/shared_widgets.dart';
+import 'package:mapiah/src/widgets/th2_file_edit_state_context_fabs/single_line_panel.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'th2_element_tree_test_aux.dart';
@@ -33,6 +43,72 @@ const String _longMessage =
     'Two points, one line, four line segments and an area are selected in '
     'the scrap of the main gallery, which also has many other elements that '
     'this message names one after the other, so that no window shows it whole';
+
+/// The round buttons of a drawing up to 100 %, by the end of their hero tags,
+/// in the rows they have always had: the state buttons from the right, the
+/// tools from the bottom, and the others from the left.
+const List<List<String>> _stateButtonRows = <List<String>>[
+  <String>['search_select', 'remove', 'undo', 'redo'],
+  <String>[
+    'text_mode',
+    'toggle_loupe',
+    'toggle_direction_ticks',
+    'snap',
+    'default_options',
+  ],
+];
+const List<String> _toolButtons = <String>[
+  'change_image_tool',
+  'select_tool',
+  'node_edit_tool',
+  'add_element_addElement',
+  'zoom_options',
+];
+const List<List<String>> _emptySelectionButtonRows = <List<String>>[
+  <String>['ctx_select_all_elements', 'ctx_show_all_hidden_elements'],
+  <String>['ctx_paste_elements'],
+];
+const List<List<String>> _selectionButtonRows = <List<String>>[
+  <String>['ctx_select_all_elements', 'ctx_hide_selected_elements'],
+  <String>[
+    'ctx_simplify_lines',
+    'ctx_simplify_lines_straight',
+    'ctx_simplify_lines_bezier',
+    'ctx_simplify_lines_interactive',
+  ],
+  <String>[
+    'ctx_convert_line_segments_straight',
+    'ctx_convert_line_segments_bezier',
+  ],
+  <String>[
+    'ctx_open_option_window',
+    'ctx_reverse_line',
+    'ctx_toggle_close',
+    'ctx_smooth_line_segments',
+    'ctx_toggle_slope_border_option',
+    'ctx_toggle_visibility_option',
+    'ctx_mirror_elements_horizontally',
+    'ctx_mirror_elements_vertically',
+  ],
+  <String>[
+    'ctx_split_lines_at_crossings',
+    'ctx_join_lines_at_coinciding_extremities',
+    'ctx_merge_areas',
+    'ctx_therion_join',
+  ],
+  <String>[
+    'ctx_copy_elements',
+    'ctx_cut_elements',
+    'ctx_paste_elements',
+    'ctx_duplicate_elements',
+  ],
+  <String>['ctx_create_map_connection_lines', 'ctx_pan_to_other_line_end'],
+];
+
+/// The small round buttons are larger where they are for a finger.
+final TargetPlatformVariant _smallAndLargeButtons = TargetPlatformVariant(
+  <TargetPlatform>{TargetPlatform.linux, TargetPlatform.android},
+);
 
 /// A link with an IDE of a long name, without a connection.
 class _LinkedIDEBridgeController extends MPIDEBridgeController {
@@ -79,11 +155,13 @@ void main() {
     MPTextToUser.initialize();
     mpLocator.thProjectController.closeProject();
     mpLocator.mpGeneralController.reset();
+    mpLocator.mpGeneralController.mainWindow.setSidebarCollapsed(false);
     project = TH2TreeTestProject.create();
     project.write('$_tabName.th2', th2TreeValidContents);
   });
 
   tearDown(() {
+    mpLocator.mpGeneralController.mainWindow.setSidebarCollapsed(false);
     mpLocator.setIDEBridgeControllerForTesting(null);
     mpLocator.mpGeneralController.reset();
     project.delete();
@@ -421,6 +499,431 @@ void main() {
       });
     }
 
+    final Finder roundButtons = find.byType(FloatingActionButton);
+
+    void selectAll() => controller.stateController.onButtonPressed(
+      MPButtonType.selectAllElements,
+    );
+
+    /// Whether a whole button takes the clicks, not only its center.
+    void expectWhollyClickable(Finder button, String reason) {
+      for (final Alignment alignment in const <Alignment>[
+        Alignment.center,
+        Alignment(-0.9, 0),
+        Alignment(0.9, 0),
+        Alignment(0, -0.9),
+        Alignment(0, 0.9),
+      ]) {
+        expect(
+          button.hitTestable(at: alignment),
+          findsOneWidget,
+          reason: '$reason at $alignment',
+        );
+      }
+    }
+
+    /// Checks that each round button is whole in the drawing and takes the
+    /// clicks, once the buttons at the left scrolled to it. The others never
+    /// move meanwhile.
+    Future<void> expectAllInReach(
+      WidgetTester tester, {
+      required int buttonCount,
+    }) async {
+      expect(tester.takeException(), isNull);
+      expect(roundButtons, findsNWidgets(buttonCount));
+
+      final Rect drawing = drawingRect(tester);
+      final List<String> tags = <String>[
+        for (final FloatingActionButton button
+            in tester.widgetList<FloatingActionButton>(roundButtons))
+          button.heroTag.toString(),
+      ];
+
+      for (final String tag in tags) {
+        final Finder button = buttonWithTag(tag);
+
+        if (tag.contains('_ctx_')) {
+          await tester.ensureVisible(button);
+          await tester.pumpAndSettle();
+        }
+
+        final Rect rect = tester.getRect(button);
+
+        expect(drawing.expandToInclude(rect), drawing, reason: tag);
+        expectWhollyClickable(button, tag);
+      }
+    }
+
+    for (final (double scale, double width, double height)
+        in <(double, double, double)>[
+          (0.5, 600, 700),
+          (0.5, 1200, 700),
+          (1, 420, 700),
+          (1, 600, 450),
+          (1, 600, 700),
+          (1, 1200, 700),
+        ]) {
+      testWidgets('keep their exact places at ${(scale * 100).round()} % in a '
+          'window of ${width.round()} x ${height.round()} pixels', (
+        WidgetTester tester,
+      ) async {
+        await pumpWindow(tester, scale: scale, width: width, height: height);
+        // The status bar is too narrow at 100 % too, as before.
+        tester.takeException();
+
+        final double size = (defaultTargetPlatform == TargetPlatform.android)
+            ? 48
+            : 40;
+        final Rect drawing = drawingRect(tester);
+
+        void expectPlaces(List<List<String>> contextRows) {
+          final Map<String, Rect> places = <String, Rect>{
+            for (final (int row, List<String> tags) in _stateButtonRows.indexed)
+              for (final (int column, String tag) in tags.reversed.indexed)
+                tag:
+                    (drawing.topRight +
+                        Offset(
+                          -16 - size - (column * (size + 8)),
+                          16 + (row * (size + 8)),
+                        )) &
+                    Size.square(size),
+            for (final (int row, String tag) in _toolButtons.reversed.indexed)
+              tag:
+                  (drawing.bottomRight +
+                      Offset(-16 - 56, -16 - 56 - row * 64)) &
+                  const Size.square(56),
+            for (final (int row, List<String> tags) in contextRows.indexed)
+              for (final (int column, String tag) in tags.indexed)
+                tag:
+                    (drawing.topLeft +
+                        Offset(
+                          24 + (column * (size + 8)),
+                          16 + (row * (size + 8)),
+                        )) &
+                    Size.square(size),
+          };
+
+          expect(roundButtons, findsNWidgets(places.length));
+          for (final MapEntry<String, Rect> place in places.entries) {
+            expect(
+              tester.getRect(buttonWithTag('_${place.key}')),
+              place.value,
+              reason: place.key,
+            );
+          }
+        }
+
+        expectPlaces(_emptySelectionButtonRows);
+        selectAll();
+        await tester.pumpAndSettle();
+        tester.takeException();
+        expectPlaces(_selectionButtonRows);
+      }, variant: _smallAndLargeButtons);
+    }
+
+    testWidgets('have the numbers of buttons in each row that their panels '
+        'tell', (WidgetTester tester) async {
+      await pumpWindow(tester, scale: 1, width: 1200);
+
+      final Finder contextButtons = find.byType(
+        TH2FileEditStateContextFABButton,
+      );
+
+      Future<void> expectRows(List<int> rows, [MPButtonType? pressed]) async {
+        if (pressed != null) {
+          controller.stateController.onButtonPressed(pressed);
+          await tester.pumpAndSettle();
+        }
+
+        final Map<double, int> counts = <double, int>{};
+
+        for (final Element button in contextButtons.evaluate()) {
+          final RenderBox box = button.renderObject! as RenderBox;
+
+          counts.update(
+            box.localToGlobal(Offset.zero).dy,
+            (int count) => count + 1,
+            ifAbsent: () => 1,
+          );
+        }
+        expect(counts.values, rows);
+      }
+
+      await expectRows(TH2FileEditEmptySelectionContextFABsPanel.buttonRows);
+      await expectRows(
+        TH2FileEditNonEmptySelectionContextFABsPanel.buttonRows,
+        MPButtonType.selectAllElements,
+      );
+      controller.selectionController.setSelectedElements(<THElement>[
+        controller.th2File.elementByTHID('l1'),
+      ], setState: true);
+      await tester.pumpAndSettle();
+      await expectRows(
+        TH2FileEditSingleLineContextFABsPanel.buttonRows,
+        MPButtonType.nodeEdit,
+      );
+      await expectRows(
+        TH2FileEditAddElementContextFABsPanel.buttonRows,
+        MPButtonType.addPoint,
+      );
+      // It takes an image in the drawing to have these.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TH2FileEditImageOperationContextFABsPanel(
+            heroPrefix: 'image',
+            th2FileEditController: controller,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await expectRows(TH2FileEditImageOperationContextFABsPanel.buttonRows);
+    });
+
+    for (final double scale in <double>[1.5, 2]) {
+      for (final bool isTreeOpen in <bool>[true, false]) {
+        testWidgets(
+          'are all in reach at ${(scale * 100).round()} % in a window '
+          'of 600 x 700 pixels ${isTreeOpen ? 'with' : 'without'} the '
+          'project tree',
+          (WidgetTester tester) async {
+            mpLocator.mpGeneralController.mainWindow.setSidebarCollapsed(
+              !isTreeOpen,
+            );
+            await pumpWindow(tester, scale: scale, width: 600, height: 700);
+            expect(drawingRect(tester).width, isTreeOpen ? 240 : 568);
+
+            Map<String, Rect> stateButtonPlaces() => <String, Rect>{
+              for (final Element button in stateButtons.evaluate())
+                (button.widget as FloatingActionButton).heroTag.toString():
+                    tester.getRect(find.byWidget(button.widget)),
+            };
+
+            await expectAllInReach(tester, buttonCount: 17);
+
+            final Map<String, Rect> places = stateButtonPlaces();
+
+            expect(places, hasLength(9));
+            // The first buttons are at the top without scrolling.
+            expect(
+              find
+                  .descendant(
+                    of: find.byType(Scrollbar),
+                    matching: roundButtons,
+                  )
+                  .hitTestable(),
+              isTreeOpen ? findsNWidgets(3) : anything,
+            );
+
+            await tester.tap(buttonWithTag('_ctx_select_all_elements'));
+            await tester.pumpAndSettle();
+            await expectAllInReach(tester, buttonCount: 40);
+            expect(stateButtonPlaces(), places);
+
+            // Without the buttons to remove and to snap.
+            await tester.tap(buttonWithTag('_change_image_tool'));
+            await tester.pumpAndSettle();
+            expect(stateButtons, findsNWidgets(7));
+            for (final MapEntry<String, Rect> place
+                in stateButtonPlaces().entries) {
+              expect(place.value.top, places[place.key]!.top);
+            }
+          },
+          variant: _smallAndLargeButtons,
+        );
+      }
+    }
+
+    group('in a small drawing at 200 %', () {
+      Finder contextButton(String tag) => buttonWithTag('_ctx_$tag');
+
+      ScrollPosition scrollPosition(WidgetTester tester) =>
+          Scrollable.of(tester.element(contextButton('copy_elements')))
+              .position;
+
+      Future<void> pumpSelection(WidgetTester tester) async {
+        await pumpWindow(tester, scale: 2, width: 600, height: 700);
+        selectAll();
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('scroll at the left with a bar that shows, without the app '
+          'bar changing its color', (WidgetTester tester) async {
+        Color? appBarColor() => tester
+            .widget<Material>(
+              find
+                  .descendant(
+                    of: find.byType(AppBar),
+                    matching: find.byType(Material),
+                  )
+                  .first,
+            )
+            .color;
+
+        // The project tree scrolls to the selection, which changes the color.
+        mpLocator.mpGeneralController.mainWindow.setSidebarCollapsed(true);
+        await pumpWindow(tester, scale: 2, width: 600, height: 700);
+
+        final Color? color = appBarColor();
+
+        selectAll();
+        await tester.pumpAndSettle();
+
+        final Rect zone = groupRect(
+          tester,
+          MPGlobalKeyWidgetType.contextButtons,
+        );
+        final Scrollbar bar = tester.widget(
+          find.ancestor(
+            of: contextButton('copy_elements'),
+            matching: find.byType(Scrollbar),
+          ),
+        );
+
+        expect(bar.thumbVisibility, isTrue);
+        expect(
+          zone.overlaps(groupRect(tester, MPGlobalKeyWidgetType.stateButtons)),
+          isFalse,
+        );
+        expect(
+          zone.overlaps(
+            groupRect(tester, MPGlobalKeyWidgetType.drawingButtons),
+          ),
+          isFalse,
+        );
+        expect(contextButton('copy_elements').hitTestable(), findsNothing);
+
+        // With the wheel, which doesn't zoom the drawing.
+        final double canvasScale = controller.canvasScale;
+        final TestPointer mouse = TestPointer(1, PointerDeviceKind.mouse);
+
+        await tester.sendEventToBinding(mouse.hover(zone.center));
+        await tester.sendEventToBinding(mouse.scroll(const Offset(0, 5000)));
+        await tester.pumpAndSettle();
+        expect(
+          scrollPosition(tester).pixels,
+          scrollPosition(tester).maxScrollExtent,
+        );
+        expect(controller.canvasScale, canvasScale);
+        expect(contextButton('pan_to_other_line_end').hitTestable(), findsOne);
+        expect(groupRect(tester, MPGlobalKeyWidgetType.contextButtons), zone);
+        expect(appBarColor(), color);
+
+        // With a finger, on a button too.
+        await tester.drag(
+          contextButton('create_map_connection_lines'),
+          const Offset(0, 1000),
+        );
+        await tester.pumpAndSettle();
+        expect(scrollPosition(tester).pixels, 0);
+      });
+
+      testWidgets('start from the first one with each mode', (
+        WidgetTester tester,
+      ) async {
+        await pumpSelection(tester);
+        await tester.ensureVisible(contextButton('duplicate_elements'));
+        await tester.pumpAndSettle();
+        expect(scrollPosition(tester).pixels, greaterThan(0));
+        await tester.tap(contextButton('duplicate_elements'));
+        await tester.pumpAndSettle();
+        // The mode stays, and so does the place.
+        expect(scrollPosition(tester).pixels, greaterThan(0));
+
+        controller.stateController.onButtonPressed(MPButtonType.addPoint);
+        await tester.pumpAndSettle();
+        expect(contextButton('select_all_elements').hitTestable(), findsOne);
+      });
+
+      testWidgets('scroll to the one that takes the focus of the keyboard', (
+        WidgetTester tester,
+      ) async {
+        await pumpSelection(tester);
+
+        final Finder last = contextButton('duplicate_elements');
+
+        expect(last.hitTestable(), findsNothing);
+        Focus.of(
+          tester.element(
+            find
+                .descendant(
+                  of: contextButton('select_all_elements'),
+                  matching: find.byType(Icon),
+                )
+                .first,
+          ),
+        ).requestFocus();
+        await tester.pumpAndSettle();
+
+        final FocusNode target = Focus.of(
+          tester.element(
+            find.descendant(of: last, matching: find.byType(Icon)).first,
+          ),
+        );
+        final Rect zone = groupRect(
+          tester,
+          MPGlobalKeyWidgetType.contextButtons,
+        );
+
+        for (int i = 0; (i < 60) && !target.hasFocus; i++) {
+          FocusManager.instance.primaryFocus!.nextFocus();
+          await tester.pumpAndSettle();
+
+          final Rect focus = FocusManager.instance.primaryFocus!.rect;
+
+          if (FocusManager.instance.primaryFocus!.context!
+                  .findAncestorWidgetOfExactType<Scrollbar>() !=
+              null) {
+            expect(zone.inflate(1).expandToInclude(focus), zone.inflate(1));
+          }
+        }
+        expect(target.hasFocus, isTrue);
+        expect(last.hitTestable(), findsOneWidget);
+      });
+
+      testWidgets('open their windows in the drawing', (
+        WidgetTester tester,
+      ) async {
+        await pumpWindow(tester, scale: 2, width: 600, height: 700);
+
+        for (final String tag in <String>[
+          'change_image_tool',
+          'snap',
+          'default_options',
+        ]) {
+          await tester.tap(buttonWithTag('_$tag'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+
+          final Finder window = find.byType(MPOverlayWindowWidget);
+
+          expect(window, findsOneWidget, reason: tag);
+
+          final Rect drawing = drawingRect(tester);
+          final Rect rect = tester.getRect(
+            find.descendant(of: window, matching: find.byType(Material)).first,
+          );
+
+          expect(
+            drawing.inflate(1e-6).expandToInclude(rect),
+            drawing.inflate(1e-6),
+            reason: tag,
+          );
+          controller.overlayWindowController.clearOverlayWindows();
+          controller.stateController.onButtonPressed(MPButtonType.select);
+          await tester.pumpAndSettle();
+        }
+      });
+
+      testWidgets('leave the options of the tools above the ones at the left', (
+        WidgetTester tester,
+      ) async {
+        await pumpSelection(tester);
+        controller.performSetZoomButtonsHovered(true);
+        await tester.pumpAndSettle();
+        expectWhollyClickable(buttonWithTag('_zoom_out'), 'zoom out');
+      });
+    });
+
     testWidgets('never go over the project tree at 200 %', (
       WidgetTester tester,
     ) async {
@@ -429,22 +932,8 @@ void main() {
       final Rect drawing = drawingRect(tester);
       final Rect state = groupRect(tester, MPGlobalKeyWidgetType.stateButtons);
 
-      expect(state.left, lessThan(drawing.left));
-      expect(
-        tester.getRect(
-          find
-              .ancestor(
-                of: buttonWithTag('_text_mode'),
-                matching: find.byWidgetPredicate(
-                  (Widget widget) =>
-                      (widget is ClipRect) &&
-                      (widget.clipBehavior != Clip.none),
-                ),
-              )
-              .first,
-        ),
-        drawing,
-      );
+      expect(drawing.width, 234);
+      expect(drawing.expandToInclude(state), drawing);
     });
 
     testWidgets('keep the window of the snap targets beside its button when '
@@ -469,9 +958,6 @@ void main() {
           (1, 600, 450),
           // High enough.
           (2, 1200, 850),
-          // Without the width for it, beside the project tree.
-          (2, 600, 700),
-          (3, 1200, 700),
         ]) {
       testWidgets('stay at the right at ${(scale * 100).round()} % in a '
           'window of ${width.round()} x ${height.round()} pixels', (

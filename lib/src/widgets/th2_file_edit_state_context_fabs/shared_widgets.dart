@@ -94,9 +94,10 @@ class TH2FileEditStateContextFABCategoryRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
+        /// On one line, except where a small drawing limits its width.
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: mpButtonSpace,
           children: buttons,
         ),
         const SizedBox(height: mpButtonSpace),

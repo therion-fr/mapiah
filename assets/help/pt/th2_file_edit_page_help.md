@@ -570,6 +570,8 @@ Para mudar a codificação, edite a linha `encoding`.
 
 A área de desenho mostra o desenho. Os botões dela ficam nos cantos superior direito e inferior direito. Também aparecem botões para a seleção ou a ferramenta atual, como _Simplificar linhas_ quando uma linha está selecionada.
 
+Com um texto acima de 100 %, a área de desenho pode ser pequena demais para esses lugares. Os botões do canto superior direito vão então para a esquerda, e os da seleção ou da ferramenta ficam abaixo deles. Quando alguns destes não cabem, gire a roda do mouse sobre eles, ou arraste a barra à esquerda deles, para ver os outros.
+
 ### Canto superior direito
 
 A primeira fileira tem as ações sobre o desenho:

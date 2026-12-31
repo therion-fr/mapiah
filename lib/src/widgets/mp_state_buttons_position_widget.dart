@@ -2,18 +2,27 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/widgets/mp_bar_metrics.dart';
+import 'package:mapiah/src/widgets/mp_drawing_buttons_layout.dart';
+import 'package:mapiah/src/widgets/mp_drawing_buttons_layout_builder.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Places the state buttons ([child]) at the top right of the drawing, in its
-/// [Stack].
+/// Places the state buttons at the top of the drawing, in its [Stack].
 ///
-/// With a text above 100 %, the bars take more of the window, and the column
-/// of tools at the bottom right can reach these buttons. They then go to the
-/// left of that column, when the drawing is wide enough.
+/// Up to 100 %, they are in two rows at the top right. With a larger text, the
+/// drawing can be too small for that: [MPDrawingButtonsLayout] tells their
+/// place.
 class MPStateButtonsPositionWidget extends StatelessWidget {
-  final Widget child;
+  /// The buttons of the two rows, with null for each one that the mode hides.
+  final List<List<Widget?>> rows;
 
-  const MPStateButtonsPositionWidget({required this.child, super.key});
+  /// The key of the group of buttons.
+  final Key? groupKey;
+
+  const MPStateButtonsPositionWidget({
+    required this.rows,
+    this.groupKey,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -21,67 +30,77 @@ class MPStateButtonsPositionWidget extends StatelessWidget {
       return Positioned(
         top: mpDrawingButtonsMargin,
         right: mpDrawingButtonsMargin,
-        child: child,
+        child: _buildUsualRows(),
       );
     }
 
-    return Positioned.fill(
-      // In a narrow drawing, the buttons don't go over what is beside it.
-      child: ClipRect(
-        child: CustomSingleChildLayout(
-          delegate: const _MPStateButtonsLayoutDelegate(),
-          child: child,
-        ),
-      ),
+    return MPDrawingButtonsLayoutBuilder(
+      builder: (BuildContext context, MPDrawingButtonsLayout layout) {
+        final Rect rect = layout.stateRect;
+
+        return (layout.statePlacement == MPStateButtonsPlacement.grid)
+            ? Positioned(
+                top: rect.top,
+                left: rect.left,
+                child: _buildGrid(layout),
+              )
+            : Positioned(
+                top: rect.top,
+                right: layout.drawingSize.width - rect.right,
+                child: _buildUsualRows(),
+              );
+      },
     );
   }
-}
 
-class _MPStateButtonsLayoutDelegate extends SingleChildLayoutDelegate {
-  const _MPStateButtonsLayoutDelegate();
-
-  /// The buttons keep their size in a narrow drawing.
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      const BoxConstraints();
-
-  @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final double right =
-        mpDrawingButtonsMargin +
-        (_isAside(size, childSize.height)
-            ? (mpDrawingToolButtonSize + mpButtonSpace)
-            : 0);
-
-    return Offset(size.width - right - childSize.width, mpDrawingButtonsMargin);
+  Widget _buildUsualRows() {
+    return Column(
+      key: groupKey,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: mpButtonSpace,
+      children: <Widget>[
+        for (final List<Widget?> row in rows)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: mpButtonSpace,
+            children: row.nonNulls.toList(),
+          ),
+      ],
+    );
   }
 
-  /// Depends on the size of the drawing and on the largest number of buttons,
-  /// not on those the mode shows, so the buttons don't move with the mode.
-  bool _isAside(Size size, double height) {
-    const double toolsHeight =
-        (mpDrawingToolButtonCount * (mpDrawingToolButtonSize + mpButtonSpace)) -
-        mpButtonSpace;
-    final double stackedHeight =
-        mpDrawingButtonsMargin +
-        height +
-        mpButtonSpace +
-        toolsHeight +
-        mpDrawingButtonsMargin;
+  /// The buttons in the same order, in more rows. A hidden button leaves its
+  /// place empty, so the others don't move with the mode.
+  Widget _buildGrid(MPDrawingButtonsLayout layout) {
+    final List<Widget?> buttons = rows
+        .expand((List<Widget?> row) => row)
+        .toList();
+    final List<Widget> gridRows = <Widget>[];
+    int start = 0;
 
-    /// The state buttons are always in two rows.
-    final double buttonSize = (height - mpButtonSpace) / 2;
-    final double asideWidth =
-        mpDrawingButtonsMargin +
-        ((mpContextButtonsMaxPerRow + mpStateButtonsMaxPerRow) *
-            (buttonSize + mpButtonSpace)) +
-        mpDrawingToolButtonSize +
-        mpButtonSpace +
-        mpDrawingButtonsMargin;
+    assert(buttons.length == mpStateButtonCount);
 
-    return (size.height < stackedHeight) && (size.width >= asideWidth);
+    for (final int count in layout.stateGridRows) {
+      gridRows.add(
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: mpButtonSpace,
+          children: <Widget>[
+            for (final Widget? button in buttons.sublist(start, start + count))
+              button ?? SizedBox.square(dimension: layout.buttonSize),
+          ],
+        ),
+      );
+      start += count;
+    }
+
+    return Column(
+      key: groupKey,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: mpButtonSpace,
+      children: gridRows,
+    );
   }
-
-  @override
-  bool shouldRelayout(_MPStateButtonsLayoutDelegate oldDelegate) => false;
 }

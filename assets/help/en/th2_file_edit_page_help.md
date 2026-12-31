@@ -570,6 +570,8 @@ To change the encoding, edit the `encoding` line.
 
 The canvas shows the drawing. Its buttons are in the top right and bottom right corners. Buttons for the current selection or tool also appear, such as _Simplify lines_ when a line is selected.
 
+With a text above 100 %, the canvas may be too small for these places. The buttons of the top right corner then go to its left, and those for the selection or tool go below them. When some of these don't fit, turn the mouse wheel over them, or drag the bar at their left, to see the others.
+
 ### Top right corner
 
 The first row has the actions on the drawing:

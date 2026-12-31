@@ -790,10 +790,20 @@ const double mpDrawingButtonsMargin = 16.0;
 const int mpDrawingToolButtonCount = 5;
 const double mpDrawingToolButtonSize = 56.0;
 
-/// The most state buttons in a row, at the top right of the drawing, and the
-/// most context buttons in the rows beside them, at its top left.
+/// The state buttons at the top right of the drawing: all of them, and the most
+/// in a row.
+const int mpStateButtonCount = 9;
 const int mpStateButtonsMaxPerRow = 5;
-const int mpContextButtonsMaxPerRow = 4;
+
+/// The side of a state or context button that is not enlarged for a finger.
+const double mpMiniButtonSize = 40.0;
+
+/// The most context buttons in each row, at the top left of the drawing, when
+/// nothing is selected.
+const List<int> mpFewContextButtonRows = <int>[2, 2];
+
+/// The bar of the context buttons that scroll, in the space at their left.
+const double mpContextButtonsBarThickness = 6.0;
 
 /// Around an abridged message that has the focus of the keyboard.
 const double mpStatusBarFocusBorderWidth = 2.0;

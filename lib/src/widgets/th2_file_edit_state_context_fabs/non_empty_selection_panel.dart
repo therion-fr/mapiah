@@ -16,6 +16,9 @@ import 'package:mapiah/src/widgets/th2_file_edit_state_context_fabs/shared_widge
 import 'package:material_ui/material_ui.dart';
 
 class TH2FileEditNonEmptySelectionContextFABsPanel extends StatelessWidget {
+  /// How many buttons are in each row.
+  static const List<int> buttonRows = <int>[2, 4, 2, 8, 4, 4, 2];
+
   final String heroPrefix;
   final TH2FileEditController th2FileEditController;
 
