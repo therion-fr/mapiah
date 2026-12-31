@@ -650,7 +650,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get mapiahTherionRunCloseButtonTooltip => 'Fechar';
 
   @override
-  String get mapiahTherionRunDialogTitle => 'Saída do Therion';
+  String get mapiahTherionRunDialogTitle => 'Executar Therion';
 
   @override
   String mapiahTherionRunElapsedLabel(Object elapsed) {
@@ -1948,6 +1948,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Método de visualização';
 
   @override
+  String get mpSettingsSettingTH2EditWriteScrapIDOnEndscrap =>
+      'Escrever o ID do croqui no endscrap';
+
+  @override
   String get mpSettingsSettingTextEditorAutocomplete => 'Autocompletar';
 
   @override
@@ -2323,6 +2327,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String projectRedoOnlyHereMessage(String command, String files) {
     return '\"$command\" foi refeito só neste arquivo. Estes arquivos mudaram depois ou perderam o histórico de desfazer: $files.';
   }
+
+  @override
+  String get projectRedoRenameFileDialogButton => 'Refazer a renomeação';
 
   @override
   String projectRedoRenameFileDialogTitle(String command) {
@@ -3022,6 +3029,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String projectUndoOnlyHereMessage(String command, String files) {
     return '\"$command\" foi desfeito só neste arquivo. Estes arquivos mudaram depois ou perderam o histórico de desfazer: $files.';
   }
+
+  @override
+  String get projectUndoRenameFileDialogButton => 'Desfazer a renomeação';
 
   @override
   String projectUndoRenameFileDialogTitle(String command) {

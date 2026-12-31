@@ -655,7 +655,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mapiahTherionRunCloseButtonTooltip => 'Fermer';
 
   @override
-  String get mapiahTherionRunDialogTitle => 'Sortie de Therion';
+  String get mapiahTherionRunDialogTitle => 'Lancer Therion';
 
   @override
   String mapiahTherionRunElapsedLabel(Object elapsed) {
@@ -1976,6 +1976,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Mode d\'affichage des symboles';
 
   @override
+  String get mpSettingsSettingTH2EditWriteScrapIDOnEndscrap =>
+      'Écrire l\'ID du scrap sur endscrap';
+
+  @override
   String get mpSettingsSettingTextEditorAutocomplete =>
       'Complétion automatique';
 
@@ -2351,6 +2355,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String projectRedoOnlyHereMessage(String command, String files) {
     return 'La commande « $command » a été rétablie seulement dans ce fichier. Ces fichiers ont changé depuis, ou n\'ont plus leur historique d\'annulation : $files.';
   }
+
+  @override
+  String get projectRedoRenameFileDialogButton =>
+      'Rétablir le changement de nom';
 
   @override
   String projectRedoRenameFileDialogTitle(String command) {
@@ -3048,6 +3056,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String projectUndoOnlyHereMessage(String command, String files) {
     return 'La commande « $command » a été annulée seulement dans ce fichier. Ces fichiers ont changé depuis, ou n\'ont plus leur historique d\'annulation : $files.';
   }
+
+  @override
+  String get projectUndoRenameFileDialogButton =>
+      'Annuler le changement de nom';
 
   @override
   String projectUndoRenameFileDialogTitle(String command) {
@@ -4185,7 +4197,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'Point, ligne ou aire hors d\'un scrap';
 
   @override
-  String get th2FileProblemRepeatedID => 'This ID is already used in the file';
+  String get th2FileProblemRepeatedID =>
+      'Cet ID est déjà utilisé dans le fichier';
 
   @override
   String get th2FileProblemScrapInsideScrap =>
