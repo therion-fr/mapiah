@@ -43,10 +43,12 @@ No macOS, Control+clique faz o que faz um clique com o botão direito, em todo o
 | Desfazer                                                  | Ctrl+Z                                                                                                               |
 | Executar o Therion                                        | T                                                                                                                    |
 | Fechar a aba ativa                                        | Ctrl+W<!-- windows: Ctrl+W ou Ctrl+F4 --><!-- web: — -->                                                             |
+| Fechar _Pesquisar nos arquivos_                           | Esc                                                                                                                  |
 | Ir para a aba anterior                                    | Ctrl+Shift+Tab<!-- macos: ⌃⇧Tab --><!-- web: — -->                                                                   |
 | Ir para a parte anterior da janela                        | Shift+F6                                                                                                             |
 | Ir para a próxima aba                                     | Ctrl+Tab<!-- macos: ⌃Tab --><!-- web: — -->                                                                          |
 | Ir para a próxima parte da janela                         | F6                                                                                                                   |
+| Localizar na página de ajuda aberta                       | Ctrl+F                                                                                                               |
 | Novo projeto                                              | Ctrl+N<!-- web: — -->                                                                                                |
 | Refazer                                                   | Ctrl+Shift+Z ou Ctrl+Y                                                                                               |
 | Sair do Mapiah                                            | Ctrl+Q<!-- web: — -->                                                                                                |
@@ -55,7 +57,7 @@ No macOS, Control+clique faz o que faz um clique com o botão direito, em todo o
 | Salvar todos os arquivos com alterações não salvas        | Ctrl+Shift+E                                                                                                         |
 | Tela cheia, ativar e desativar                            | F11<!-- macos: ⌃⌘F -->                                                                                               |
 
-Você pode manter pressionadas as teclas de alguns comandos para repeti-los: desfazer, refazer, aumentar e diminuir o zoom, avançar e recuar elementos<!-- not-web -->, próxima aba e aba anterior<!-- /not-web -->, e próxima ocorrência e ocorrência anterior num texto. Enquanto desenha uma linha, mantenha Backspace pressionado para excluir os últimos pontos dela, um a um. As configurações do seu sistema decidem a velocidade da repetição.
+Você pode manter pressionadas as teclas de alguns comandos para repeti-los: desfazer, refazer, aumentar e diminuir o zoom, avançar e recuar elementos<!-- not-web -->, próxima aba e aba anterior<!-- /not-web -->, e próxima ocorrência e ocorrência anterior num texto. As setas que movem o que está selecionado também se repetem. Enquanto desenha uma linha, mantenha Backspace pressionado para excluir os últimos pontos dela, um a um. As configurações do seu sistema decidem a velocidade da repetição.
 
 ### Sem o mouse
 
@@ -106,6 +108,8 @@ Na árvore do projeto, escolha uma linha com as setas e pressione Enter para abr
 | Criar linha à mão livre                                                   | F      |
 | Criar linhas de conexão de mapa a partir dos pontos de corte selecionados | M      |
 | Criar ponto                                                               | P      |
+| Descartar a linha à mão livre, enquanto você arrasta                      | Esc    |
+| Terminar a área                                                           | Enter  |
 
 ## Enquanto você desenha uma linha
 
@@ -151,10 +155,11 @@ Na árvore do projeto, escolha uma linha com as setas e pressione Enter para abr
 | ------------------------------------------------------------ | ----------------------------- |
 | Abrir as opções dos elementos selecionados                   | O                             |
 | Abrir as opções padrão, sem nada selecionado                 | O                             |
-| Alternar a opção de borda das linhas de declive selecionadas | B                             |
+| Alternar a opção de borda das linhas de declive selecionadas | Ctrl+B                        |
 | Alternar a opção de fechamento das linhas selecionadas       | Shift+C                       |
 | Alternar a opção de inversão das linhas selecionadas         | R                             |
 | Alternar a opção de visibilidade                             | V                             |
+| Definir o azimute em passos de 15°, na bússola               | Ctrl+clique ou Ctrl+arrastar  |
 | Definir uma opção também em tipos que não a aceitam          | Ctrl+clique no valor da opção |
 | Fechar as janelas de opções                                  | Esc                           |
 
@@ -194,24 +199,26 @@ Para rotacionar, clique antes na imagem ou nos elementos selecionados.
 
 ## Linhas e pontos de linha
 
-| Ação                                                       | Atalho                    |
-| ---------------------------------------------------------- | ------------------------- |
-| Acrescentar um ponto de linha entre os selecionados        | /                         |
-| Alternar suavização                                        | S                         |
-| Converter segmentos de linha em curvas Bézier              | J                         |
-| Converter segmentos de linha em retos                      | Shift+J                   |
-| Curvar um segmento de linha Bézier, na edição de linha     | Arrastar a curva          |
-| Desselecionar todos os pontos de linha, na edição de linha | Esc                       |
-| Dividir as linhas selecionadas nos cruzamentos             | Ctrl+Shift+X              |
-| Dividir linhas nos pontos de linha selecionados            | Ctrl+P                    |
-| Editar a linha em que você clica duas vezes                | Clique duplo              |
-| Editar a linha selecionada                                 | N                         |
-| Juntar linhas em extremidades coincidentes                 | Ctrl+J<!-- macos: ⇧⌘J --> |
-| Sair da edição de linha, sem ponto de linha selecionado    | Esc                       |
-| Simplificar linhas                                         | Ctrl+L                    |
-| Simplificar linhas interativamente                         | Ctrl+Shift+I              |
-| Simplificar linhas, forçando curvas Bézier                 | Ctrl+Shift+B              |
-| Simplificar linhas, forçando segmentos retos               | Ctrl+Shift+L              |
+| Ação                                                                               | Atalho                    |
+| ---------------------------------------------------------------------------------- | ------------------------- |
+| Acrescentar um ponto de linha entre os selecionados                                | /                         |
+| Alternar suavização                                                                | S                         |
+| Converter segmentos de linha em curvas Bézier                                      | J                         |
+| Converter segmentos de linha em retos                                              | Shift+J                   |
+| Curvar um segmento de linha Bézier, na edição de linha                             | Arrastar a curva          |
+| Definir também a `orientation`, ao arrastar a seta de um ponto de linha de declive | Ctrl+arrastar             |
+| Definir também o `l-size`, ao arrastar a seta de um ponto de linha de declive      | Alt+arrastar              |
+| Desselecionar todos os pontos de linha, na edição de linha                         | Esc                       |
+| Dividir as linhas selecionadas nos cruzamentos                                     | Ctrl+Shift+X              |
+| Dividir linhas nos pontos de linha selecionados                                    | Ctrl+P                    |
+| Editar a linha em que você clica duas vezes                                        | Clique duplo              |
+| Editar a linha selecionada                                                         | N                         |
+| Juntar linhas em extremidades coincidentes                                         | Ctrl+J<!-- macos: ⇧⌘J --> |
+| Sair da edição de linha, sem ponto de linha selecionado                            | Esc                       |
+| Simplificar linhas                                                                 | Ctrl+L                    |
+| Simplificar linhas interativamente                                                 | Ctrl+Shift+I              |
+| Simplificar linhas, forçando curvas Bézier                                         | B                         |
+| Simplificar linhas, forçando segmentos retos                                       | Shift+B                   |
 
 ## Croquis
 
@@ -273,10 +280,10 @@ No diálogo, você sempre pode escolher outra coisa.
 
 Estes atalhos funcionam com o foco na árvore do projeto, ou sem nenhum arquivo aberto.
 
-| Ação                                 | Atalho       |
-| ------------------------------------ | ------------ |
-| Desfazer o último comando do projeto | Ctrl+Z       |
-| Refazer o último comando do projeto  | Ctrl+Shift+Z |
+| Ação                                 | Atalho                 |
+| ------------------------------------ | ---------------------- |
+| Desfazer o último comando do projeto | Ctrl+Z                 |
+| Refazer o último comando do projeto  | Ctrl+Shift+Z ou Ctrl+Y |
 
 ## Modo texto
 
@@ -284,24 +291,28 @@ Estes atalhos funcionam no texto de um arquivo de configuração, de um arquivo 
 
 Em um arquivo `.th2`, Ctrl+Z e Ctrl+Shift+Z desfazem e refazem as suas edições do texto e depois passam para as alterações feitas na área de desenho. Na área de desenho, eles também passam pelas suas edições do texto.
 
-| Ação                                          | Atalho                          |
-| --------------------------------------------- | ------------------------------- |
-| Alternar comentário das linhas selecionadas   | Ctrl+/                          |
-| Desfazer a última edição do texto             | Ctrl+Z                          |
-| Inserir a sugestão de autocompletar destacada | Enter ou Tab                    |
-| Ir para a ocorrência anterior                 | Shift+F3<!-- macos: ⇧⌘G -->     |
-| Ir para a próxima ocorrência                  | F3<!-- macos: ⌘G -->            |
-| Localizar no arquivo de texto ativo           | Ctrl+F                          |
-| Mostrar sugestões de autocompletar            | Ctrl+Espaço<!-- macos: ⌥Esc --> |
-| Refazer a última edição desfeita do texto     | Ctrl+Shift+Z ou Ctrl+Y          |
-| Salvar o arquivo de texto ativo               | Ctrl+S                          |
-| Substituir no arquivo de texto ativo          | Ctrl+H<!-- macos: ⌥⌘F -->       |
+| Ação                                                | Atalho                          |
+| --------------------------------------------------- | ------------------------------- |
+| Alternar comentário das linhas selecionadas         | Ctrl+/                          |
+| Aumentar o recuo das linhas selecionadas            | Tab                             |
+| Desfazer a última edição do texto                   | Ctrl+Z                          |
+| Diminuir o recuo das linhas selecionadas            | Shift+Tab                       |
+| Fechar a barra de localizar                         | Esc                             |
+| Inserir a sugestão de autocompletar destacada       | Enter ou Tab                    |
+| Ir para a ocorrência anterior                       | Shift+F3<!-- macos: ⇧⌘G -->     |
+| Ir para a próxima ocorrência                        | F3<!-- macos: ⌘G -->            |
+| Ir para a próxima ocorrência, no campo de localizar | Enter                           |
+| Localizar no arquivo de texto ativo                 | Ctrl+F                          |
+| Mostrar sugestões de autocompletar                  | Ctrl+Espaço<!-- macos: ⌥Esc --> |
+| Refazer a última edição desfeita do texto           | Ctrl+Shift+Z ou Ctrl+Y          |
+| Salvar o arquivo de texto ativo                     | Ctrl+S                          |
+| Substituir no arquivo de texto ativo                | Ctrl+H<!-- macos: ⌥⌘F -->       |
 
 ## Pesquisar em arquivos de texto
 
 * **Ctrl+F** pesquisa no texto da aba ativa, também em um arquivo `.th2` no modo texto. F3<!-- macos: ⌘G --> e Shift+F3<!-- macos: ⇧⌘G --> vão para a próxima ocorrência e para a anterior.
 * **Ctrl+H<!-- macos: ⌥⌘F -->** abre também o campo do texto novo. Na área de desenho, Ctrl+H<!-- macos: ⇧⌘H --> oculta elementos.
-* **Ctrl+Shift+F** abre _Pesquisar nos arquivos_ na árvore do projeto, para pesquisar em vários arquivos de uma vez. Ele nunca pesquisa em arquivos `.th2`, nem no modo texto.
+* **Ctrl+Shift+F** abre _Pesquisar nos arquivos_ na árvore do projeto, para pesquisar em vários arquivos de uma vez. Ele nunca pesquisa em arquivos `.th2`, nem no modo texto. Esc volta para a árvore do projeto.
 
 ### Em quais arquivos se pesquisa
 

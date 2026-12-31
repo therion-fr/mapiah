@@ -16,6 +16,11 @@ const Map<MPSettingID, double> mpUnderockDoubleSettingDefaults =
       MPSettingID.TextEditor_FontSize: mpUnderockTextEditorFontSize,
     };
 
+/// The same for the settings that are on or off. The files of a draft are in
+/// git, so a drawing keeps the lines nobody touched.
+const Map<MPSettingID, bool> mpUnderockBoolSettingDefaults =
+    <MPSettingID, bool>{MPSettingID.TH2Edit_KeepJunkLines: true};
+
 /// How long a request waits for its whole answer.
 const Duration mpUnderockRequestTimeout = Duration(seconds: 30);
 

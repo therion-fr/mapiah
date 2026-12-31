@@ -49,6 +49,7 @@ The complete printable documentation, including installation instructions, help 
   - [Refresh project](#refresh-project)
   - [Unsaved changes](#unsaved-changes)
 - [Top bar](#top-bar)
+  - [Find in a help page](#find-in-a-help-page)
 - [Window size and position](#window-size-and-position)
 - [Crash recovery](#crash-recovery)
   - [How the work comes back](#how-the-work-comes-back)
@@ -752,7 +753,7 @@ The title of the window shows the name of the active file. While any file of the
 
 ## Top bar
 
-* _Save_ (Ctrl+S) and _Save as_ (Shift+Ctrl+S): save the file of the active tab. They are shown when a file is open.
+* _Save_ (Ctrl+S) and _Save as_ (Ctrl+Shift+S): save the file of the active tab. They are shown when a file is open.
 * _Save all_ (Ctrl+Shift+E): saves every file with unsaved changes (see [Save all](#save-all)).
 * _Run Therion_ (T): runs Therion on the open project (see [Run Therion](#run-therion)).
 * _Settings_ (Ctrl+,): opens Mapiah's settings.
@@ -762,11 +763,29 @@ The title of the window shows the name of the active file. While any file of the
 
 In a narrow window, all of these are in the _More actions_ menu.
 
+<!-- not-web -->
+
 On macOS, they are also in the menu bar, at the top of the screen, with the commands for projects, files, tabs and windows. The menus act on the window in use, and are disabled while a dialog or the settings are open.
 
 In the menu bar, _Edit_ acts where you are working: in a text, on the text, and otherwise on the drawing.
 
-_Draw_ adds points, lines and other things to the drawing, and _Element_ changes the selected elements. A command with a single letter as its key, such as A for _Add area_, doesn't show it there. The letters work in the drawing area.
+_Draw_ adds points, lines and other things to the drawing, and _Element_ changes the selected elements. Each command shows its keys there. Most keys without ⌘, ⌃ or ⌥, such as A for _Add area_, work only in the drawing area.
+
+<!-- /not-web -->
+
+### Find in a help page
+
+You can look for a word in the help page you are reading. In a long page, it is quicker than scrolling.
+
+1. Press Ctrl+F, or click the magnifying glass at the top of the page.
+2. Type what you are looking for. The page goes to the first match.
+3. Press Enter to go to the next match.
+
+All the matches are highlighted, the current one in another color. The numbers beside the field say which match it is and how many there are.
+
+F3<!-- macos: ⌘G --> and Shift+F3<!-- macos: ⇧⌘G -->, or the arrow buttons, go to the next and to the previous match. _Match case_ tells capital letters from small ones.
+
+Esc closes the find bar. Press it again to close the help.
 
 ## Window size and position
 

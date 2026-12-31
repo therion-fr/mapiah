@@ -393,10 +393,10 @@ enum MPShortcut {
     MPShortcutKeys(LogicalKeyboardKey.keyI, main: true, shift: true),
   ]),
   simplifyLinesToBezier(<MPShortcutKeys>[
-    MPShortcutKeys(LogicalKeyboardKey.keyB, main: true, shift: true),
+    MPShortcutKeys(LogicalKeyboardKey.keyB),
   ]),
   simplifyLinesToStraight(<MPShortcutKeys>[
-    MPShortcutKeys(LogicalKeyboardKey.keyL, main: true, shift: true),
+    MPShortcutKeys(LogicalKeyboardKey.keyB, shift: true),
   ]),
   splitLineAtPoints(<MPShortcutKeys>[
     MPShortcutKeys(LogicalKeyboardKey.keyP, main: true),
@@ -410,7 +410,9 @@ enum MPShortcut {
   toggleAllScrapsExpanded(<MPShortcutKeys>[
     MPShortcutKeys(LogicalKeyboardKey.keyK, alt: true, shift: true),
   ]),
-  toggleBorder(<MPShortcutKeys>[MPShortcutKeys(LogicalKeyboardKey.keyB)]),
+  toggleBorder(<MPShortcutKeys>[
+    MPShortcutKeys(LogicalKeyboardKey.keyB, main: true),
+  ]),
   toggleClose(<MPShortcutKeys>[
     MPShortcutKeys(LogicalKeyboardKey.keyC, shift: true),
   ]),

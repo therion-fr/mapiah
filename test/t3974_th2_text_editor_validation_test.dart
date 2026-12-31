@@ -34,12 +34,12 @@ const String _duplicateIDText =
     'scrap s1\n'
     'endscrap\n';
 
-const String _optionBetweenPointsText =
+const String _duplicateLinePointText =
     'encoding utf-8\n'
     'scrap s1\n'
     '  line wall\n'
     '    1 1\n'
-    '    close on\n'
+    '    2 2\n'
     '    2 2\n'
     '    3 3\n'
     '  endline\n'
@@ -148,15 +148,14 @@ void main() {
 
       controller.setContent(_invalidText);
       await tester.pump(const Duration(milliseconds: 300));
-      controller.setContent(_optionBetweenPointsText);
+      controller.setContent(_duplicateLinePointText);
       await tester.pump(_idle);
       await tester.pump();
       expect(scratches, hasLength(1));
       expect(severities(controller), <THTextEditorDiagnosticSeverity>[
         THTextEditorDiagnosticSeverity.information,
-        THTextEditorDiagnosticSeverity.information,
       ]);
-      expect(controller.diagnostics.last.line, 4);
+      expect(controller.diagnostics.single.line, 5);
       controller.dispose();
     });
 
@@ -267,15 +266,15 @@ void main() {
         );
       };
 
-      controller.setContent(_optionBetweenPointsText);
+      controller.setContent(_duplicateLinePointText);
       await tester.pump(_idle);
       await tester.pump();
       expect(scratches, hasLength(1));
 
       final TH2TextValidationResult result = await sharedValidation!;
 
-      expect(result.content, _optionBetweenPointsText);
-      expect(controller.diagnostics, hasLength(2));
+      expect(result.content, _duplicateLinePointText);
+      expect(controller.diagnostics, hasLength(1));
       controller.dispose();
     });
 
@@ -324,7 +323,7 @@ void main() {
       second.dispose();
     });
 
-    testWidgets('a thrown duplicate-ID parse is cached, then fixed', (
+    testWidgets('a duplicate-ID parse is cached, then fixed', (
       WidgetTester tester,
     ) async {
       final TH2FileEditController file = await TH2TextApplyTestAux.load(
@@ -340,7 +339,7 @@ void main() {
       ]);
       expect(
         controller.diagnostics.single.message,
-        AppLocalizationsEn().th2TextDiagnosticUnreadableText,
+        AppLocalizationsEn().th2FileProblemRepeatedID,
       );
 
       final TH2TextApplyResult rejected = await file.applyTextContentGated(
@@ -368,25 +367,18 @@ void main() {
       );
       final (TH2TextEditController controller, _) = sessionOf(file);
 
-      controller.setContent(_optionBetweenPointsText);
+      controller.setContent(_duplicateLinePointText);
       await tester.pump(_idle);
       await tester.pump();
 
-      expect(severities(controller), <THTextEditorDiagnosticSeverity>[
-        THTextEditorDiagnosticSeverity.information,
-        THTextEditorDiagnosticSeverity.information,
-      ]);
+      final THTextEditorDiagnostic diagnostic = controller.diagnostics.single;
+
+      expect(diagnostic.severity, THTextEditorDiagnosticSeverity.information);
       expect(
-        <(int?, String)>[
-          for (final THTextEditorDiagnostic diagnostic
-              in controller.diagnostics)
-            (diagnostic.line, diagnostic.message),
-        ],
-        <(int?, String)>[
-          (2, AppLocalizationsEn().th2TextDiagnosticRewrittenLine),
-          (4, AppLocalizationsEn().th2TextDiagnosticRewrittenLine),
-        ],
+        diagnostic.message,
+        AppLocalizationsEn().th2TextDiagnosticRemovedDuplicateLinePoint,
       );
+      expect(diagnostic.line, 5);
       controller.dispose();
     });
   });

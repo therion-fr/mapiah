@@ -66,7 +66,8 @@ void main() {
     expect(isStopped(LogicalKeyboardKey.keyJ, ctrl), isTrue);
     expect(isStopped(LogicalKeyboardKey.keyJ, ctrl, isRepeat: true), isTrue);
     expect(isStopped(LogicalKeyboardKey.keyM, ctrl), isTrue);
-    expect(isStopped(LogicalKeyboardKey.keyB, ctrlShift), isTrue);
+    expect(isStopped(LogicalKeyboardKey.keyB, ctrl), isTrue);
+    expect(isStopped(LogicalKeyboardKey.keyI, ctrlShift), isTrue);
     expect(isStopped(LogicalKeyboardKey.bracketLeft, ctrl), isTrue);
   });
 

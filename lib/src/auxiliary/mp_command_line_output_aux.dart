@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:mapiah/src/auxiliary/mp_command_line_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_widgets_binding.dart';
+import 'package:mapiah/src/auxiliary/mp_win32_console.dart'
+    if (dart.library.js_interop) 'package:mapiah/src/auxiliary/mp_win32_console_web.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -67,7 +69,12 @@ class MPCommandLineOutputAux {
       sink.writeln(text);
       await sink.flush();
     } on Object catch (_) {
-      return;
+      /// On Windows, [sink] only works when the launch sends it to a file, a
+      /// pipe or another device. Otherwise writing to it fails before anything
+      /// is written. Its [StdioType] doesn't tell: it is then a pipe too.
+      if (Platform.isWindows) {
+        MPWin32Console.write(text);
+      }
     }
   }
 }

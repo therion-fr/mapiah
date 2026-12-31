@@ -14,6 +14,7 @@ import 'package:mapiah/src/auxiliary/th_id_aux.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_element_edit_controller.dart';
+import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:mapiah/src/elements/command_options/th_command_option.dart';
 import 'package:mapiah/src/elements/mixins/th_is_parent_mixin.dart';
 import 'package:mapiah/src/elements/parts/th_double_part.dart';
@@ -78,7 +79,12 @@ class TH2FileParser {
       <int, (int, String, bool)>{};
   int _currentLineNumber = 0;
 
-  /// The IDs of the lines [_keepAsSourceText] took out of the model.
+  /// Whether the clean-up passes keep the junk lines (lines with fewer than two
+  /// points, areas without a border and repeated line points) as source text
+  /// instead of deleting them. [parse] reads it from the settings.
+  bool _keepsJunkLines = false;
+
+  /// The IDs of the lines [_takeOutOfModel] took out of the model.
   final Set<String> _shortLineTHIDs = <String>{};
 
   /// MPID of each element a clean-up pass took out of the model → MPID of the
@@ -103,12 +109,12 @@ class TH2FileParser {
 
   int? _lineNumberInProgress;
 
-  /// What the clean-up passes changed, for the text mode markers.
+  /// What the clean-up passes changed or removed, for the text mode markers.
   final List<TH2FileNormalization> normalizations = <TH2FileNormalization>[];
 
   /// Called by [parse] just before the clean-up passes.
   @visibleForTesting
-  static void Function()? beforeCleanUpForTesting;
+  static void Function(TH2File file)? beforeCleanUpForTesting;
 
   final Set<int> _mpIDsToCleanOriginalLine = {};
 
@@ -187,14 +193,30 @@ class TH2FileParser {
   void _addNormalization({
     required TH2FileNormalizationKind kind,
     required int mpID,
+    Set<int> removedMPIDs = const <int>{},
   }) {
     normalizations.add(
       TH2FileNormalization(
         kind: kind,
         line: elementStartLines[mpID] ?? 0,
         mpID: mpID,
+        removedMPIDs: removedMPIDs,
       ),
     );
+  }
+
+  /// Removes [element] with all its descendants, and records it. The record is
+  /// taken before the removal, which drops the descendants.
+  void _removeWithNormalization(
+    TH2FileNormalizationKind kind,
+    THElement element,
+  ) {
+    _addNormalization(
+      kind: kind,
+      mpID: element.mpID,
+      removedMPIDs: _mpIDsWithDescendants(element),
+    );
+    _parsedTH2File.removeElement(element);
   }
 
   /// The MPIDs of [element] and of all its descendants.
@@ -1203,7 +1225,7 @@ class TH2FileParser {
 
     final THScrap newScrap = THScrap(
       parentMPID: _currentParentMPID,
-      thID: scrapId,
+      thID: _availableScrapTHID(scrapId),
       originalLineInTH2File: _currentOriginalLine,
     );
     _addElement(
@@ -1221,6 +1243,32 @@ class TH2FileParser {
 
     _optionFromElement(element[2], _scrapRegularOptions);
     _addChildParser(_scrapContentParser);
+  }
+
+  /// [thID], or a stand-in when another element of the file already has it: the
+  /// repeated ID is reported and the rest of the file is still read. The
+  /// stand-in has a space, so it is never the ID of another element.
+  String _availableScrapTHID(String thID) {
+    return _reportsRepeatedTHID(thID)
+        ? _parsedTH2File.getNewTHID(prefix: '$thID ')
+        : thID;
+  }
+
+  /// Reports [thID] and returns true when an element other than [mpID] already
+  /// has it.
+  bool _reportsRepeatedTHID(String thID, {int? mpID}) {
+    final int? ownerMPID = _parsedTH2File.mpIDByTHID(thID);
+
+    if ((ownerMPID == null) || (ownerMPID == mpID)) {
+      return false;
+    }
+
+    _addProblem(
+      kind: TH2FileProblemKind.repeatedID,
+      detail: "Repeated ID: '$thID'",
+    );
+
+    return true;
   }
 
   void _injectEndScrap(List<dynamic> element) {
@@ -2162,16 +2210,22 @@ class TH2FileParser {
       _addToMPIDsToCleanOriginalLine(_currentHasOptions.mpID);
     }
 
+    if (_reportsRepeatedTHID(thID, mpID: _currentHasOptions.mpID)) {
+      return;
+    }
+
+    /// Registers first: a second ID throws here, and then the element must not
+    /// have the option, as removing it would look for an ID it hasn't.
+    _th2FileElementEditController.registerElementWithTHID(
+      _currentHasOptions,
+      thID,
+    );
     MPElementEditAux.addOptionToElement(
       option: THIDCommandOption(
         parentMPID: _currentHasOptions.mpID,
         thID: thID,
       ),
       element: _currentHasOptions,
-    );
-    _th2FileElementEditController.registerElementWithTHID(
-      _currentHasOptions,
-      thID,
     );
   }
 
@@ -3290,6 +3344,9 @@ class TH2FileParser {
     lineStarts.clear();
     elementStartLines.clear();
     normalizations.clear();
+    _keepsJunkLines = mpLocator.mpSettingsController.getBoolWithDefault(
+      MPSettingID.TH2Edit_KeepJunkLines,
+    );
     _shortLineTHIDs.clear();
     _textHolderByMPID.clear();
     _parsedLineCount = 0;
@@ -3335,7 +3392,7 @@ class TH2FileParser {
 
     _scanStructureProblems();
     _injectContents();
-    beforeCleanUpForTesting?.call();
+    beforeCleanUpForTesting?.call(_parsedTH2File);
     _cleanOriginalLinesInFile();
     _indexSourceLines();
     _linesCleanUp(_parsedTH2File);
@@ -3459,15 +3516,34 @@ class TH2FileParser {
         .join();
   }
 
+  /// Takes [element], which the model can't hold, out of it: keeps its text or
+  /// deletes it, as the setting says. [removalKind] is what the deletion is
+  /// recorded as.
+  void _takeOutOfModel(
+    THElement element, {
+    required TH2FileNormalizationKind removalKind,
+  }) {
+    if (_keepsJunkLines) {
+      _keepAsSourceText(element);
+    } else {
+      _removeWithNormalization(removalKind, element);
+    }
+  }
+
   /// Replaces [element], which the model can't hold, by its source text, at
   /// the same place, so saving the file doesn't lose it.
   void _keepAsSourceText(THElement element) {
     final Set<int> replacedMPIDs = _mpIDsWithDescendants(element);
     final THIsParentMixin parent = element.parent(th2File: _parsedTH2File);
     final int position = parent.getChildPosition(element);
+    final String? thID = (element is THHasOptionsMixin)
+        ? MPCommandOptionAux.getID(element)
+        : null;
     final THUnrecognizedCommand keptText = THUnrecognizedCommand(
       parentMPID: element.parentMPID,
       value: <dynamic>[element.elementType.name],
+      thIDs: <String>[?thID],
+      keptElementType: element.elementType,
       originalLineInTH2File: _sourceTextOf(element, replacedMPIDs),
     );
 
@@ -3531,12 +3607,22 @@ class TH2FileParser {
     }
   }
 
-  /// Joins the repeated points of [line] to the points they repeat, or keeps
-  /// the whole line as text when fewer than two points would be left.
+  /// Joins the repeated points of [line] to the points they repeat, or deletes
+  /// them, as the setting says. Takes the whole line out of the model when
+  /// fewer than two points would be left.
   void _lineCleanUp(THLine line) {
     final List<({int duplicateMPID, int keptMPID})> duplicates =
         _duplicateLinePoints(line);
     final int pointCount = line.getLineSegmentMPIDs(_parsedTH2File).length;
+
+    if (!_keepsJunkLines) {
+      for (final ({int duplicateMPID, int keptMPID}) pair in duplicates) {
+        _removeWithNormalization(
+          TH2FileNormalizationKind.removedDuplicateLinePoint,
+          _parsedTH2File.lineSegmentByMPID(pair.duplicateMPID),
+        );
+      }
+    }
 
     if ((pointCount - duplicates.length) < mpMinimumLinePoints) {
       final String? thID = MPCommandOptionAux.getID(line);
@@ -3545,8 +3631,15 @@ class TH2FileParser {
         _shortLineTHIDs.add(thID);
       }
 
-      _keepAsSourceText(line);
+      _takeOutOfModel(
+        line,
+        removalKind: TH2FileNormalizationKind.removedShortLine,
+      );
 
+      return;
+    }
+
+    if (!_keepsJunkLines) {
       return;
     }
 
@@ -3739,7 +3832,10 @@ class TH2FileParser {
 
           if (!_parsedTH2File.hasElementByTHID(resolvedBorder.thID)) {
             if (_isShortLineReference(resolvedBorder.thID)) {
-              _keepAsSourceText(resolvedBorder);
+              _takeOutOfModel(
+                resolvedBorder,
+                removalKind: TH2FileNormalizationKind.removedBorderOfShortLine,
+              );
 
               continue;
             }
@@ -3763,7 +3859,10 @@ class TH2FileParser {
         child.clearAreaXLineInfo();
 
         if (child.getAreaBorderTHIDMPIDs(_parsedTH2File).isEmpty) {
-          _keepAsSourceText(child);
+          _takeOutOfModel(
+            child,
+            removalKind: TH2FileNormalizationKind.removedEmptyArea,
+          );
         }
       } else if (child is THScrap) {
         _areasCleanUp(child);

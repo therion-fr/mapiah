@@ -65,6 +65,7 @@ No macOS, Control+clique faz o que faz um clique com o botão direito, em todo o
 - [Salvar](#salvar)
   - [Um desenho que não foi salvo](#um-desenho-que-não-foi-salvo)
   - [Formato original do arquivo](#formato-original-do-arquivo)
+  - [Linhas inúteis](#linhas-inúteis)
 - [Imagens](#imagens)
   - [A lista de imagens](#a-lista-de-imagens)
   - [Visibilidade da imagem](#visibilidade-da-imagem)
@@ -105,7 +106,7 @@ No macOS, Control+clique faz o que faz um clique com o botão direito, em todo o
 ## Barra superior
 
 * ![Ícone salvar](assets/help/images/iconSave.png "Salvar") _Salvar_ (Ctrl+S): salva o arquivo da aba ativa. Só fica habilitado quando há alterações a salvar.
-* ![Ícone salvar como](assets/help/images/iconSaveAs.png "Salvar como") _Salvar como_ (Shift+Ctrl+S): salva o arquivo ativo com outro nome.
+* ![Ícone salvar como](assets/help/images/iconSaveAs.png "Salvar como") _Salvar como_ (Ctrl+Shift+S): salva o arquivo ativo com outro nome.
 * _Salvar todos_ (Ctrl+Shift+E): salva todos os arquivos com alterações não salvas. Só aparece enquanto há algum.
 * ![Ícone executar Therion](assets/help/images/iconRunTherion.png "Executar Therion") _Executar Therion_ (T): executa o Therion no projeto aberto. Fica desabilitado sem um projeto que tenha arquivo de configuração, e enquanto a aba ativa for um arquivo fora do projeto.
 * ![Ícone configurações](assets/help/images/iconSettings.png "Configurações") _Configurações_ (Ctrl+,): abre as configurações do Mapiah.
@@ -116,6 +117,8 @@ No macOS, Control+clique faz o que faz um clique com o botão direito, em todo o
 Numa janela estreita, tudo isso fica no menu _Mais ações_.
 
 Para mostrar o Mapiah em tela cheia, pressione F11<!-- macos: ⌃⌘F -->. Pressione de novo para voltar.
+
+Para localizar um texto nesta página, ou em qualquer outra página de ajuda, pressione Ctrl+F.
 
 Para abrir um projeto ou um arquivo, pressione Ctrl+O. Sem projeto aberto, você também pode usar os botões da árvore do projeto.
 
@@ -181,7 +184,7 @@ Cada arquivo guarda o seu histórico de desfazer enquanto o projeto está aberto
 
 **No arquivo ativo**, pressione _Ctrl+F_ ou clique na lupa da barra de ferramentas do editor. O Mapiah procura quando você para de digitar, ou na hora quando você pressiona _Enter_.
 
-**Em todos os arquivos do projeto**, pressione _Ctrl+Shift+F_ ou clique na lupa no topo da árvore do projeto. Os arquivos `.th2` não são pesquisados.
+**Em todos os arquivos do projeto**, pressione _Ctrl+Shift+F_ ou clique na lupa no topo da árvore do projeto. Os arquivos `.th2` não são pesquisados. Esc volta para a árvore do projeto.
 
 Para substituir, clique em _Alternar substituição_ no início da barra de localizar. No arquivo ativo, você pode usar _Substituir_ ou _Substituir todas_. Em todos os arquivos, só _Substituir todas_.
 
@@ -390,6 +393,7 @@ Exemplos de erros:
 * um croqui dentro de outro croqui;
 * um `endscrap` sem um croqui aberto, ou um `endline`, `endarea` ou `endscrap` faltando;
 * uma borda de área que não indica uma linha válida;
+* um ID repetido: dois elementos ou croquis do arquivo com o mesmo;
 * um comando malformado, um comando desconhecido ou uma opção desconhecida.
 
 Um tipo desconhecido de ponto, linha ou área não é um erro.
@@ -471,7 +475,7 @@ Um texto com problemas nunca é aplicado nem salvo. As linhas são marcadas, e o
 * _Continuar editando_, para corrigi-las;
 * _Descartar alterações do texto_, para voltar à área de desenho com o arquivo como estava. Esse botão também fica na barra de ferramentas do texto.
 
-Além dos erros de [arquivos com problemas](#arquivos-com-problemas), também são problemas: um ID repetido, um caractere que a codificação do arquivo não tem e um texto que o Mapiah não consegue ler.
+Além dos erros de [arquivos com problemas](#arquivos-com-problemas), também são problemas: um caractere que a codificação do arquivo não tem e um texto que o Mapiah não consegue ler.
 
 ### Marcadores
 
@@ -480,6 +484,7 @@ Outros marcadores aparecem enquanto você edita. Eles não impedem que o texto s
 **Marcadores informativos** mostram o que salvar vai mudar:
 
 * linhas que serão reescritas;
+* linhas inúteis que serão apagadas, a não ser que a configuração _Manter linhas inúteis_ esteja ligada;
 * configurações que vão subir para o início do arquivo, e para qual linha;
 * linhas ou fins de linha que serão adicionados.
 
@@ -605,7 +610,7 @@ Durante a edição de uma linha, a edição continua se só essa linha foi alter
   * ![Botão adicionar ponto](assets/help/images/buttonAddPoint.png "Adicionar ponto") _Criar ponto_ (P).
   * ![Botão adicionar linha](assets/help/images/buttonAddLine.png "Adicionar linha") _Criar linha_ (L): veja [Desenhando linhas](#desenhando-linhas).
   * ![Botão adicionar linha à mão livre](assets/help/images/buttonAddFreehandLine.png "Adicionar linha à mão livre") _Criar linha à mão livre_ (F): arraste o ponteiro para desenhar. A linha é simplificada e feita de segmentos de linha retos.
-  * ![Botão adicionar área](assets/help/images/buttonAddArea.png "Adicionar área") _Criar área_ (A): clique nas linhas que são a borda da área.
+  * ![Botão adicionar área](assets/help/images/buttonAddArea.png "Adicionar área") _Criar área_ (A): clique nas linhas que são a borda da área, e pressione Enter para terminar.
   * _Adicionar imagem_ (I) e _Adicionar croqui_ (K).
 * ![Botão opções de zoom](assets/help/images/buttonZoomOptions.png "Opções de zoom") _Opções de zoom_: deixe o ponteiro sobre ele para ver os botões de zoom (veja [Zoom e pan](#zoom-e-pan)).
 
@@ -631,6 +636,16 @@ Na edição de linha, você altera os pontos e a forma de uma linha.
 * Segure Ctrl para mover só na horizontal ou na vertical, ou Shift para desligar o ajuste por um momento.
 
 Arrastar um segmento de linha reto não o curva: desenha uma janela de seleção.
+
+**Para alterar o `l-size` ou a `orientation` de um ponto de linha slope**, arraste a seta vermelha dele. O ponto não precisa estar selecionado antes. A seta aparece quando o ponto tem pelo menos uma das duas opções, e fica amarela sob o ponteiro.
+
+* O comprimento da seta é o `l-size`, na escala do desenho: a ponta dela é onde terminam os traços do declive. Sem `l-size`, a seta tem sempre o mesmo comprimento na tela.
+* A direção da seta é a `orientation`. Sem ela, a seta é perpendicular à linha.
+* Arrastar altera só as opções que o ponto já tem. Segure Alt para definir também o `l-size`, ou Ctrl para definir também a `orientation`.
+* Todos os pontos da linha que têm uma dessas opções mostram suas setas. Clicar em uma seta ou arrastá-la seleciona o ponto dela, e só ele.
+* Enquanto a janela de opção do `l-size` ou da `orientation` está aberta, só a seta do ponto selecionado pode ser arrastada.
+
+Para dar a um ponto sua primeira seta, defina `l-size` ou `orientation` nas opções dele (O).
 
 ### Lupa
 
@@ -768,7 +783,7 @@ Em um número com decimais, digite vírgula ou ponto. O Mapiah muda a vírgula p
 
 Duas opções também têm botões e atalhos próprios:
 
-* _Alternar opção de borda nas linhas de declive selecionadas_ (B): liga ou desliga `border`. Linhas de outros tipos não mudam.
+* _Alternar opção de borda nas linhas de declive selecionadas_ (Ctrl+B): liga ou desliga `border`. Linhas de outros tipos não mudam.
 * _Alternar opção de visibilidade nos elementos selecionados_ (V): desliga ou liga `visibility`.
 
 Para editar as opções de um croqui, clique com o botão direito na linha dele na árvore do projeto e escolha _Opções…_.
@@ -850,7 +865,7 @@ Um novo elemento só recebe as opções que o tipo dele aceita. Por exemplo, um 
 
 ## Salvar
 
-Pressione Ctrl+S para salvar o arquivo, ou Shift+Ctrl+S para salvá-lo com outro nome.
+Pressione Ctrl+S para salvar o arquivo, ou Ctrl+Shift+S para salvá-lo com outro nome.
 
 ### Um desenho que não foi salvo
 
@@ -892,9 +907,20 @@ Mesmo assim, algumas coisas são corrigidas quando o arquivo é lido, e as corre
 
 As configurações do início vão da linha `encoding` até o primeiro elemento que não é uma configuração, um comentário ou uma linha vazia. Comentários e linhas vazias entre configurações são mantidos. As configurações que sobem ficam antes das últimas linhas vazias dessa parte. Nada mais é movido.
 
-Alguns elementos não podem ser desenhados: linhas com menos de dois pontos de linha e áreas sem borda. O Mapiah mantém o texto deles no arquivo, no mesmo lugar. Eles não aparecem na área de desenho e não podem ser selecionados nela. Para vê-los ou alterá-los, use o [modo texto](#modo-texto).
+### Linhas inúteis
 
-Pontos de linha seguidos no mesmo lugar também são mantidos. Normalmente, o Mapiah os mostra como um só ponto. Se você mover ou apagar esse ponto, os pontos repetidos são apagados do arquivo.
+Linhas inúteis são partes do arquivo que não acrescentam nada ao desenho:
+
+* linhas com menos de dois pontos de linha;
+* áreas sem borda;
+* pontos de linha repetidos: pontos de linha seguidos no mesmo lugar.
+
+O Mapiah as apaga quando lê o arquivo. Para mantê-las, ligue a configuração _Manter linhas inúteis_ antes de abrir o arquivo. Na versão on-line, ela está ligada por padrão.
+
+Quando são mantidas, o texto delas fica no arquivo, no mesmo lugar:
+
+* **Linhas e áreas** não aparecem na área de desenho e não podem ser selecionadas nela. Para vê-las ou mudá-las, use o [modo texto](#modo-texto). Os IDs delas não podem ser dados a outros elementos.
+* **Pontos de linha repetidos** geralmente aparecem como um só ponto. Se você mover ou apagar esse ponto, os pontos repetidos dele são apagados do arquivo.
 
 ## Imagens
 
@@ -1067,8 +1093,8 @@ Simplificar remove os pontos de linha de que uma linha não precisa, mantendo qu
 ### Métodos de simplificação
 
 * **Simplificar linhas** (Ctrl+L): cada segmento de linha mantém o seu tipo, reto ou curva Bézier.
-* **Simplificar linhas forçando Bézier** (Ctrl+Shift+B): antes, tudo vira curva Bézier.
-* **Simplificar linhas forçando reto** (Ctrl+Shift+L): antes, tudo vira segmento de linha reto.
+* **Simplificar linhas forçando Bézier** (B): antes, tudo vira curva Bézier.
+* **Simplificar linhas forçando reto** (Shift+B): antes, tudo vira segmento de linha reto.
 
 ### Simplificar com uma prévia
 

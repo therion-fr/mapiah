@@ -33,10 +33,12 @@ No macOS, Control+clique faz o que faz um clique com o botão direito, em todo o
 | Atalhos de teclado                                        | Ctrl+K<!-- linux: Ctrl+K ou Ctrl+? -->                                                                               |
 | Executar o Therion no projeto aberto                      | T                                                                                                                    |
 | Fechar a aba ativa                                        | Ctrl+W<!-- windows: Ctrl+W ou Ctrl+F4 --><!-- web: — -->                                                             |
+| Fechar _Pesquisar nos arquivos_                           | Esc                                                                                                                  |
 | Ir para a aba anterior                                    | Ctrl+Shift+Tab<!-- macos: ⌃⇧Tab --><!-- web: — -->                                                                   |
 | Ir para a parte anterior da janela                        | Shift+F6                                                                                                             |
 | Ir para a próxima aba                                     | Ctrl+Tab<!-- macos: ⌃Tab --><!-- web: — -->                                                                          |
 | Ir para a próxima parte da janela                         | F6                                                                                                                   |
+| Localizar na página de ajuda aberta                       | Ctrl+F                                                                                                               |
 | Novo projeto                                              | Ctrl+N<!-- web: — -->                                                                                                |
 | Pesquisar em todos os arquivos do projeto                 | Ctrl+Shift+F                                                                                                         |
 | Sair do Mapiah                                            | Ctrl+Q<!-- web: — -->                                                                                                |
@@ -87,36 +89,40 @@ No diálogo, você sempre pode escolher outra coisa.
 
 Estes atalhos funcionam com o foco na árvore do projeto, ou sem nenhum arquivo aberto.
 
-| Ação                                 | Atalho       |
-| ------------------------------------ | ------------ |
-| Desfazer o último comando do projeto | Ctrl+Z       |
-| Refazer o último comando do projeto  | Ctrl+Shift+Z |
+| Ação                                 | Atalho                 |
+| ------------------------------------ | ---------------------- |
+| Desfazer o último comando do projeto | Ctrl+Z                 |
+| Refazer o último comando do projeto  | Ctrl+Shift+Z ou Ctrl+Y |
 
 ## Editor de texto
 
 Estes atalhos funcionam no texto de um arquivo de configuração, de um arquivo `.th` ou de um arquivo `.th2` no modo texto.
 
-| Ação                                          | Atalho                          |
-| --------------------------------------------- | ------------------------------- |
-| Alternar comentário das linhas selecionadas   | Ctrl+/                          |
-| Desfazer a última edição do texto             | Ctrl+Z                          |
-| Inserir a sugestão de autocompletar destacada | Enter ou Tab                    |
-| Ir para a ocorrência anterior                 | Shift+F3<!-- macos: ⇧⌘G -->     |
-| Ir para a próxima ocorrência                  | F3<!-- macos: ⌘G -->            |
-| Localizar no arquivo de texto ativo           | Ctrl+F                          |
-| Mostrar sugestões de autocompletar            | Ctrl+Espaço<!-- macos: ⌥Esc --> |
-| Refazer a última edição desfeita do texto     | Ctrl+Shift+Z ou Ctrl+Y          |
-| Salvar o arquivo de texto ativo               | Ctrl+S                          |
-| Substituir no arquivo de texto ativo          | Ctrl+H<!-- macos: ⌥⌘F -->       |
+| Ação                                                | Atalho                          |
+| --------------------------------------------------- | ------------------------------- |
+| Alternar comentário das linhas selecionadas         | Ctrl+/                          |
+| Aumentar o recuo das linhas selecionadas            | Tab                             |
+| Desfazer a última edição do texto                   | Ctrl+Z                          |
+| Diminuir o recuo das linhas selecionadas            | Shift+Tab                       |
+| Fechar a barra de localizar                         | Esc                             |
+| Inserir a sugestão de autocompletar destacada       | Enter ou Tab                    |
+| Ir para a ocorrência anterior                       | Shift+F3<!-- macos: ⇧⌘G -->     |
+| Ir para a próxima ocorrência                        | F3<!-- macos: ⌘G -->            |
+| Ir para a próxima ocorrência, no campo de localizar | Enter                           |
+| Localizar no arquivo de texto ativo                 | Ctrl+F                          |
+| Mostrar sugestões de autocompletar                  | Ctrl+Espaço<!-- macos: ⌥Esc --> |
+| Refazer a última edição desfeita do texto           | Ctrl+Shift+Z ou Ctrl+Y          |
+| Salvar o arquivo de texto ativo                     | Ctrl+S                          |
+| Substituir no arquivo de texto ativo                | Ctrl+H<!-- macos: ⌥⌘F -->       |
 
 ## Diálogos
 
 Estes atalhos funcionam em todos os diálogos, nas configurações e nas janelas de opções da área de desenho.
 
-| Função                 | Atalho                   |
-| ---------------------- | ------------------------ |
+| Ação                   | Atalho                       |
+| ---------------------- | ---------------------------- |
+| Acionar o botão padrão | Enter                        |
 | Cancelar               | Esc<!-- macos: Esc ou ⌘. --> |
-| Acionar o botão padrão | Enter                    |
 
 O botão padrão é o principal, como _Salvar_ ou _Criar_. Ele é outro só quando o botão principal faz algo que não pode ser desfeito. Ao substituir em todos os arquivos, por exemplo, ele é _Cancelar_.
 

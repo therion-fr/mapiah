@@ -8,7 +8,9 @@ import 'package:mapiah/src/auxiliary/mp_help_shortcuts.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/src/auxiliary/mp_shortcut_aux.dart';
+import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations_en.dart';
+import 'package:mapiah/src/generated/i18n/app_localizations_fr.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations_pt.dart';
 
 void main() {
@@ -20,6 +22,14 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
     mpLocator.appLocalizations = AppLocalizationsEn();
   });
+
+  /// The languages of the help pages.
+  final Map<String, AppLocalizations> localizations =
+      <String, AppLocalizations>{
+        'en': AppLocalizationsEn(),
+        'fr': AppLocalizationsFr(),
+        'pt': AppLocalizationsPt(),
+      };
 
   /// The commands whose keys a browser keeps, on the web and elsewhere.
   const List<MPShortcut> keptByBrowsers = <MPShortcut>[
@@ -129,7 +139,7 @@ void main() {
       }
     });
 
-    test('shows no key that a browser keeps, in English and Portuguese', () {
+    test('shows no key that a browser keeps, in every language', () {
       const Map<TargetPlatform, MPHelpSystem> systems =
           <TargetPlatform, MPHelpSystem>{
             TargetPlatform.linux: MPHelpSystem.linux,
@@ -137,8 +147,10 @@ void main() {
             TargetPlatform.windows: MPHelpSystem.windows,
           };
 
-      for (final String locale in <String>['en', 'pt']) {
+      for (final String locale in localizations.keys) {
         final Set<String> found = <String>{};
+
+        mpLocator.appLocalizations = localizations[locale]!;
 
         for (final TargetPlatform platform in platforms) {
           debugDefaultTargetPlatformOverride = platform;
@@ -195,6 +207,7 @@ void main() {
     String shown(String markdown) => mpHelpForSystem(
       markdown,
       MPHelpSystem.macos,
+      isWeb: true,
       macOSWords: MPShortcutAux.wordsOfSymbols(),
     );
 
@@ -216,11 +229,9 @@ void main() {
       }
     });
 
-    test('on every English and Portuguese page', () {
-      for (final String locale in <String>['en', 'pt']) {
-        mpLocator.appLocalizations = (locale == 'en')
-            ? AppLocalizationsEn()
-            : AppLocalizationsPt();
+    test('on every page', () {
+      for (final String locale in localizations.keys) {
+        mpLocator.appLocalizations = localizations[locale]!;
 
         for (final File page
             in Directory('assets/help/$locale')

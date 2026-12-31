@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_command_option_aux.dart';
@@ -67,8 +68,13 @@ abstract class TH2FileEditUserInteractionControllerBase with Store {
   TH2FileEditUserInteractionControllerBase(this._th2FileEditController)
     : _th2File = _th2FileEditController.th2File;
 
-  Path _compassPath = Path();
   bool _therionStationPointNameCoordinateCacheIsDirty = true;
+
+  /// Whether the stations of the cache are right but not sorted, nor in
+  /// [_therionStationPointNameCoordinateSectorCache]: a command may move many
+  /// stations, so it is only done when the cache is read.
+  bool _therionStationPointNameCoordinateCacheNeedsSorting = false;
+  int _therionStationSortsCount = 0;
   bool _xviStationPointNameCoordinateCacheIsDirty = true;
   List<MPStationPointNameCoordinateRecord>
   _therionStationPointNameCoordinateCache =
@@ -93,12 +99,6 @@ abstract class TH2FileEditUserInteractionControllerBase with Store {
         MPStationPointNameCoordinateSector,
         List<MPStationPointNameCoordinateRecord>
       >{};
-
-  void setCompassPath(Path path) {
-    _compassPath = path;
-  }
-
-  Path get compassPath => _compassPath;
 
   List<MPStationPointNameCoordinateRecord>
   getStationPointNameCoordinateCache() {
@@ -208,20 +208,28 @@ abstract class TH2FileEditUserInteractionControllerBase with Store {
   }
 
   void _updateTherionStationPointNameCoordinateCacheIfDirty() {
-    if (!_therionStationPointNameCoordinateCacheIsDirty) {
+    if (_therionStationPointNameCoordinateCacheIsDirty) {
+      _therionStationPointNameCoordinateCache =
+          _getVisibleTherionStationPointRecords();
+    } else if (!_therionStationPointNameCoordinateCacheNeedsSorting) {
       return;
     }
 
-    final List<MPStationPointNameCoordinateRecord> therionStationRecords =
-        _getVisibleTherionStationPointRecords();
-
-    _sortStationPointNameCoordinateRecordsByName(therionStationRecords);
-
-    _therionStationPointNameCoordinateCache = therionStationRecords;
+    _sortStationPointNameCoordinateRecordsByName(
+      _therionStationPointNameCoordinateCache,
+    );
     _therionStationPointNameCoordinateSectorCache =
-        _createStationPointNameCoordinateSectorCache(therionStationRecords);
+        _createStationPointNameCoordinateSectorCache(
+          _therionStationPointNameCoordinateCache,
+        );
     _therionStationPointNameCoordinateCacheIsDirty = false;
+    _therionStationPointNameCoordinateCacheNeedsSorting = false;
+    _therionStationSortsCount++;
   }
+
+  /// How many times the stations of the drawing were sorted.
+  @visibleForTesting
+  int get debugTherionStationSortsCount => _therionStationSortsCount;
 
   bool syncTherionStationCacheForElementChange({
     THElement? originalElement,
@@ -261,13 +269,7 @@ abstract class TH2FileEditUserInteractionControllerBase with Store {
       _therionStationPointNameCoordinateCache.add(newRecord);
     }
 
-    _sortStationPointNameCoordinateRecordsByName(
-      _therionStationPointNameCoordinateCache,
-    );
-    _therionStationPointNameCoordinateSectorCache =
-        _createStationPointNameCoordinateSectorCache(
-          _therionStationPointNameCoordinateCache,
-        );
+    _therionStationPointNameCoordinateCacheNeedsSorting = true;
 
     return true;
   }

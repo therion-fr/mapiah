@@ -49,6 +49,7 @@ Future<void> main() async {
         ..mpFileSystem = ready.fileSystem
         ..mpTherionBackend = ready.therionBackend
         ..mpDoubleSettingDefaults = mpUnderockDoubleSettingDefaults
+        ..mpBoolSettingDefaults = mpUnderockBoolSettingDefaults
         ..mpImagePicker = ready.imagePicker
         ..mpFileManager = host.fileManager
         ..mpErrorReporter = MPUnderockClipboardRefusal.report;

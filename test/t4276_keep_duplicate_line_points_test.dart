@@ -74,9 +74,16 @@ void main() {
     mpLocator.appLocalizations = AppLocalizationsEn();
     await mpLocator.mpSettingsController.initialized;
     mpLocator.mpGeneralController.reset();
+    mpLocator.mpSettingsController.setBool(
+      MPSettingID.TH2Edit_KeepJunkLines,
+      true,
+    );
   });
 
-  tearDown(mpLocator.mpGeneralController.reset);
+  tearDown(() {
+    mpLocator.mpSettingsController.resetBool(MPSettingID.TH2Edit_KeepJunkLines);
+    mpLocator.mpGeneralController.reset();
+  });
 
   String saved(TH2FileEditController controller) =>
       TH2TextLineMapTestAux.asSaved(controller.th2File);
@@ -216,7 +223,7 @@ void main() {
           final TH2FileEditController controller =
               await TH2TextApplyTestAux.load(
                 _fileOf(points, type: type.toFileString()),
-                filename: '/tmp/t4233_${name}_${type.name}.th2',
+                filename: '/tmp/t4276_${name}_${type.name}.th2',
               );
 
           for (final MPTH2EditVisualizationMethod method

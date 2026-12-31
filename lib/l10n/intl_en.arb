@@ -2818,6 +2818,10 @@
   "@mpSettingsSettingTH2EditExpandScrapsOfSelectedElements": {
     "description": "Label for the TH2 edit setting that expands, in the project tree, the scraps of the elements selected on the canvas. Used on: lib/src/pages/mp_settings_page.dart"
   },
+  "mpSettingsSettingTH2EditKeepJunkLines": "Keep junk lines",
+  "@mpSettingsSettingTH2EditKeepJunkLines": {
+    "description": "Label for the TH2 edit setting that keeps in a .th2 file, instead of deleting them, its lines with fewer than two points, areas without a border and repeated line points. Used on: lib/src/pages/mp_settings_page.dart"
+  },
   "mpSettingsSettingTH2EditLineSymbolUnit": "Line symbol unit",
   "@mpSettingsSettingTH2EditLineSymbolUnit": {
     "description": "Label for the TH2 Therion line symbol unit setting. Used on: lib/src/pages/mp_settings_page.dart",
@@ -5903,7 +5907,7 @@
     "description": "Tooltip for the simplify lines forcing straight FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart",
     "type": "text"
   },
-  "th2FileEditPageSmoothLineSegments": "Turn on smooth option on line segments",
+  "th2FileEditPageSmoothLineSegments": "Toggle smooth option on line segments",
   "@th2FileEditPageSmoothLineSegments": {
     "description": "Tooltip for the smooth line segments FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart",
     "type": "text"
@@ -6105,6 +6109,10 @@
   "@th2FileProblemPlaOutsideScrap": {
     "description": "Problem category of a broken .th2 file. Used on: TH2FileProblemTextAux.userMessage"
   },
+  "th2FileProblemRepeatedID": "This ID is already used in the file",
+  "@th2FileProblemRepeatedID": {
+    "description": "Problem of a broken .th2 file: an element has the ID of another one before it. Used on: TH2FileProblemTextAux.userMessage"
+  },
   "th2FileProblemScrapInsideScrap": "Scrap inside another scrap",
   "@th2FileProblemScrapInsideScrap": {
     "description": "Problem category of a broken .th2 file. Used on: TH2FileProblemTextAux.userMessage"
@@ -6284,6 +6292,22 @@
         "type": "int"
       }
     }
+  },
+  "th2TextDiagnosticRemovedBorderOfShortLine": "This area border refers to a removed line and will be removed",
+  "@th2TextDiagnosticRemovedBorderOfShortLine": {
+    "description": "TH2 text information diagnostic. Used on: TH2TextEditController diagnostics"
+  },
+  "th2TextDiagnosticRemovedDuplicateLinePoint": "This duplicate line point will be removed",
+  "@th2TextDiagnosticRemovedDuplicateLinePoint": {
+    "description": "TH2 text information diagnostic. Used on: TH2TextEditController diagnostics"
+  },
+  "th2TextDiagnosticRemovedEmptyArea": "This area has no border and will be removed",
+  "@th2TextDiagnosticRemovedEmptyArea": {
+    "description": "TH2 text information diagnostic. Used on: TH2TextEditController diagnostics"
+  },
+  "th2TextDiagnosticRemovedShortLine": "This line has fewer than two points and will be removed",
+  "@th2TextDiagnosticRemovedShortLine": {
+    "description": "TH2 text information diagnostic. Used on: TH2TextEditController diagnostics"
   },
   "th2TextDiagnosticRewrittenLine": "This line will be rewritten",
   "@th2TextDiagnosticRewrittenLine": {

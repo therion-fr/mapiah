@@ -27,7 +27,7 @@ On each change of the selection:
 4. **The area of an element is its points plus `mpCanvasCullingElementMarginOnScreen`** (256 logical pixels). The recordings already rely on this margin to leave out what is off the screen, so this adds no new assumption about how far a symbol, a label or a decoration reaches. At a device pixel ratio of 1, a small element then touches from 4 to 9 tiles of the canvas. A smaller margin, by type of element, is only worth it if the measurements ask for it.
 5. **The tiles to make come from a small recording,** of only what reaches them: `paintWithin` already leaves out the rest. The whole recording is made again only when something needs it, such as a zoom or a pan beyond the tiles kept.
 6. **The canvas and the loupe share the painters,** which are built once for each change. They also share the recording, when it covers what the loupe needs. Each one keeps its own tiles.
-7. **Everything else stays as today.** An edit, an undo, a zoom, a setting or an image draws all again. Edits could use the same tiles later, but it is harder to know what they change: not in this plan.
+7. **Everything else stays as today.** An edit, an undo, a zoom, a setting or an image draws all again. (Later, a zoom first shows the images it has: see _The zoom_.) Edits could use the same tiles later, but it is harder to know what they change: not in this plan.
 8. **No setting,** and nothing changes in what users see.
 
 ## Steps (one commit each, tests first)
@@ -184,4 +184,102 @@ Measured on 2026-12-28 and 2026-12-29, on the same computer and drawing, with `b
 * **The size of the images is what costs here**, not what they draw. Making the loupe's tiles from only the elements that reach them, instead of the recording of the whole screen, took as long as before: up to 1024 by 1024 pixels, twice (see _The sketch apart_), to show 200 by 200. So the loupe's tiles now have 128 pixels (`mpLoupeTileSize`). With 256 they took from 40 to 110 ms longer in most cases.
 * **The loupe makes its tiles from the first paint**, and from only what reaches them. Before, it first drew the recording of the whole screen, and went through it again for its tiles. This is why turning it on is first shown a little later, but then it is already finished.
 * **`MPElementPainter.cullBounds` is now all that an element draws**, with no margin added other than for the smoothing of its edges, and lines with no symbols no longer count the reach of symbols. This only helped when clearing the selection of one element. `t4261` now checks the area without the margin of 256 pixels that hid its errors, also with the default symbol units.
-* With the loupe off, selecting still takes about 0.6 s, even for one element. The canvas' tiles, of 512 pixels, may cost as the loupe's did: not tried yet.
+* With the loupe off, selecting still took about 0.6 s, even for one element: see the next section.
+
+### The selection's images and exact areas
+Measured on 2026-12-29, on the same computer.
+
+* **The selected elements now have images too**, once the selection stays the same for a while. Before, each frame drew all of them again. With 1,124 selected, a frame of the drag of a selection window took about 90 ms to draw, and now 11 to 18 ms. While the selection itself moves, see _Dragging many elements_.
+* **The canvas' tiles keep their 512 pixels.** With exact areas, 256 pixels took as long, and 128 made one element up to 0.06 s faster and frames with the loupe on or many elements selected up to 2 ms slower. It would also need 16 times as many images.
+* **The real cost were the elements' areas.** Each one claimed at least 42 pixels around it, so in a zoomed out drawing a change of 64 by 32 pixels drew 5,259 of 9,817 elements again. Now a line counts its own strokes and marks, and symbols count what they really reach: 0.5 symbol units for lines, 1 for those with random shapes and 1.5 for points, instead of 6. `t4261` checks it, now also for every subtype.
+
+### Before and after all the speed work
+Measured on 2026-12-29 with `benchmark/drawing_speed_benchmark.dart`: `d325fd5c`, the commit before the first change, and the version with all of them. Two runs of each, alternated, with 3 repetitions. Each figure is the mean of the two medians, in milliseconds, with the loupe off / on. The computer has no 3D acceleration, and the canvas has 1018 by 491 pixels.
+
+The drawings have 70 (light), 595 (medium) and 9,818 (heavy) points and lines. In the light one 35 elements are selected, in the medium one 3, and in the heavy one 1,124.
+
+| Time until shown | Light, before | Light, after | Medium, before | Medium, after | Heavy, before | Heavy, after |
+| --- | --- | --- | --- | --- | --- | --- |
+| One selected | 103 / 130 | 33 / 29 | 360 / 449 | 57 / 60 | 2,358 / 2,831 | 446 / 501 |
+| Many selected | 105 / 127 | 42 / 47 | 342 / 448 | 63 / 68 | 2,271 / 2,932 | 691 / 913 |
+| Many replaced | 97 / 130 | 36 / 41 | 355 / 475 | 67 / 75 | 2,268 / 3,059 | 693 / 920 |
+| Many cleared | 92 / 125 | 28 / 33 | 338 / 448 | 52 / 65 | 2,056 / 2,876 | 607 / 817 |
+| Zoom | 89 / 131 | 89 / 130 | 326 / 443 | 338 / 465 | 2,026 / 2,721 | 2,047 / 2,781 |
+| Loupe turned on | 121 | 66 | 441 | 138 | 2,597 | 936 |
+| Release after moving many | 117 / 129 | 46 / 52 | 331 / 448 | 22 / 25 | 5,629 / 7,427 | 743 / 844 |
+
+| Time per frame | Light, before | Light, after | Medium, before | Medium, after | Heavy, before | Heavy, after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mouse moves | 80 / 98 | 17 / 18 | 300 / 361 | 16 / 16 | 1,883 / 2,200 | 16 / 16 |
+| Pan | 82 / 84 | 17 / 18 | 299 / 318 | 16 / 16 | 20 / 142 | 16 / 16 |
+| Pan, many selected | 85 / 84 | 21 / 22 | 306 / 305 | 16 / 17 | 92 / 101 | 18 / 21 |
+| Selection window | 81 / 81 | 18 / 20 | 299 / 300 | 16 / 16 | 16 / 16 | 16 / 16 |
+| Selection window, many selected | 85 / 84 | 22 / 23 | 303 / 306 | 16 / 18 | 90 / 94 | 18 / 20 |
+| Moving many | 83 / 110 | 18 / 21 | 303 / 393 | 16 / 17 | 1,882 / 2,525 | 94 / 178 |
+
+* About 16 ms per frame is the most the screen shows, 60 frames per second.
+* **The zoom is not faster**, and with the loupe off the drawing is then drawn into images, so its last frame ends later: 389 ms instead of 89 ms in the light drawing, 692 instead of 326 ms in the medium one and 3.9 s instead of 2.0 s in the heavy one. With the loupe on, the heavy one ends after 4.7 instead of 2.7 s, and the medium one about as before.
+* Selections end sooner than before in every drawing: the last frame of one element selected in the heavy drawing came after 4.7 s, and now after 0.5 s.
+* What is still slow in the heavy drawing: zooming, and moving many elements. See the next sections.
+
+### The zoom
+Measured on 2026-12-30, on the same computer and drawings, with the `zoom` argument of `benchmark/drawing_speed_benchmark.dart`, and the loupe off. Medians of 3 repetitions: two runs of each version in the heavy drawing, and one in the medium one.
+
+| Zoom | Drawing | Before | After |
+| --- | --- | --- | --- |
+| One step, first shown | heavy | 2,130 and 2,224 ms, sharp | 50 and 49 ms, scaled |
+| One step, shown sharp | heavy | 2,130 and 2,224 ms | 2,367 and 2,314 ms |
+| One step, all ended | heavy | 3,984 and 4,247 ms | 2,367 and 2,314 ms |
+| 6 steps in 0.6 s, all ended | heavy | 5,925 and 6,087 ms | 2,955 and 3,044 ms |
+| One step, first shown | medium | 349 ms, sharp | 29 ms, scaled |
+| One step, all ended | medium | 726 ms | 643 ms |
+| 6 steps in 0.6 s, all ended | medium | 1,676 ms | 1,158 ms |
+
+* **Each step drew everything**, about 2 s in the heavy drawing, three quarters of it for the XVI sketch, and 0.25 s after the last step it was all drawn once more into images.
+* **While a zoom lasts, the images there are are drawn scaled** (`MPCanvasTilesStateMixin.showsZoom()`), and the painters aren't built again. `mpCanvasTilesIdleDelay` after its last step, the drawing is drawn once, straight into images (`THElementsPainter.makesTilesAtOnce`). Any change of the drawing itself ends the zoom at once.
+* **The mouse wheel also asked for a redraw of everything** after each step, which ended the zoom being shown: the figures above, made without it, didn't show that. It no longer does. With real events of the wheel over the heavy drawing, in one run, the first of 6 steps shows after 45 ms, and all ends after 3,344 ms. The benchmark now uses them for the 6 steps.
+* **The sharp drawing is made in pieces**, one after the other, that a new step of the zoom, a change of the drawing or closing it cancels. The images of before the zoom are shown until the first one is ready. It starts 100 ms after the last step (`mpCanvasZoomEndDelay`) instead of 250 ms. `t4267` and `t4268` check it.
+  * The pieces are not areas of the screen: most of the heavy drawing is in a few pixels, so one square of 256 pixels took 1.0 s of the 1.4 s of the whole sketch, and all of them 2.1 s. They are parts of the drawing in its order, up to `mpCanvasPieceMaxWeight` line segments each, drawn over an image of the ones before.
+  * With real events of the wheel over the heavy drawing, loupe off, one run, medians of 3: a step 400 ms after another shows 191 ms after it was due, and one 1,200 ms after, 97 ms. Before, it could wait for the whole sharp drawing, about 2 s.
+  * The price: after a single step, the sharp drawing is complete after 3,068 ms instead of 2,318 ms. After 6 steps in a row, 3,026 ms instead of 3,344 ms.
+  * The pieces made so far are shown, from the first one, about 450 ms after the step, and then every 200 ms (`mpCanvasPiecesShowInterval`), instead of the images of before the zoom. Keeping those under the pieces, whole or faded, was tried and not preferred. A new step shows them again. Showing the pieces, timed with those images kept, makes the sharp drawing end after 3,348 ms, and after 3,260 ms with 6 steps; a step after a pause of 400 or 1,200 ms shows after 135 and 119 ms.
+* Only for drawings heavy enough to have images. The loupe has images of any drawing, so there it depends on how heavy the drawing is.
+* The sharp drawing after a single step comes a little later than before, by the time waited for another step: 0.15 s in the heavy drawing, 0.3 s in the medium one.
+* After zooming out, the space around the images stays empty until the sharp drawing is shown.
+
+### Dragging many elements
+Measured on 2026-12-30, on the same computer, in the heavy drawing, with the `move` argument of `benchmark/drawing_speed_benchmark.dart`: a drag of 1,124 selected elements. Medians of two alternated runs of each version, in ms.
+
+| Drag of many elements | Loupe | Before | After |
+| --- | --- | --- | --- |
+| Per frame | off | 97 / 95 | 28 / 27 |
+| Its mouse event | off | 14 / 14 | 14 / 13 |
+| Its build | off | 32 / 32 | 4 / 4 |
+| Its raster | off | 95 / 93 | 11 / 10 |
+| Per frame | on | 179 / 180 | 20 / 21 |
+| Release, first shown | off | 750 / 745 | 770 / 772 |
+| Release, first shown | on | 858 / 835 | 910 / 900 |
+| Release, all ended | off | 1,073 / 1,054 | 1,091 / 1,091 |
+| Release, all ended | on | 1,436 / 1,443 | 1,234 / 1,226 |
+
+* **All the selected elements were built and drawn again in each frame**, although they all move by the same distance. Now their painter stays and draws what it has, its images or its recording, at the distance the first element moved since it was made (`THElementsPainter.drawingPosition`), as in a pan.
+* `TH2FileEditController.selectionMovesCount` tells which changes of `redrawTriggerSelectedElements` were only such moves. Any other change, such as scaling, rotating or releasing the mouse, builds the painter again. Starting the drag counts as a move, as it only draws the handles again.
+* **The loupe now has images of the selection**, made only from what reaches them, as those of the base layers. In a drag it moves with the selection, so it has nothing new to draw.
+* What is left of each frame is mostly the mouse event, which changes the position of every element.
+* That change didn't make releasing the mouse faster: see _Releasing the mouse after dragging many elements_.
+
+### Releasing the mouse after dragging many elements
+Measured on 2026-12-30, in the same way as the drag above, after it. Medians of two alternated runs of each version, in ms.
+
+| Release after dragging many | Loupe | Before | After |
+| --- | --- | --- | --- |
+| First shown | off | 778 / 797 | 384 / 381 |
+| First shown | on | 920 / 918 | 520 / 519 |
+| Its mouse event | off | 272 / 264 | 209 / 210 |
+| Its mouse event | on | 271 / 268 | 221 / 211 |
+| All ended | off | 1,113 / 1,126 | 724 / 809 |
+| All ended | on | 1,240 / 1,246 | 843 / 835 |
+
+* **The project tree checked the text of every line of the file again after each edit**, for its count of the lines Therion reads differently. The build of the frame after the first release took 400 to 425 ms, and now 62 to 78. `TH2FileWarningAux` keeps what it found in each line, by its text, so only new texts are checked. This is for any edit, not only a move.
+* **The stations were sorted once for each station moved**, for the names under the mouse pointer. They are now sorted once, when they are next read.
+* What is left is mostly the mouse event, where each element is replaced and the undo step is made, and drawing the selection at its new place.
