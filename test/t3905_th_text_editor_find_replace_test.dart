@@ -586,5 +586,65 @@ void main() {
         findsNothing,
       );
     });
+
+    for (final (double scale, double width, bool areButtonsBelow)
+        in <(double, double, bool)>[
+          (1, 400, false),
+          (2, 700, false),
+          (2, 400, true),
+          (2, 240, true),
+          (3, 240, true),
+        ]) {
+      testWidgets('at ${(scale * 100).round()} %, a find bar of '
+          '${width.round()} pixels has whole buttons', (
+        WidgetTester tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        tester.view.physicalSize = Size(width, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final THTextEditorController controller = buildWidgetTestController(
+          'survey one\nendsurvey',
+        );
+
+        controller.setFindQuery('survey');
+        controller.openFindBar();
+        await tester.pumpWidget(buildTestApp(controller));
+        await tester.pump();
+
+        Rect rectOf(String name) => tester.getRect(
+          find.byKey(ValueKey<String>('THTextEditorWidget|$name')),
+        );
+
+        final Rect field = rectOf('FindField');
+
+        expect(tester.takeException(), isNull);
+        expect(rectOf('FindNextButton').top >= field.bottom, areButtonsBelow);
+        for (final String name in <String>[
+          'SaveButton',
+          'FindButton',
+          'FindToggleReplaceButton',
+          'FindCaseSensitiveToggle',
+          'FindPreviousButton',
+          'FindNextButton',
+          'FindCloseButton',
+        ]) {
+          expect(rectOf(name).right, lessThanOrEqualTo(width), reason: name);
+          expect(
+            rectOf(name).height,
+            (scale == 1) ? 48 : ((24 * scale) + 16),
+            reason: name,
+          );
+        }
+
+        await tester.tap(
+          find.byKey(const ValueKey('THTextEditorWidget|FindCloseButton')),
+        );
+        await tester.pump();
+        expect(controller.isFindBarVisible, isFalse);
+      });
+    }
   });
 }

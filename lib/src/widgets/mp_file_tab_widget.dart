@@ -4,6 +4,7 @@ import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/src/auxiliary/mp_file_kind_icon_aux.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
+import 'package:mapiah/src/widgets/mp_bar_metrics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -28,6 +29,9 @@ class MPFileTabWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final MPBarMetrics metrics = MPBarMetrics.of(context);
+    final double buttonSize = metrics.tabButtonSize;
+    final double buttonIconSize = mpTabCloseIconSize * metrics.scale;
     final String basename = p.basenameWithoutExtension(filename);
     final Color backgroundColor = isActive
         ? theme.colorScheme.primary.withAlpha(80)
@@ -54,12 +58,15 @@ class MPFileTabWidget extends StatelessWidget {
               ]
             : null,
       ),
-      margin: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 6.0),
+      margin: const EdgeInsets.symmetric(
+        horizontal: 4.0,
+        vertical: mpTabVerticalMargin,
+      ),
       padding: const EdgeInsets.only(
         left: 12.0,
         right: 8.0,
-        top: 10.0,
-        bottom: 10.0,
+        top: mpTabVerticalPadding,
+        bottom: mpTabVerticalPadding,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -71,13 +78,16 @@ class MPFileTabWidget extends StatelessWidget {
               children: [
                 Icon(
                   MPFileKindIconAux.iconForTab(filename),
-                  size: mpTabFileKindIconSize,
+                  size: mpTabFileKindIconSize * metrics.scale,
                   color: textColor,
                 ),
                 const SizedBox(width: mpTabFileKindIconSpacing),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: mpTabLabelMaxWidth,
+                  constraints: BoxConstraints(
+                    maxWidth: metrics.tabLabelMaxWidth(
+                      windowWidth: MediaQuery.sizeOf(context).width,
+                      buttonCount: (onProperties == null) ? 1 : 2,
+                    ),
                   ),
                   child: Text(
                     basename,
@@ -96,12 +106,12 @@ class MPFileTabWidget extends StatelessWidget {
           const SizedBox(width: 4.0),
           if (onProperties != null)
             SizedBox(
-              width: mpTabCloseIconSize + 8.0,
-              height: mpTabCloseIconSize + 8.0,
+              width: buttonSize,
+              height: buttonSize,
               child: IconButton(
                 icon: Icon(
                   Icons.info_outline,
-                  size: mpTabCloseIconSize,
+                  size: buttonIconSize,
                   color: textColor,
                 ),
                 constraints: const BoxConstraints(),
@@ -114,14 +124,10 @@ class MPFileTabWidget extends StatelessWidget {
               ),
             ),
           SizedBox(
-            width: mpTabCloseIconSize + 8.0,
-            height: mpTabCloseIconSize + 8.0,
+            width: buttonSize,
+            height: buttonSize,
             child: IconButton(
-              icon: Icon(
-                Icons.close,
-                size: mpTabCloseIconSize,
-                color: textColor,
-              ),
+              icon: Icon(Icons.close, size: buttonIconSize, color: textColor),
               constraints: const BoxConstraints(),
               padding: const EdgeInsets.all(2.0),
               onPressed: onClose,

@@ -34,6 +34,8 @@ import 'package:mapiah/src/controllers/th_text_editor_find_controller.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:mapiah/src/controllers/types/mp_text_editor_autocomplete.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
+import 'package:mapiah/src/widgets/mp_bar_icons_widget.dart';
+import 'package:mapiah/src/widgets/mp_bar_metrics.dart';
 import 'package:mapiah/src/widgets/th_text_editor_completion_popup_widget.dart';
 import 'package:mapiah/src/widgets/th_text_editor_context_menu_button_widget.dart';
 import 'package:mapiah/src/widgets/th_text_editor_diagnostic_marker_widget.dart';
@@ -147,6 +149,11 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
   bool _isSyncingFindFromController = false;
   bool _isSyncingReplaceFromController = false;
   bool _isReplaceRowExpanded = false;
+
+  /// Keep the text and the focus of the fields when the size of the text
+  /// changes the layout of the find bar.
+  final GlobalKey _findFieldKey = GlobalKey();
+  final GlobalKey _replaceFieldKey = GlobalKey();
   bool _isNavigationScheduled = false;
   int? _lastAppliedActiveMatchIndex;
   int? _lastAppliedFindQueryRevision;
@@ -2236,56 +2243,64 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
     final bool isRedoEnabled =
         !_buffer.isReadOnly && _buffer.hasHistory(redo: true);
 
-    return Row(
-      children: <Widget>[
-        ...widget.leadingToolbarActions,
-        IconButton(
-          key: const ValueKey('THTextEditorWidget|SaveButton'),
-          icon: const Icon(Icons.save),
-          tooltip: appLocalizations.textEditorSaveTooltip,
-          onPressed: _buffer.canSave ? _handleSaveIntent : null,
+    final MPBarMetrics metrics = MPBarMetrics.of(context);
+    final List<Widget> actions = <Widget>[
+      ...widget.leadingToolbarActions,
+      IconButton(
+        key: const ValueKey('THTextEditorWidget|SaveButton'),
+        icon: const Icon(Icons.save),
+        tooltip: appLocalizations.textEditorSaveTooltip,
+        onPressed: _buffer.canSave ? _handleSaveIntent : null,
+      ),
+      IconButton(
+        key: const ValueKey('THTextEditorWidget|RevertButton'),
+        icon: const Icon(Icons.restore),
+        tooltip:
+            _buffer.revertTooltip ?? appLocalizations.textEditorRevertTooltip,
+        onPressed: isRevertEnabled ? _handleRevert : null,
+      ),
+      IconButton(
+        key: const ValueKey('THTextEditorWidget|UndoButton'),
+        icon: const Icon(Icons.undo),
+        tooltip: MPShortcut.undo.tooltip(
+          appLocalizations.textEditorUndoTooltip,
         ),
-        IconButton(
-          key: const ValueKey('THTextEditorWidget|RevertButton'),
-          icon: const Icon(Icons.restore),
-          tooltip:
-              _buffer.revertTooltip ?? appLocalizations.textEditorRevertTooltip,
-          onPressed: isRevertEnabled ? _handleRevert : null,
+        onPressed: isUndoEnabled ? () => _handleHistory(redo: false) : null,
+      ),
+      IconButton(
+        key: const ValueKey('THTextEditorWidget|RedoButton'),
+        icon: const Icon(Icons.redo),
+        tooltip: MPShortcut.redo.tooltip(
+          appLocalizations.textEditorRedoTooltip,
         ),
-        IconButton(
-          key: const ValueKey('THTextEditorWidget|UndoButton'),
-          icon: const Icon(Icons.undo),
-          tooltip: MPShortcut.undo.tooltip(
-            appLocalizations.textEditorUndoTooltip,
+        onPressed: isRedoEnabled ? () => _handleHistory(redo: true) : null,
+      ),
+      IconButton(
+        key: const ValueKey('THTextEditorWidget|FindButton'),
+        icon: const Icon(Icons.search),
+        tooltip: MPShortcut.find.tooltip(
+          appLocalizations.textEditorFindTooltip,
+        ),
+        onPressed: _handleOpenFindBar,
+      ),
+      if (_buffer.isDirty)
+        Container(
+          width: mpTextEditorDiagnosticMarkerSize,
+          height: mpTextEditorDiagnosticMarkerSize,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: colorScheme.tertiary,
           ),
-          onPressed: isUndoEnabled ? () => _handleHistory(redo: false) : null,
         ),
-        IconButton(
-          key: const ValueKey('THTextEditorWidget|RedoButton'),
-          icon: const Icon(Icons.redo),
-          tooltip: MPShortcut.redo.tooltip(
-            appLocalizations.textEditorRedoTooltip,
-          ),
-          onPressed: isRedoEnabled ? () => _handleHistory(redo: true) : null,
-        ),
-        IconButton(
-          key: const ValueKey('THTextEditorWidget|FindButton'),
-          icon: const Icon(Icons.search),
-          tooltip: MPShortcut.find.tooltip(
-            appLocalizations.textEditorFindTooltip,
-          ),
-          onPressed: _handleOpenFindBar,
-        ),
-        if (_buffer.isDirty)
-          Container(
-            width: mpTextEditorDiagnosticMarkerSize,
-            height: mpTextEditorDiagnosticMarkerSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: colorScheme.tertiary,
-            ),
-          ),
-      ],
+    ];
+
+    return MPBarIconsWidget(
+      child: metrics.isEnlarged
+          ? Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: actions,
+            )
+          : Row(children: actions),
     );
   }
 
@@ -2299,125 +2314,173 @@ class _THTextEditorWidgetState extends State<THTextEditorWidget> {
     final int matchCount = findMatches.length;
     final int matchPosition = (activeMatchIndex ?? -1) + 1;
 
-    return Material(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              IconButton(
-                key: const ValueKey(
-                  'THTextEditorWidget|FindToggleReplaceButton',
-                ),
-                icon: Icon(
-                  _isReplaceRowExpanded ? Icons.expand_less : Icons.expand_more,
-                ),
-                tooltip: MPShortcut.replace.tooltip(
-                  appLocalizations.textEditorFindToggleReplaceTooltip,
-                ),
-                onPressed: () {
-                  setState(() {
-                    _isReplaceRowExpanded = !_isReplaceRowExpanded;
-                  });
-                },
-              ),
-              Expanded(
-                child: TextField(
-                  key: const ValueKey('THTextEditorWidget|FindField'),
-                  controller: _findEditingController,
-                  focusNode: _findFieldFocusNode,
-                  onTapOutside: _keepFocusOnTapOutside,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    border: InputBorder.none,
-                    hintText: appLocalizations.textEditorFindHint,
-                  ),
-                  onSubmitted: (_) => _withFindQueryApplied(_find.findNext),
-                ),
-              ),
-              Text(
-                key: const ValueKey('THTextEditorWidget|FindMatchCountLabel'),
-                appLocalizations.textEditorFindMatchCount(
-                  matchPosition,
-                  matchCount,
-                ),
-              ),
-              IconButton(
-                key: const ValueKey(
-                  'THTextEditorWidget|FindCaseSensitiveToggle',
-                ),
-                icon: Icon(
-                  Icons.text_fields,
-                  color: _find.findCaseSensitive
-                      ? Theme.of(context).colorScheme.primary
-                      : null,
-                ),
-                tooltip: appLocalizations.textEditorFindCaseSensitiveTooltip,
-                onPressed: () {
-                  _find.setFindCaseSensitive(!_find.findCaseSensitive);
-                },
-              ),
-              IconButton(
-                key: const ValueKey('THTextEditorWidget|FindPreviousButton'),
-                icon: const Icon(Icons.keyboard_arrow_up),
-                tooltip: MPShortcut.findPrevious.tooltip(
-                  appLocalizations.textEditorFindPreviousTooltip,
-                ),
-                onPressed: () => _withFindQueryApplied(_find.findPrevious),
-              ),
-              IconButton(
-                key: const ValueKey('THTextEditorWidget|FindNextButton'),
-                icon: const Icon(Icons.keyboard_arrow_down),
-                tooltip: MPShortcut.findNext.tooltip(
-                  appLocalizations.textEditorFindNextTooltip,
-                ),
-                onPressed: () => _withFindQueryApplied(_find.findNext),
-              ),
-              IconButton(
-                key: const ValueKey('THTextEditorWidget|FindCloseButton'),
-                icon: const Icon(Icons.close),
-                tooltip: appLocalizations.textEditorFindCloseTooltip,
-                onPressed: _closeFindBar,
-              ),
-            ],
-          ),
-          if (_isReplaceRowExpanded)
-            Row(
-              children: <Widget>[
-                const SizedBox(width: mpTextEditorFoldToggleSize * 2),
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey('THTextEditorWidget|ReplaceField'),
-                    controller: _replaceEditingController,
-                    focusNode: _replaceFieldFocusNode,
-                    onTapOutside: _keepFocusOnTapOutside,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      border: InputBorder.none,
-                      hintText: appLocalizations.textEditorReplaceHint,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  key: const ValueKey('THTextEditorWidget|ReplaceButton'),
-                  onPressed: isReadOnly
-                      ? null
-                      : () => _withFindQueryApplied(_find.replaceActiveMatch),
-                  child: Text(appLocalizations.textEditorReplaceButton),
-                ),
-                TextButton(
-                  key: const ValueKey('THTextEditorWidget|ReplaceAllButton'),
-                  onPressed: isReadOnly
-                      ? null
-                      : () => _withFindQueryApplied(_find.replaceAllMatches),
-                  child: Text(appLocalizations.textEditorReplaceAllButton),
-                ),
-              ],
-            ),
-        ],
+    final MPBarMetrics metrics = MPBarMetrics.of(context);
+    final Widget toggleReplaceButton = IconButton(
+      key: const ValueKey('THTextEditorWidget|FindToggleReplaceButton'),
+      icon: Icon(_isReplaceRowExpanded ? Icons.expand_less : Icons.expand_more),
+      tooltip: MPShortcut.replace.tooltip(
+        appLocalizations.textEditorFindToggleReplaceTooltip,
+      ),
+      onPressed: () {
+        setState(() {
+          _isReplaceRowExpanded = !_isReplaceRowExpanded;
+        });
+      },
+    );
+    final Widget findField = KeyedSubtree(
+      key: _findFieldKey,
+      child: TextField(
+        key: const ValueKey('THTextEditorWidget|FindField'),
+        controller: _findEditingController,
+        focusNode: _findFieldFocusNode,
+        onTapOutside: _keepFocusOnTapOutside,
+        decoration: InputDecoration(
+          isDense: true,
+          border: InputBorder.none,
+          hintText: appLocalizations.textEditorFindHint,
+        ),
+        onSubmitted: (_) => _withFindQueryApplied(_find.findNext),
       ),
     );
+    final List<Widget> findActions = <Widget>[
+      Text(
+        key: const ValueKey('THTextEditorWidget|FindMatchCountLabel'),
+        appLocalizations.textEditorFindMatchCount(matchPosition, matchCount),
+      ),
+      IconButton(
+        key: const ValueKey('THTextEditorWidget|FindCaseSensitiveToggle'),
+        icon: Icon(
+          Icons.text_fields,
+          color: _find.findCaseSensitive
+              ? Theme.of(context).colorScheme.primary
+              : null,
+        ),
+        tooltip: appLocalizations.textEditorFindCaseSensitiveTooltip,
+        onPressed: () {
+          _find.setFindCaseSensitive(!_find.findCaseSensitive);
+        },
+      ),
+      IconButton(
+        key: const ValueKey('THTextEditorWidget|FindPreviousButton'),
+        icon: const Icon(Icons.keyboard_arrow_up),
+        tooltip: MPShortcut.findPrevious.tooltip(
+          appLocalizations.textEditorFindPreviousTooltip,
+        ),
+        onPressed: () => _withFindQueryApplied(_find.findPrevious),
+      ),
+      IconButton(
+        key: const ValueKey('THTextEditorWidget|FindNextButton'),
+        icon: const Icon(Icons.keyboard_arrow_down),
+        tooltip: MPShortcut.findNext.tooltip(
+          appLocalizations.textEditorFindNextTooltip,
+        ),
+        onPressed: () => _withFindQueryApplied(_find.findNext),
+      ),
+      IconButton(
+        key: const ValueKey('THTextEditorWidget|FindCloseButton'),
+        icon: const Icon(Icons.close),
+        tooltip: appLocalizations.textEditorFindCloseTooltip,
+        onPressed: _closeFindBar,
+      ),
+    ];
+    final Widget replaceField = KeyedSubtree(
+      key: _replaceFieldKey,
+      child: TextField(
+        key: const ValueKey('THTextEditorWidget|ReplaceField'),
+        controller: _replaceEditingController,
+        focusNode: _replaceFieldFocusNode,
+        onTapOutside: _keepFocusOnTapOutside,
+        decoration: InputDecoration(
+          isDense: true,
+          border: InputBorder.none,
+          hintText: appLocalizations.textEditorReplaceHint,
+        ),
+      ),
+    );
+    final List<Widget> replaceActions = <Widget>[
+      TextButton(
+        key: const ValueKey('THTextEditorWidget|ReplaceButton'),
+        onPressed: isReadOnly
+            ? null
+            : () => _withFindQueryApplied(_find.replaceActiveMatch),
+        child: Text(appLocalizations.textEditorReplaceButton),
+      ),
+      TextButton(
+        key: const ValueKey('THTextEditorWidget|ReplaceAllButton'),
+        onPressed: isReadOnly
+            ? null
+            : () => _withFindQueryApplied(_find.replaceAllMatches),
+        child: Text(appLocalizations.textEditorReplaceAllButton),
+      ),
+    ];
+    const Widget replaceIndent = SizedBox(
+      width: mpTextEditorFoldToggleSize * 2,
+    );
+
+    final Widget findBar = MPBarIconsWidget(
+      child: Material(
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            /// With a larger text in a narrow editor, the buttons go below
+            /// the fields.
+            final bool areActionsBelow =
+                metrics.isEnlarged &&
+                (constraints.maxWidth < _findRowMinWidth(metrics));
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    toggleReplaceButton,
+                    Expanded(child: findField),
+                    if (!areActionsBelow) ...findActions,
+                  ],
+                ),
+                if (areActionsBelow) _buildFindBarActionsBelow(findActions),
+                if (_isReplaceRowExpanded) ...<Widget>[
+                  Row(
+                    children: <Widget>[
+                      replaceIndent,
+                      Expanded(child: replaceField),
+                      if (!areActionsBelow) ...replaceActions,
+                    ],
+                  ),
+                  if (areActionsBelow)
+                    _buildFindBarActionsBelow(replaceActions),
+                ],
+              ],
+            );
+          },
+        ),
+      ),
+    );
+
+    /// A large text in a low window must leave room for the text itself.
+    return metrics.isEnlarged
+        ? ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight:
+                  MediaQuery.sizeOf(context).height *
+                  mpTextEditorFindBarMaxHeightShare,
+            ),
+            child: SingleChildScrollView(child: findBar),
+          )
+        : findBar;
   }
+
+  /// The narrowest find bar whose field keeps enough room beside the buttons.
+  double _findRowMinWidth(MPBarMetrics metrics) =>
+      (mpTextEditorFindBarButtonCount * metrics.iconButtonSize) +
+      ((mpTextEditorFindMatchCountWidth + mpTextEditorFindFieldMinWidth) *
+          metrics.scale);
+
+  Widget _buildFindBarActionsBelow(List<Widget> actions) => Wrap(
+    alignment: WrapAlignment.end,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: actions,
+  );
 
   /// One marker per diagnostic line, with all of that line's diagnostics.
   List<Widget> _buildDiagnosticMarkers(

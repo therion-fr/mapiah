@@ -54,4 +54,41 @@ void main() {
       }
     });
   }
+
+  for (final double scale in <double>[1, 2]) {
+    testWidgets('the icons, buttons and name of a tab follow the text at '
+        '${(scale * 100).round()} %', (WidgetTester tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpTab(tester, '/caves/${'long_name_' * 10}.th2');
+
+      expect(
+        tester.getSize(find.byIcon(Icons.draw_outlined)),
+        Size.square(mpTabFileKindIconSize * scale),
+      );
+      expect(
+        tester.getSize(find.byIcon(Icons.close)),
+        Size.square(mpTabCloseIconSize * scale),
+      );
+      expect(
+        tester.getSize(find.byType(Text)).width,
+        closeTo(mpTabLabelMaxWidth * scale, 1),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('an enlarged name leaves room for the button that closes the tab '
+      'in a narrow window', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(320, 600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpTab(tester, '/caves/${'long_name_' * 10}.th2');
+
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.byIcon(Icons.close)).right, lessThan(320));
+    expect(tester.getSize(find.byType(Text)).width, greaterThan(100));
+  });
 }

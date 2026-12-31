@@ -8,6 +8,7 @@ import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:mapiah/src/elements/types/mp_pla_type_subtype.dart';
+import 'package:mapiah/src/widgets/mp_bar_metrics.dart';
 import 'package:material_ui/material_ui.dart';
 
 class TH2FileEditLastUsedPLAButtonsWidget extends StatelessWidget {
@@ -43,11 +44,13 @@ class TH2FileEditLastUsedPLAButtonsWidget extends StatelessWidget {
         }
 
         final ColorScheme colorScheme = Theme.of(context).colorScheme;
+        final double barHeight = MPBarMetrics.of(context).lastUsedBarHeight;
+        final double contentHeight = barHeight - mpLastUsedBarMargin;
 
         return Material(
           color: colorScheme.surfaceContainerHigh,
           child: SizedBox(
-            height: 48,
+            height: barHeight,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: mpButtonSpace),
               child: Row(
@@ -60,20 +63,20 @@ class TH2FileEditLastUsedPLAButtonsWidget extends StatelessWidget {
                       th2FileEditController: th2FileEditController,
                     ),
                   ),
-                  SizedBox(width: mpButtonSpace, height: 44),
+                  SizedBox(width: mpButtonSpace, height: contentHeight),
                   SizedBox(
-                    height: 44,
+                    height: contentHeight,
                     child: Center(
                       child: Container(
                         width: 1,
-                        height: 28,
+                        height: contentHeight - mpLastUsedDividerMargin,
                         color: colorScheme.outlineVariant.withValues(
                           alpha: 0.8,
                         ),
                       ),
                     ),
                   ),
-                  SizedBox(width: mpButtonSpace * 2, height: 44),
+                  SizedBox(width: mpButtonSpace * 2, height: contentHeight),
                   Expanded(
                     child: _TH2FileEditLastUsedPLAButtonsHalfWidget(
                       plaTypes: lastUsedPointTypes,
@@ -143,7 +146,8 @@ class _TH2FileEditLastUsedPLAButtonsHalfWidgetState
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         return SizedBox(
-          height: 44,
+          height:
+              MPBarMetrics.of(context).lastUsedBarHeight - mpLastUsedBarMargin,
           child: Listener(
             onPointerSignal: _onPointerSignal,
             child: ScrollConfiguration(
@@ -236,6 +240,7 @@ class _TH2FileEditLastUsedPLAButtonWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final double iconSize = MPBarMetrics.of(context).lastUsedIconSize;
     final String buttonIcon = _buttonIconPath(plaTypeSubtype.pla);
     final String label = MPTextToUser.getPLATypeSubtype(plaTypeSubtype);
 
@@ -256,8 +261,8 @@ class _TH2FileEditLastUsedPLAButtonWidget extends StatelessWidget {
               children: [
                 Image.asset(
                   buttonIcon,
-                  width: 18,
-                  height: 18,
+                  width: iconSize,
+                  height: iconSize,
                   color: colorScheme.onSecondaryContainer,
                 ),
                 const SizedBox(width: 6),

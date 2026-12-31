@@ -16,6 +16,7 @@ import 'package:mapiah/src/elements/th_project_search/th_project_search_replace_
 import 'package:mapiah/src/elements/th_project_search/th_project_search_scope.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/widgets/th_project_search_result_widget.dart';
+import 'package:mapiah/src/widgets/th_project_tree_row_shell_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mapiah/src/widgets/mp_workspace_window_scope.dart';
 
@@ -34,6 +35,10 @@ class THProjectSearchWidget extends StatefulWidget {
 
 class _THProjectSearchWidgetState extends State<THProjectSearchWidget> {
   final TextEditingController _queryEditingController = TextEditingController();
+
+  /// Keeps the focus of the field when the size of the text moves its
+  /// buttons.
+  final GlobalKey _queryFieldKey = GlobalKey();
   final TextEditingController _replacementEditingController =
       TextEditingController();
   final FocusNode _queryFocusNode = FocusNode();
@@ -374,18 +379,19 @@ class _THProjectSearchWidgetState extends State<THProjectSearchWidget> {
   }
 
   Widget _buildHeader(BuildContext context, AppLocalizations appLocalizations) {
-    return SizedBox(
-      height: mpProjectTreeRowHeight,
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
+
+    return THProjectTreeRowBoxWidget(
       child: Row(
         children: <Widget>[
           IconButton(
             key: const ValueKey('THProjectSearchWidget|BackButton'),
             icon: const Icon(Icons.chevron_left),
-            iconSize: mpSmallIconSize,
+            iconSize: metrics.iconSize,
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(
-              minWidth: mpProjectTreeRowHeight,
-              minHeight: mpProjectTreeRowHeight,
+            constraints: BoxConstraints(
+              minWidth: metrics.rowHeight,
+              minHeight: metrics.rowHeight,
             ),
             tooltip: appLocalizations.projectSearchBackToTreeTooltip,
             onPressed: MPWorkspaceWindowScope.of(context).showTree,
@@ -394,8 +400,8 @@ class _THProjectSearchWidgetState extends State<THProjectSearchWidget> {
           Expanded(
             child: Text(
               appLocalizations.projectSearchTitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              maxLines: metrics.nameMaxLines,
+              overflow: metrics.nameOverflow,
             ),
           ),
         ],
@@ -407,53 +413,84 @@ class _THProjectSearchWidgetState extends State<THProjectSearchWidget> {
     BuildContext context,
     AppLocalizations appLocalizations,
   ) {
-    return Row(
-      children: <Widget>[
-        IconButton(
-          key: const ValueKey('THProjectSearchWidget|ToggleReplaceButton'),
-          icon: Icon(
-            _isReplaceRowExpanded ? Icons.expand_less : Icons.expand_more,
-          ),
-          iconSize: mpSmallIconSize,
-          tooltip: appLocalizations.projectSearchToggleReplaceTooltip,
-          onPressed: () => setState(() {
-            _isReplaceRowExpanded = !_isReplaceRowExpanded;
-          }),
+    final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
+    final Widget toggleReplaceButton = IconButton(
+      key: const ValueKey('THProjectSearchWidget|ToggleReplaceButton'),
+      icon: Icon(_isReplaceRowExpanded ? Icons.expand_less : Icons.expand_more),
+      iconSize: metrics.iconSize,
+      tooltip: appLocalizations.projectSearchToggleReplaceTooltip,
+      onPressed: () => setState(() {
+        _isReplaceRowExpanded = !_isReplaceRowExpanded;
+      }),
+    );
+    final Widget queryField = KeyedSubtree(
+      key: _queryFieldKey,
+      child: TextField(
+        key: const ValueKey('THProjectSearchWidget|QueryField'),
+        controller: _queryEditingController,
+        focusNode: _queryFocusNode,
+        decoration: InputDecoration(
+          isDense: true,
+          border: InputBorder.none,
+          hintText: appLocalizations.projectSearchQueryHint,
         ),
-        Expanded(
-          child: TextField(
-            key: const ValueKey('THProjectSearchWidget|QueryField'),
-            controller: _queryEditingController,
-            focusNode: _queryFocusNode,
-            decoration: InputDecoration(
-              isDense: true,
-              border: InputBorder.none,
-              hintText: appLocalizations.projectSearchQueryHint,
-            ),
-            onSubmitted: (_) => unawaited(_controller.submitQuery()),
-          ),
+        onSubmitted: (_) => unawaited(_controller.submitQuery()),
+      ),
+    );
+    final List<Widget> searchButtons = <Widget>[
+      IconButton(
+        key: const ValueKey('THProjectSearchWidget|CaseSensitiveToggle'),
+        icon: Icon(
+          Icons.text_fields,
+          color: _controller.caseSensitive
+              ? Theme.of(context).colorScheme.primary
+              : null,
         ),
-        IconButton(
-          key: const ValueKey('THProjectSearchWidget|CaseSensitiveToggle'),
-          icon: Icon(
-            Icons.text_fields,
-            color: _controller.caseSensitive
-                ? Theme.of(context).colorScheme.primary
-                : null,
-          ),
-          iconSize: mpSmallIconSize,
-          tooltip: appLocalizations.projectSearchCaseSensitiveTooltip,
-          onPressed: () =>
-              _controller.setCaseSensitive(!_controller.caseSensitive),
-        ),
-        IconButton(
-          key: const ValueKey('THProjectSearchWidget|RefreshButton'),
-          icon: const Icon(Icons.refresh),
-          iconSize: mpSmallIconSize,
-          tooltip: appLocalizations.projectSearchRefreshTooltip,
-          onPressed: () => unawaited(_controller.submitQuery()),
-        ),
-      ],
+        iconSize: metrics.iconSize,
+        tooltip: appLocalizations.projectSearchCaseSensitiveTooltip,
+        onPressed: () =>
+            _controller.setCaseSensitive(!_controller.caseSensitive),
+      ),
+      IconButton(
+        key: const ValueKey('THProjectSearchWidget|RefreshButton'),
+        icon: const Icon(Icons.refresh),
+        iconSize: metrics.iconSize,
+        tooltip: appLocalizations.projectSearchRefreshTooltip,
+        onPressed: () => unawaited(_controller.submitQuery()),
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double buttonsWidth =
+            (searchButtons.length + 1) *
+            (metrics.iconSize + mpBarIconButtonPadding);
+
+        /// With a larger text in a narrow panel, the buttons go below the
+        /// field.
+        if (metrics.isEnlarged &&
+            ((constraints.maxWidth - buttonsWidth) <
+                (mpProjectTreeMinNameWidth * metrics.scale))) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: mpButtonSpace),
+                child: queryField,
+              ),
+              Wrap(children: <Widget>[toggleReplaceButton, ...searchButtons]),
+            ],
+          );
+        }
+
+        return Row(
+          children: <Widget>[
+            toggleReplaceButton,
+            Expanded(child: queryField),
+            ...searchButtons,
+          ],
+        );
+      },
     );
   }
 
@@ -494,6 +531,9 @@ class _THProjectSearchWidgetState extends State<THProjectSearchWidget> {
             key: const ValueKey('THProjectSearchWidget|ScopeSelector'),
             isDense: true,
             isExpanded: true,
+            iconSize:
+                mpProjectSearchScopeArrowSize *
+                THProjectTreeMetrics.of(context).scale,
             value: _controller.scope,
             onChanged: (THProjectSearchScope? scope) {
               if (scope != null) {
@@ -520,9 +560,10 @@ class _THProjectSearchWidgetState extends State<THProjectSearchWidget> {
           );
           final bool fitsInOneRow =
               constraints.maxWidth >=
-              (mpProjectSearchScopeSelectorMinWidth +
-                  mpProjectSearchScopeRowSpacing +
-                  mpProjectSearchReplaceAllButtonMaxWidth);
+              ((mpProjectSearchScopeSelectorMinWidth +
+                      mpProjectSearchScopeRowSpacing +
+                      mpProjectSearchReplaceAllButtonMaxWidth) *
+                  THProjectTreeMetrics.of(context).scale);
 
           if (fitsInOneRow) {
             return Row(

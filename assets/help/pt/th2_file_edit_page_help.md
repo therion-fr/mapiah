@@ -1268,6 +1268,10 @@ Na versão on-line, Ctrl++, Ctrl+- e Ctrl+0 mudam o tamanho da página inteira, 
 
 Como no _Zoom 1:1_, este zoom é em torno da seleção ou, sem nada selecionado, em torno do meio da área de desenho.
 
+Com um texto acima de 100 %, a barra de status pode ter duas linhas: a mensagem fica na primeira, e a porcentagem na ponta direita da segunda.
+
+Uma mensagem longa demais para a barra de status termina com "…". Para lê-la inteira, deixe o ponteiro sobre ela ou clique nela.
+
 ### Ir para a outra ponta de uma linha
 
 Com uma única linha selecionada, pressione E, ou clique em _Mover a vista para a outra ponta da linha_. O zoom não muda. Pressione de novo para voltar.

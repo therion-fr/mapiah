@@ -2,8 +2,10 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/th_project_search_controller.dart';
 import 'package:mapiah/src/controllers/th_project_tree_ui_controller.dart';
 import 'package:mapiah/src/elements/th_project_search/th_project_search_scope.dart';
@@ -51,12 +53,12 @@ void main() {
     });
   }
 
-  Widget wrap() => MaterialApp(
+  Widget wrap({double width = 320}) => MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('en'),
-    home: const Scaffold(
-      body: SizedBox(width: 320, child: THProjectSearchWidget()),
+    home: Scaffold(
+      body: SizedBox(width: width, child: const THProjectSearchWidget()),
     ),
   );
 
@@ -153,5 +155,153 @@ void main() {
           .onPressed,
       isNull,
     );
+  });
+
+  group('with a text of another size', () {
+    Finder keyed(String prefix) => find.byWidgetPredicate(
+      (Widget widget) =>
+          '${widget.key}'.contains('THProjectSearchResultWidget|$prefix|'),
+    );
+
+    Finder widgetKey(String name) =>
+        find.byKey(ValueKey<String>('THProjectSearchWidget|$name'));
+
+    Future<void> pumpResults(
+      WidgetTester tester, {
+      required double scale,
+      required double width,
+    }) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.physicalSize = const Size(1200, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await setUpQuery(tester, 'marker');
+
+      final String path = c().results.single.canonicalPath;
+
+      if (!c().expandedResultPaths.contains(path)) {
+        c().toggleExpanded(path);
+      }
+      await tester.pumpWidget(wrap(width: width));
+      await tester.pump();
+    }
+
+    testWidgets('up to 100 %, the header and the results keep their sizes', (
+      WidgetTester tester,
+    ) async {
+      for (final double scale in <double>[0.5, 1]) {
+        await pumpResults(tester, scale: scale, width: 320);
+
+        expect(
+          tester.getSize(widgetKey('BackButton')).height,
+          mpProjectTreeRowHeight,
+        );
+        expect(
+          tester.getSize(keyed('Group')).height,
+          mpProjectSearchGroupRowHeight,
+        );
+        expect(
+          tester.getSize(keyed('Match')).height,
+          mpProjectSearchResultRowHeight,
+        );
+        expect(tester.takeException(), isNull);
+        tempDir!.deleteSync(recursive: true);
+      }
+    });
+
+    for (final (double scale, double width) in <(double, double)>[
+      (1.5, 360),
+      (2, 480),
+      (2, 240),
+      (2, 180),
+      (3, 240),
+    ]) {
+      testWidgets('at ${(scale * 100).round()} %, a panel of '
+          '${width.round()} pixels shows whole titles and results', (
+        WidgetTester tester,
+      ) async {
+        await pumpResults(tester, scale: scale, width: width);
+
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(widgetKey('BackButton')).height,
+          greaterThanOrEqualTo(mpProjectTreeRowHeight * scale),
+        );
+        expect(
+          tester.getSize(keyed('Group')).height,
+          greaterThanOrEqualTo(mpProjectSearchGroupRowHeight * scale),
+        );
+        expect(
+          tester.getSize(keyed('Match')).height,
+          greaterThanOrEqualTo(mpProjectSearchResultRowHeight * scale),
+        );
+
+        final Finder texts = find.descendant(
+          of: find.byWidgetPredicate(
+            (Widget widget) =>
+                '${widget.key}'.contains('THProjectSearchResultWidget|') ||
+                ((widget is Text) &&
+                    (widget.data == AppLocalizationsEn().projectSearchTitle)),
+          ),
+          matching: find.byType(RichText),
+        );
+
+        expect(texts, findsAtLeastNWidgets(5));
+        for (final RenderParagraph text
+            in tester.renderObjectList<RenderParagraph>(texts)) {
+          final String content = text.text.toPlainText();
+
+          // An icon.
+          if (content.runes.length == 1) {
+            continue;
+          }
+
+          expect(text.didExceedMaxLines, isFalse, reason: content);
+          expect(
+            text.size.height,
+            greaterThanOrEqualTo(
+              text.getMaxIntrinsicHeight(text.size.width) - 0.5,
+            ),
+            reason: content,
+          );
+          expect(text.textScaler.scale(10), 10 * scale, reason: content);
+        }
+
+        for (final String name in <String>[
+          'ToggleReplaceButton',
+          'CaseSensitiveToggle',
+          'RefreshButton',
+          'ReplaceAllButton',
+        ]) {
+          expect(
+            tester.getRect(widgetKey(name)).right,
+            lessThanOrEqualTo(width),
+          );
+        }
+        expect(
+          tester.getSize(widgetKey('QueryField')).width,
+          greaterThanOrEqualTo(100),
+        );
+      });
+    }
+
+    testWidgets('the query keeps its text and the focus when the size of the '
+        'text changes', (WidgetTester tester) async {
+      await pumpResults(tester, scale: 1, width: 240);
+      await tester.tap(widgetKey('QueryField'));
+
+      for (final double scale in <double>[2, 1]) {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        await tester.pump();
+        await tester.pump();
+
+        final TextField field = tester.widget(widgetKey('QueryField'));
+
+        expect(field.controller!.text, 'marker');
+        expect(field.focusNode!.hasFocus, isTrue);
+        expect(tester.takeException(), isNull);
+      }
+    });
   });
 }

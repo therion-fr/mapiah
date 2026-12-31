@@ -758,6 +758,63 @@ const double mpStatusBarHorizontalPadding = 16.0;
 /// Small enough to leave room for the zoom percentage field's text.
 const double mpStatusBarVerticalPadding = 4.0;
 
+/// The height of a line of the status bar at 100 %, for a larger text.
+const double mpStatusBarLineHeight = 24.0;
+
+/// With a larger text, a status bar narrower than this, times the scale of
+/// the text, has two lines.
+const double mpStatusBarOneLineMinWidth = 600.0;
+
+/// With a larger text, the most of the width of the status bar each of its
+/// parts takes beside the message: the scrap, the IDE link and the zoom, then
+/// the position, which must stay whole.
+const double mpStatusBarMaxPartShare = 0.2;
+const double mpStatusBarMaxPositionShare = 0.25;
+
+/// The same, on the second line of a status bar of two lines.
+const double mpStatusBarMaxSplitIDELinkShare = 0.3;
+const double mpStatusBarMaxSplitZoomShare = 0.5;
+
+/// With a larger text, a status bar narrower than this, times the scale of
+/// the text, shows only the position on its second line during a move.
+const double mpStatusBarPositionAloneMaxWidth = 300.0;
+
+/// With a larger text, the most of the drawing's height its bars take in a low
+/// window, where they scroll.
+const double mpDrawingBarsMaxHeightShare = 0.5;
+
+/// Around the groups of round buttons over the drawing.
+const double mpDrawingButtonsMargin = 16.0;
+
+/// The column of tools at the bottom right of the drawing.
+const int mpDrawingToolButtonCount = 5;
+const double mpDrawingToolButtonSize = 56.0;
+
+/// The most state buttons in a row, at the top right of the drawing, and the
+/// most context buttons in the rows beside them, at its top left.
+const int mpStateButtonsMaxPerRow = 5;
+const int mpContextButtonsMaxPerRow = 4;
+
+/// Around an abridged message that has the focus of the keyboard.
+const double mpStatusBarFocusBorderWidth = 2.0;
+
+/// How long the whole message stays after a touch.
+const Duration mpStatusBarWholeMessageDuration = Duration(seconds: 10);
+
+/// The icons of the app bar and of the toolbars of the text editor.
+const double mpBarIconSize = 24.0;
+
+/// What a button of these bars adds to its icon, both sides together.
+const double mpBarIconButtonPadding = 16.0;
+
+/// The bar of the last used types, its icons, and what surrounds them above
+/// and below.
+const double mpLastUsedBarHeight = 48.0;
+const double mpLastUsedBarMargin = 4.0;
+const double mpLastUsedBarVerticalSpace = 20.0;
+const double mpLastUsedDividerMargin = 16.0;
+const double mpLastUsedButtonIconSize = 18.0;
+
 /// Text the zoom percentage field is never narrower than.
 const String mpZoomPercentageFieldMinWidthText = '100';
 
@@ -780,6 +837,10 @@ const String mpZoomPercentageSuffix = '%';
 
 const double mpResponsiveAppBarExpandedActionsMinWidth = 600;
 const double mpResponsiveAppBarOverflowMenuMinWidth = kMinInteractiveDimension;
+
+/// The largest scale of the text whose buttons fit in
+/// [mpResponsiveAppBarExpandedActionsMinWidth].
+const double mpResponsiveAppBarFixedWidthMaxScale = 2.0;
 const double mpOverlayWindowPadding = 16;
 
 /// The icons of the pop out, put back and close buttons in an overlay
@@ -879,6 +940,12 @@ const double mpTabCloseIconSize = 14.0;
 const double mpTabFileKindIconSize = 16.0;
 const double mpTabFileKindIconSpacing = 6.0;
 const double mpTabLabelMaxWidth = 160.0;
+const double mpTabButtonSize = mpTabCloseIconSize + 8.0;
+const double mpTabVerticalMargin = 6.0;
+const double mpTabVerticalPadding = 10.0;
+
+/// The margins, paddings and gaps of a tab in its width.
+const double mpTabFixedWidth = 38.0;
 const double mpFilePropertiesEncodingDropdownWidth = 200.0;
 
 const int mpETRSMin = 28;
@@ -1762,7 +1829,14 @@ const List<String> mpFontconfigListMonospacedArguments = [
 const int mpProjectSearchPreviewMaxLength = 200;
 const double mpProjectSearchResultRowHeight = 24.0;
 const double mpProjectSearchGroupRowHeight = 28.0;
+
+/// The width at 100 % of each mark at the end of a search result. With a
+/// larger text, they go below the name when they leave it too little room.
+const double mpProjectSearchResultMarkWidth = 80.0;
 const double mpProjectSearchHeaderSpacing = 4.0;
+
+/// The arrow of the project search's scope selector.
+const double mpProjectSearchScopeArrowSize = 24.0;
 
 /// The narrowest the project search's scope selector may get beside the
 /// Replace All button; a narrower search panel puts the button below it.
@@ -1780,6 +1854,16 @@ const double mpTextEditorLineNumberGutterMinWidth = 32.0;
 const double mpTextEditorLineNumberGutterPadding = 8.0;
 const double mpTextEditorDiagnosticMarkerSize = 8.0;
 const double mpTextEditorFoldToggleSize = 14.0;
+
+/// The buttons beside the find field, and the widths at 100 % of the match
+/// count and of the narrowest field. With a larger text in a narrower find
+/// bar, the buttons go below the field.
+const int mpTextEditorFindBarButtonCount = 5;
+const double mpTextEditorFindMatchCountWidth = 80.0;
+const double mpTextEditorFindFieldMinWidth = 100.0;
+
+/// With a larger text, the most of the window's height the find bar takes.
+const double mpTextEditorFindBarMaxHeightShare = 0.38;
 
 /// How many lines the text editor shows above and below the cursor's line when
 /// a `.th2` file enters text mode, and the change when an undo or redo on the

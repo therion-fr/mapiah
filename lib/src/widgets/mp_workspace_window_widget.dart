@@ -31,6 +31,7 @@ import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/pages/mp_settings_page.dart';
 import 'package:mapiah/src/pages/th2_file_properties_page.dart';
 import 'package:mapiah/src/widgets/help_button_widget.dart';
+import 'package:mapiah/src/widgets/mp_bar_metrics.dart';
 import 'package:mapiah/src/widgets/mp_file_tab_widget.dart';
 import 'package:mapiah/src/widgets/mp_responsive_app_bar.dart';
 import 'package:mapiah/src/widgets/mp_workspace_window_scope.dart';
@@ -238,8 +239,9 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
     final MPSettingsController mpSettingsController =
         mpLocator.mpSettingsController;
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final MPBarMetrics barMetrics = MPBarMetrics.of(context);
     final Widget actionsSeparator = SizedBox(
-      height: 24,
+      height: barMetrics.iconSize,
       child: VerticalDivider(
         width: 8,
         thickness: 1,
@@ -249,6 +251,7 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
 
     final Scaffold scaffold = Scaffold(
       appBar: MPResponsiveAppBar(
+        metrics: barMetrics,
         automaticallyImplyLeading: false,
         elevation: 4,
         title: const SizedBox.shrink(),
@@ -405,7 +408,7 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
           ),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(mpTabBarHeight),
+          preferredSize: Size.fromHeight(barMetrics.tabBarHeight),
           child: Observer(
             builder: (_) {
               final List<String> openFileOrder = widget.window.openFileOrder;
@@ -667,7 +670,8 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
         await showMenu<_MPWorkspaceWindowAction>(
           context: context,
           position: RelativeRect.fromSize(
-            Offset(overlay.size.width, kToolbarHeight) & Size.zero,
+            Offset(overlay.size.width, MPBarMetrics.of(context).toolbarHeight) &
+                Size.zero,
             overlay.size,
           ),
           items: _buildMainMenuEntries(AppLocalizations.of(context)),

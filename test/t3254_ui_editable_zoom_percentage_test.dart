@@ -105,10 +105,19 @@ void main() {
       expect(find.textContaining('123%'), findsOneWidget);
     });
 
-    for (final double scale in [0.005, 1.0, 12.345, 123.45]) {
-      testWidgets('the field shows its whole text while editing ($scale)', (
-        tester,
-      ) async {
+    for (final (double scale, double textScale) in <(double, double)>[
+      (0.005, 1),
+      (1.0, 1),
+      (12.345, 1),
+      (123.45, 1),
+      (1.0, 2),
+      (123.45, 2),
+    ]) {
+      testWidgets('the field shows its whole text while editing ($scale, text '
+          'at ${(textScale * 100).round()} %)', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = textScale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
         final TH2FileEditController th2Controller = await pumpPage(tester);
 
         th2Controller.setCanvasScale(scale);

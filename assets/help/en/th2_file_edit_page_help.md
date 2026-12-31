@@ -1268,6 +1268,10 @@ In the online version, Ctrl++, Ctrl+- and Ctrl+0 change the size of the whole pa
 
 Like _Zoom 1:1_, this zooms around the selection or, with nothing selected, around the middle of the canvas.
 
+With a text above 100 %, the status bar may have two lines: the message is on the first one, and the percentage at the right end of the second one.
+
+A message that is too long for the status bar ends with "…". To read it whole, rest the pointer on it or click it.
+
 ### Go to the other end of a line
 
 With a single line selected, press E, or click _Pan to other end of line_. The zoom doesn't change. Press it again to go back.

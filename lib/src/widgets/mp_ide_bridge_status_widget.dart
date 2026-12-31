@@ -4,6 +4,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/mp_ide_bridge_controller.dart';
+import 'package:mapiah/src/widgets/mp_bar_metrics.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The status bar's IDE link indicator: "Linked to `IDE name`" while linked,
@@ -12,7 +13,14 @@ import 'package:material_ui/material_ui.dart';
 class MPIDEBridgeStatusWidget extends StatelessWidget {
   final TextStyle textStyle;
 
-  const MPIDEBridgeStatusWidget({super.key, required this.textStyle});
+  /// The space before the indicator, when there is one.
+  final double leftMargin;
+
+  const MPIDEBridgeStatusWidget({
+    super.key,
+    required this.textStyle,
+    this.leftMargin = mpButtonMargin,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -36,22 +44,25 @@ class MPIDEBridgeStatusWidget extends StatelessWidget {
             : MPLocator().appLocalizations.ideBridgeStatusOff;
 
         return Padding(
-          padding: const EdgeInsets.only(left: mpButtonMargin),
+          padding: EdgeInsets.only(left: leftMargin),
           child: Row(
             key: const ValueKey<String>('MPIDEBridgeStatusWidget'),
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 isLinked ? Icons.link : Icons.link_off,
-                size: mpIDEBridgeStatusIconSize,
+                size:
+                    mpIDEBridgeStatusIconSize * MPBarMetrics.of(context).scale,
                 color: textStyle.color,
               ),
-              const SizedBox(width: mpButtonMargin / 2),
-              Text(
-                text,
-                style: textStyle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              SizedBox(width: leftMargin / 2),
+              Flexible(
+                child: Text(
+                  text,
+                  style: textStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),

@@ -13,6 +13,7 @@ import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:mapiah/src/state_machine/mp_th2_file_edit_state_machine/types/mp_button_type.dart';
 import 'package:mapiah/src/widgets/mp_modal_overlay_widget.dart';
 import 'package:mapiah/src/widgets/mp_search_select_dialog_widget.dart';
+import 'package:mapiah/src/widgets/mp_state_buttons_position_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 class TH2FileEditStateActionButtonsWidget extends StatelessWidget {
@@ -60,9 +61,7 @@ class TH2FileEditStateActionButtonsWidget extends StatelessWidget {
 
         th2FileEditController.redrawSnapTargetsWindow;
 
-        return Positioned(
-          top: 16,
-          right: 16,
+        return MPStateButtonsPositionWidget(
           child: Column(
             key: th2FileEditController
                 .overlayWindowController

@@ -12,6 +12,7 @@ import 'package:mapiah/src/widgets/th2_file_edit_bottom_status_bar_widget.dart';
 import 'package:mapiah/src/widgets/th2_file_edit_last_used_pla_buttons_widget.dart';
 import 'package:mapiah/src/widgets/th2_file_edit_state_action_buttons_widget.dart';
 import 'package:mapiah/src/widgets/th2_file_edit_state_context_fabs_widget.dart';
+import 'package:mapiah/src/widgets/mp_bar_metrics.dart';
 import 'package:mapiah/src/widgets/mp_loupe_widget.dart';
 import 'package:mapiah/src/widgets/th2_file_widget.dart';
 import 'package:mapiah/src/widgets/th2_broken_file_body_widget.dart';
@@ -42,6 +43,9 @@ class _TH2FileEditBodyWidgetState extends State<TH2FileEditBodyWidget> {
   late AppLocalizations appLocalizations;
   late ColorScheme colorScheme;
   bool _loadFailureHandled = false;
+
+  /// Keeps the zoom being typed when the size of the text changes.
+  final GlobalKey _statusBarKey = GlobalKey();
 
   @override
   void initState() {
@@ -138,17 +142,35 @@ class _TH2FileEditBodyWidgetState extends State<TH2FileEditBodyWidget> {
               return const SizedBox.shrink();
             }
 
-            return Column(
+            final Widget bars = Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 TH2FileEditLastUsedPLAButtonsWidget(
                   th2FileEditController: th2FileEditController,
                 ),
                 TH2FileEditBottomStatusBarWidget(
+                  key: _statusBarKey,
                   th2FileEditController: th2FileEditController,
                 ),
               ],
             );
+
+            /// Enlarged bars leave room for the drawing in a low window.
+            return MPBarMetrics.of(context).isEnlarged
+                ? ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: maxHeight * mpDrawingBarsMaxHeightShare,
+                    ),
+                    // The app bar would take another color, as if the
+                    // drawing scrolled under it.
+                    child: NotificationListener<Notification>(
+                      onNotification: (Notification notification) =>
+                          (notification is ScrollNotification) ||
+                          (notification is ScrollMetricsNotification),
+                      child: SingleChildScrollView(reverse: true, child: bars),
+                    ),
+                  )
+                : bars;
           },
         ),
       ],

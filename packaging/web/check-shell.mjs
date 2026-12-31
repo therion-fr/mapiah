@@ -94,6 +94,19 @@ async function capture(page, name) {
   }
 }
 
+// Waits until the window no longer changes: the icons of the buttons grow over a few frames.
+async function staysStill(page) {
+  const deadline = Date.now() + FOCUS_TIMEOUT_MS;
+  let before = await page.screenshot();
+  for (;;) {
+    await page.waitForTimeout(SETTLE_MS);
+    const now = await page.screenshot();
+    if (now.equals(before)) return;
+    assert.ok(Date.now() < deadline, 'the window keeps changing');
+    before = now;
+  }
+}
+
 // A browser window on the test shell, or on Mapiah alone, with a draft of its own.
 // With `frameDelay`, each frame of the pages comes that many milliseconds late. With `isMac`, the
 // pages take the system for macOS. With `isMacFirefox` too, a click with the Control key has the
@@ -1296,6 +1309,32 @@ const steps = {
       getComputedStyle(document.documentElement).fontSize), '32px');
     await capture(page, `${name}-200`);
     assert.ok(await height() > before);
+
+    // The bars around a drawing: as Underock does, the frame has the width of the window.
+    await shell('request', 'document/open', { file: 'plan.th2' });
+    // Waits until the buttons of the bar at the top have a height in this range, inside the frame.
+    const showsButtons = async (width, minHeight, maxHeight) => {
+      await page.evaluate((value) => { window.shell.frame.width = value; }, width);
+      await page.setViewportSize({ width: width + 20, height: 850 });
+      await mapiah().waitForFunction(([frameWidth, min, max]) => {
+        const found = ['save', 'settings', 'keyboard shortcuts', 'help', 'about mapiah'].map((label) =>
+          [...document.querySelectorAll('flt-semantics[role=button]')].find((element) =>
+            (element.getAttribute('aria-label') ?? element.textContent).toLowerCase().startsWith(label)
+              && element.getBoundingClientRect().top < min));
+        return window.innerWidth === frameWidth && !found.includes(undefined)
+          && found.map((element) => element.getBoundingClientRect())
+            .every(({ height: value, left, right, top }) =>
+              value >= min && value <= max && left >= 0 && right <= frameWidth && top >= 0);
+      }, [width, minHeight, maxHeight], { timeout: FOCUS_TIMEOUT_MS });
+      await staysStill(page);
+    };
+    for (const width of [1200, 600]) {
+      await showsButtons(width, 48, 64);
+      await capture(page, `${name}-drawing-200-${width}`);
+    }
+    await shell('notify', 'appearance/changed', { textScale: 1, theme: 'light' });
+    await showsButtons(1200, 40, 40);
+    await capture(page, `${name}-drawing-100-1200`);
   },
 };
 
