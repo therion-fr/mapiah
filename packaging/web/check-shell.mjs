@@ -24,6 +24,10 @@ const FOCUS_TIMEOUT_MS = 15_000;
 const SLOW_FRAME_MS = 130;
 // Longer than the time the changes of the settings gather.
 const SETTINGS_SETTLE_MS = 2_000;
+// A text long enough for its layouts to show in the memory, and keys that are each drawn.
+const LONG_TEXT_LINES = 3_000;
+const LONG_TEXT_KEYS = 30;
+const KEY_PAUSE_MS = 100;
 const DRAFT = {
   thconfig: 'encoding utf-8\nsource a.th\n',
   'a.th': 'encoding utf-8\nsurvey a\n  input plan.th2\nendsurvey\n',
@@ -1458,6 +1462,40 @@ const steps = {
     await shell('notify', 'appearance/changed', { textScale: 1, theme: 'light' });
     await showsButtons(1200, 40, 40);
     await capture(page, `${name}-drawing-100-1200`);
+  },
+
+  // The graphics engine kept the layout of the whole text at each key: about 90 bytes for each
+  // character. Its memory never gets smaller, and it stops at 2 GiB.
+  'types in a long text without filling the memory': async (open) => {
+    const shots = Array.from({ length: LONG_TEXT_LINES }, (_, line) =>
+      `  ${line} ${line + 1} 3.45 120 -5 # a shot of a cave\n`);
+    const { draft, page, mapiah, shell, waitFor, arrives } = await open('/', {
+      files: { 'long.th': `encoding utf-8\n${shots.join('')}` },
+    });
+    await waitFor('document/shown');
+    await page.waitForTimeout(START_SETTLE_MS);
+    await shell('request', 'document/open', { file: 'long.th', focus: true });
+    // In the middle, where no line is like the first or the last one: when the lines on the screen
+    // start or end as the whole text does, the engine takes one for the other and keeps nothing.
+    await shell('notify', 'reveal', {
+      targets: [{ file: 'long.th', firstLine: LONG_TEXT_LINES / 2 }], open: true, focus: true,
+    });
+    await arrives(/^mapiah textarea/, 'long text');
+    const memory = () => mapiah().evaluate(() => window.flutterCanvasKit.HEAPU8.length);
+    const type = async (keys) => {
+      for (let key = 0; key < keys; key += 1) {
+        await page.keyboard.press('a');
+        await page.waitForTimeout(KEY_PAUSE_MS);
+      }
+    };
+    await type(LONG_TEXT_KEYS);
+    const before = await memory();
+    await type(LONG_TEXT_KEYS);
+    const grown = await memory() - before;
+    const kept = LONG_TEXT_KEYS * draft.files['long.th'].length * 90;
+    assert.ok(grown < kept / 2, `the memory grew by ${Math.round(grown / 2 ** 20)} MiB in ${LONG_TEXT_KEYS} keys`);
+    assert.deepEqual(await shell('request', 'document/flush'), { unsaved: [] });
+    assert.ok(draft.files['long.th'].includes('a'.repeat(2 * LONG_TEXT_KEYS)), 'text typed');
   },
 };
 

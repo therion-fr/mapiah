@@ -23,7 +23,7 @@
 ///
 /// `--dart-define=line_count=<lines>` makes the files smaller than 20,000
 /// lines. A browser needs it: the graphics engine runs out of memory there
-/// while typing in the larger ones.
+/// with the largest ones.
 library;
 
 import 'dart:math' as math;
