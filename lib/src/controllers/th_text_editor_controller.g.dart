@@ -17,14 +17,6 @@ mixin _$THTextEditorController on THTextEditorControllerBase, Store {
         () => super.diagnostics,
         name: 'THTextEditorControllerBase.diagnostics',
       )).value;
-  Computed<List<THTextEditorToken>>? _$tokensComputed;
-
-  @override
-  List<THTextEditorToken> get tokens =>
-      (_$tokensComputed ??= Computed<List<THTextEditorToken>>(
-        () => super.tokens,
-        name: 'THTextEditorControllerBase.tokens',
-      )).value;
   Computed<List<THTextEditorFoldRegion>>? _$foldRegionsComputed;
 
   @override
@@ -522,7 +514,6 @@ observedRevision: ${observedRevision},
 lastOperationRejectedByProjectChange: ${lastOperationRejectedByProjectChange},
 saveFailure: ${saveFailure},
 diagnostics: ${diagnostics},
-tokens: ${tokens},
 foldRegions: ${foldRegions}
     ''';
   }
