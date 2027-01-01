@@ -1327,7 +1327,11 @@ const steps = {
     await page.waitForTimeout(START_SETTLE_MS);
 
     // The tree.
-    await mapiah().locator('flt-semantics[aria-label="a.th"]').first().click({ button: 'right' });
+    // The pointer first: in Firefox, its arrival on the row may make Playwright click twice.
+    const row = mapiah().locator('flt-semantics[aria-label="a.th"]').first();
+    await row.hover();
+    await page.waitForTimeout(SETTLE_MS);
+    await row.click({ button: 'right' });
     await page.waitForTimeout(START_SETTLE_MS);
     await capture(page, `${name}-menu-tree`);
     await mapiah().getByText('Déplacer ou supprimer…').click();

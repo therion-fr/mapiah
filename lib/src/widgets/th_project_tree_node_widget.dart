@@ -1347,7 +1347,8 @@ class THProjectTreeNodeWidget extends StatelessWidget {
         ? Tooltip(
             key: key,
             message: currentNode.absolutePath,
-            excludeFromSemantics: excludeFromSemantics,
+            excludeFromSemantics:
+                excludeFromSemantics || MPFileLocationAux.isPathTooltipSilent,
             child: child,
           )
         : child;

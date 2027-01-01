@@ -56,6 +56,7 @@
   * A new drawing in an encoding other than UTF-8, such as ISO8859-1 or CP1252, is now written in the encoding its `encoding` line names. It was written in UTF-8, so Mapiah and Therion read its accented letters as two wrong characters. Added tests to `t3958`, `t4047` and `t4234`.
   * Typing in a long text no longer fills the memory. Flutter's graphics engine kept the layout of the whole file at each key, for about the last hundred texts: in a file of 20,000 lines, Mapiah took more than 6 GB on Linux after 60 keys, and stopped after about 25 keys in a browser. It now takes the same memory however long one types. Added `t4333` and a step to `packaging/web/check-shell.mjs`.
   * In the online version, the right-click menus of the files and the folders offer only _Copy path_, as a browser has no file manager to open their folder in. Added a test to `t4300`.
+  * In the online version, a screen reader reads only the name of a file or a folder in the project tree, not its full path before it.
   * French: the texts of 2.1.0 are translated, such as the project tree by folder, _Afficher l'arbre du projet par dossier_, _Copier le chemin_ and _Ouvrir le dossier du fichier_, with their help.
 * Infrastructure maintenance:
   * `t4192` waits until the _New project_ dialog opens, instead of for a fixed time, too short on a slow computer: it stopped the macOS build of 2.1.0 in Codemagic.

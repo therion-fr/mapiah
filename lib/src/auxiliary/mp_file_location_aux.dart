@@ -22,6 +22,11 @@ class MPFileLocationAux {
   @visibleForTesting
   static bool Function() canOpenFolders = () => !MPPlatform.isWeb;
 
+  /// Whether a screen reader leaves out the path that a row of the project
+  /// tree has as tooltip. A browser reads it before the name of the row, which
+  /// would come last, after a long path. _Copy path_ still gives it.
+  static bool get isPathTooltipSilent => MPPlatform.isWeb;
+
   /// _Copy path_ and _Open containing folder_, for the file [path] of the
   /// row or tab [rowId]. [pathsToCopy] has the files to copy the paths of
   /// when they aren't only [path].
