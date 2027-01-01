@@ -27,6 +27,7 @@ void main() {
     write('bundle/lib/some_plugin.so', '');
     write('bundle/data/icon', '');
     write('bin/patchelf', '#!/usr/bin/env bash\n');
+    write('bin/uname', '#!/usr/bin/env bash\necho "\$TEST_MACHINE"\n');
     write('bin/nfpm', '''
 #!/usr/bin/env bash
 while [[ \$# -gt 0 ]]; do
@@ -39,13 +40,19 @@ cp -r . "\$TARGET"
       '+x',
       p.join(tempDir.path, 'bin/patchelf'),
       p.join(tempDir.path, 'bin/nfpm'),
+      p.join(tempDir.path, 'bin/uname'),
     ]);
   });
 
   tearDown(() => tempDir.deleteSync(recursive: true));
 
-  /// The folder with what the package [fileName] would have.
-  String make(String fileName, {required bool isMultiWindow}) {
+  /// The folder with what the package [fileName] would have, made on a
+  /// computer that `uname -m` calls [machine].
+  String make(
+    String fileName, {
+    required bool isMultiWindow,
+    String machine = 'x86_64',
+  }) {
     final ProcessResult result = Process.runSync(
       'bash',
       <String>[
@@ -56,6 +63,7 @@ cp -r . "\$TARGET"
         p.join(tempDir.path, 'out'),
       ],
       environment: <String, String>{
+        'TEST_MACHINE': machine,
         'PATH':
             '${p.join(tempDir.path, 'bin')}:${Platform.environment['PATH']}',
       },
@@ -128,6 +136,102 @@ cp -r . "\$TARGET"
       expect(desktop, contains('Name=Mapiah\n'));
       expect(desktop, contains('MimeType='));
       expect(read(folder, 'bundle/data/package'), '$marker\n');
+    }, skip: !Platform.isLinux);
+  }
+
+  for (final (bool isMultiWindow, String prefix, String machine, String suffix)
+      in <(bool, String, String, String)>[
+        (
+          false,
+          mpMapiahReleaseAssetPrefix,
+          'x86_64',
+          mpMapiahReleaseAssetTarballSuffix,
+        ),
+        (
+          false,
+          mpMapiahReleaseAssetPrefix,
+          'aarch64',
+          mpMapiahReleaseAssetTarballArm64Suffix,
+        ),
+        (
+          true,
+          '$mpMapiahReleaseAssetPrefix$mpMapiahReleaseAssetMultiWindowInfix',
+          'x86_64',
+          mpMapiahReleaseAssetTarballSuffix,
+        ),
+        (
+          true,
+          '$mpMapiahReleaseAssetPrefix$mpMapiahReleaseAssetMultiWindowInfix',
+          'aarch64',
+          mpMapiahReleaseAssetTarballArm64Suffix,
+        ),
+      ]) {
+    test(
+      'the ${prefix}tar.xz made on $machine has the program in one folder, ready to run',
+      () {
+        final String fileName = '${prefix}1.8.0$suffix';
+        final String tarball = make(
+          fileName,
+          isMultiWindow: isMultiWindow,
+          machine: machine,
+        );
+        final ProcessResult result = Process.runSync('tar', <String>[
+          '-xJf',
+          tarball,
+          '-C',
+          tempDir.path,
+        ]);
+
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+
+        final String folder = p.join(
+          tempDir.path,
+          fileName.replaceFirst('.tar.xz', ''),
+        );
+
+        expect(read(folder, 'data/package'), '$mpLinuxPackageMarkerTarball\n');
+        expect(File(p.join(folder, 'LICENSE.md')).existsSync(), isTrue);
+        expect(File(p.join(folder, 'lib/some_plugin.so')).existsSync(), isTrue);
+        expect(
+          File(p.join(folder, 'mapiah')).statSync().modeString(),
+          'rwxr-xr-x',
+        );
+      },
+      skip: !Platform.isLinux,
+    );
+  }
+
+  for (final (String machine, String arch, List<String> suffixes)
+      in <(String, String, List<String>)>[
+        (
+          'x86_64',
+          'amd64',
+          <String>[
+            mpMapiahReleaseAssetDebSuffix,
+            mpMapiahReleaseAssetRpmSuffix,
+          ],
+        ),
+        (
+          'aarch64',
+          'arm64',
+          <String>[
+            mpMapiahReleaseAssetDebArm64Suffix,
+            mpMapiahReleaseAssetRpmArm64Suffix,
+          ],
+        ),
+      ]) {
+    test('the packages made on $machine are for it and have the names Mapiah '
+        'looks for', () {
+      for (final String suffix in suffixes) {
+        final String folder = make(
+          '${mpMapiahReleaseAssetPrefix}1.8.0$suffix',
+          isMultiWindow: false,
+          machine: machine,
+        );
+
+        expect(read(folder, 'nfpm.yaml'), contains('arch: $arch\n'));
+        Directory(p.join(tempDir.path, 'out')).deleteSync(recursive: true);
+      }
     }, skip: !Platform.isLinux);
   }
 

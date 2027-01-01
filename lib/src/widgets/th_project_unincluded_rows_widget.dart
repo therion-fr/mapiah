@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_dialog_aux.dart';
+import 'package:mapiah/src/auxiliary/mp_file_location_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_interaction_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_new_project_file_aux.dart';
 import 'package:mapiah/src/auxiliary/th_project_tree_visible_row.dart';
@@ -211,7 +212,9 @@ class _THProjectUnincludedFileRowWidgetState
           child: InkWell(
             onTap: () => _onTap(context),
             child: Tooltip(
-              message: appLocalizations.projectTreeUnincludedTooltip,
+              message:
+                  '${row.path}$mpUnixLineBreak'
+                  '${appLocalizations.projectTreeUnincludedTooltip}',
               child: THProjectTreeRowShellWidget(
                 depth: row.depth,
                 leading: <Widget>[
@@ -401,6 +404,13 @@ class _THProjectUnincludedFileRowWidgetState
             ),
         ],
         child: Text(appLocalizations.projectTreeIncludeInMenu),
+      ),
+      const Divider(),
+      ...MPFileLocationAux.menuItems(
+        rowId: row.rowId,
+        path: row.path,
+        pathsToCopy: paths,
+        appLocalizations: appLocalizations,
       ),
     ];
   }

@@ -8,6 +8,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_dialog_aux.dart';
+import 'package:mapiah/src/auxiliary/mp_file_location_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_file_manager.dart';
 import 'package:mapiah/src/auxiliary/mp_new_project_file_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_project_undo_aux.dart';
@@ -106,17 +107,23 @@ class THProjectTreeNodeWidget extends StatelessWidget {
           depth: depth,
           leading: <Widget>[
             _buildExpandControl(metrics, colorScheme, isExpanded),
-            THProjectTreeNodeIconWidget(node: node),
+            _withPathTooltip(
+              THProjectTreeNodeIconWidget(node: node),
+              excludeFromSemantics: true,
+            ),
           ],
-          name: Text(
-            node.label,
-            maxLines: metrics.nameMaxLines,
-            overflow: metrics.nameOverflow,
+          name: _withPathTooltip(
+            key: ValueKey('THProjectTreeNodePathTooltip|${node.id}'),
+            Text(
+              node.label,
+              maxLines: metrics.nameMaxLines,
+              overflow: metrics.nameOverflow,
+            ),
           ),
           trailing: <Widget>[
             if (currentNode is TH2FileNode)
               _buildTH2StatusBadge(context, metrics, currentNode),
-            if (isDirty) _buildStatusDot(metrics, colorScheme.tertiary),
+            if (isDirty) _buildDirtyDot(context, metrics),
             if (nodeErrors.isNotEmpty)
               _buildErrorDot(context, metrics, nodeErrors),
           ],
@@ -241,6 +248,20 @@ class THProjectTreeNodeWidget extends StatelessWidget {
       children
         ..add(const Divider())
         ..addAll(projectUndo);
+    }
+
+    if (currentNode is THProjectFileNode) {
+      if (children.isNotEmpty) {
+        children.add(const Divider());
+      }
+
+      children.addAll(
+        MPFileLocationAux.menuItems(
+          rowId: currentNode.id,
+          path: currentNode.absolutePath,
+          appLocalizations: l10n,
+        ),
+      );
     }
 
     /// _Remove from project_, on rows with an include line of their own. See
@@ -1289,7 +1310,11 @@ class THProjectTreeNodeWidget extends StatelessWidget {
     ColorScheme colorScheme,
     bool isExpanded,
   ) {
-    if (node.children.isEmpty && (node is! TH2FileNode)) {
+    final bool hasRowsBelow = mpLocator.thProjectTreeUIController
+        .childrenShownBelow(node)
+        .isNotEmpty;
+
+    if (!hasRowsBelow && (node is! TH2FileNode)) {
       return SizedBox(width: metrics.iconSize);
     }
 
@@ -1309,12 +1334,37 @@ class THProjectTreeNodeWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusDot(THProjectTreeMetrics metrics, Color color) {
-    return Container(
+  /// On a file's row, [child] with the path of the file as tooltip. The badges
+  /// and dots of the row have their own.
+  Widget _withPathTooltip(
+    Widget child, {
+    Key? key,
+    bool excludeFromSemantics = false,
+  }) {
+    final THProjectNode currentNode = node;
+
+    return (currentNode is THProjectFileNode)
+        ? Tooltip(
+            key: key,
+            message: currentNode.absolutePath,
+            excludeFromSemantics: excludeFromSemantics,
+            child: child,
+          )
+        : child;
+  }
+
+  Widget _buildDirtyDot(BuildContext context, THProjectTreeMetrics metrics) {
+    return Tooltip(
       key: ValueKey('THProjectTreeNodeDirtyDot|${node.id}'),
-      width: metrics.statusDotSize,
-      height: metrics.statusDotSize,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      message: AppLocalizations.of(context).thProjectTreeDirtyDotTooltip,
+      child: Container(
+        width: metrics.statusDotSize,
+        height: metrics.statusDotSize,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.tertiary,
+          shape: BoxShape.circle,
+        ),
+      ),
     );
   }
 

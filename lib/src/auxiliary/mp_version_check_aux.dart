@@ -50,6 +50,8 @@ class MPNewVersionInfo {
   final String currentVersion;
   final String latestVersion;
   final String tagName;
+
+  /// Where the user gets the newer version: see [newVersionPageURL].
   final String releaseUrl;
   final int newerVersionCount;
   final int? commitsBehind;
@@ -427,12 +429,14 @@ MPInstalledVersionAgeInfo? summarizeInstalledVersionAge({
 /// isn't published there, as the Flatpak, published in its own repository, and
 /// the AUR package, published in the AUR.
 /// [isMultiWindow] names the file of the Multiwindow build, which has an
-/// AppImage, a DMG and a Windows installer of its own.
+/// AppImage, a DMG and a Windows installer of its own. [isArm64] names the
+/// Linux or Windows file for 64-bit ARM; macOS has one file for all.
 String? releaseAssetNameForPackage({
   required MPBuildPackage package,
   required String tagName,
   required String version,
   required bool isMultiWindow,
+  required bool isArm64,
 }) {
   final String prefix = isMultiWindow
       ? '$mpMapiahReleaseAssetPrefix$mpMapiahReleaseAssetMultiWindowInfix'
@@ -440,13 +444,22 @@ String? releaseAssetNameForPackage({
 
   return switch (package) {
     MPBuildPackage.appImage =>
-      '$prefix$version$mpMapiahReleaseAssetAppImageSuffix',
-    MPBuildPackage.deb => '$prefix$version$mpMapiahReleaseAssetDebSuffix',
+      '$prefix$version'
+          '${isArm64 ? mpMapiahReleaseAssetAppImageArm64Suffix : mpMapiahReleaseAssetAppImageSuffix}',
+    MPBuildPackage.deb =>
+      '$prefix$version'
+          '${isArm64 ? mpMapiahReleaseAssetDebArm64Suffix : mpMapiahReleaseAssetDebSuffix}',
     MPBuildPackage.macOSDmg =>
       '$prefix$tagName$mpMapiahReleaseAssetMacOSDmgSuffix',
-    MPBuildPackage.rpm => '$prefix$version$mpMapiahReleaseAssetRpmSuffix',
+    MPBuildPackage.rpm =>
+      '$prefix$version'
+          '${isArm64 ? mpMapiahReleaseAssetRpmArm64Suffix : mpMapiahReleaseAssetRpmSuffix}',
+    MPBuildPackage.tarball =>
+      '$prefix$version'
+          '${isArm64 ? mpMapiahReleaseAssetTarballArm64Suffix : mpMapiahReleaseAssetTarballSuffix}',
     MPBuildPackage.windowsInstaller =>
-      '$prefix$tagName$mpMapiahReleaseAssetWindowsInstallerSuffix',
+      '$prefix$tagName'
+          '${isArm64 ? mpMapiahReleaseAssetWindowsInstallerArm64Suffix : mpMapiahReleaseAssetWindowsInstallerSuffix}',
     MPBuildPackage.aur || MPBuildPackage.flatpak => null,
   };
 }
@@ -532,10 +545,17 @@ bool isReleaseAvailableForWeb({
 }
 
 /// The address of the file naming the version the Flatpak repository serves
-/// of Mapiah or, when [isMultiWindow], of the Multiwindow build.
-String flatpakVersionMarkerURL({required bool isMultiWindow}) => isMultiWindow
-    ? mpMapiahMultiWindowFlatpakVersionMarkerURL
-    : mpMapiahFlatpakVersionMarkerURL;
+/// of Mapiah or, when [isMultiWindow], of the Multiwindow build, for 64-bit
+/// ARM when [isArm64].
+String flatpakVersionMarkerURL({
+  required bool isMultiWindow,
+  required bool isArm64,
+}) => switch ((isMultiWindow, isArm64)) {
+  (false, false) => mpMapiahFlatpakVersionMarkerURL,
+  (false, true) => mpMapiahFlatpakVersionMarkerArm64URL,
+  (true, false) => mpMapiahMultiWindowFlatpakVersionMarkerURL,
+  (true, true) => mpMapiahMultiWindowFlatpakVersionMarkerArm64URL,
+};
 
 /// Whether the answer, with [statusCode] and [body], of the Flatpak
 /// repository's version marker ([flatpakVersionMarkerURL]) shows that
@@ -567,6 +587,18 @@ bool isFlatpakRepositoryUpToDate({
 /// Multiwindow build.
 String aurPackageName({required bool isMultiWindow}) =>
     isMultiWindow ? mpMapiahMultiWindowAurPackageName : mpMapiahAurPackageName;
+
+/// The page where a user of [package] gets the release [tagName]: the AUR page
+/// of its package for the AUR package, of the Multiwindow build when
+/// [isMultiWindow], and the GitHub release page for any other, or for a build
+/// of no package.
+String newVersionPageURL({
+  required MPBuildPackage? package,
+  required String tagName,
+  required bool isMultiWindow,
+}) => (package == MPBuildPackage.aur)
+    ? '$mpAurPackagePageURLPrefix${aurPackageName(isMultiWindow: isMultiWindow)}'
+    : '$mpMapiahGithubReleasesURL$tagName';
 
 /// Whether the answer of the AUR about [packageName]
 /// ([mpAurPackageInfoURLPrefix]), with [statusCode] and [body], shows that the

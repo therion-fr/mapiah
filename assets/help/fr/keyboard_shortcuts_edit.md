@@ -32,6 +32,7 @@ Sous macOS, Contrôle+clic fait la même chose qu'un clic droit, partout dans Ma
 
 | Fonction                                                              | Raccourci                                                                                                          |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Afficher l'arbre du projet par dossier ou par structure               | Ctrl+Maj+B                                                                                                         |
 | Aide                                                                  | F1<!-- macos: F1 ou ⌘? -->                                                                                         |
 | Aller à l'onglet précédent                                            | Ctrl+Maj+Tab<!-- macos: ⌃⇧Tab --><!-- web: — -->                                                                   |
 | Aller à l'onglet suivant                                              | Ctrl+Tab<!-- macos: ⌃Tab --><!-- web: — -->                                                                        |

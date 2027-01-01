@@ -501,17 +501,26 @@ void main() {
       ]);
     }
 
-    /// How many frames the scroll takes to stay still.
+    /// How many frames the scroll takes to stay still. The frames after the
+    /// last move, as those of the scrollbar that fades out, don't count.
     Future<int> settle(WidgetTester tester) async {
-      int frames = 0;
+      int lastMove = 0;
 
       await tester.pump();
-      while (tester.binding.hasScheduledFrame && (frames < 100)) {
-        await tester.pump();
-        frames++;
+      for (
+        int frames = 1;
+        tester.binding.hasScheduledFrame && (frames <= 100);
+        frames++
+      ) {
+        final double before = position(tester).pixels;
+
+        await tester.pump(const Duration(milliseconds: 16));
+        if (position(tester).pixels != before) {
+          lastMove = frames;
+        }
       }
 
-      return frames;
+      return lastMove;
     }
 
     Rect viewport(WidgetTester tester) =>
@@ -604,9 +613,13 @@ void main() {
     testWidgets('does not scroll when the row is shown', (
       WidgetTester tester,
     ) async {
-      await openBigTree(tester);
+      await openBigTree(tester, width: 600);
       reveal(pointID(400));
       await settle(tester);
+
+      final Rect shown = tester.getRect(rowOf(pointID(399)));
+
+      expect(viewport(tester).expandToInclude(shown), viewport(tester));
 
       final double before = position(tester).pixels;
 

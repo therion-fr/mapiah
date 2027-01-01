@@ -70,13 +70,17 @@ void main() {
   });
 
   group('releaseAssetNameForPackage', () {
-    String? assetName(MPBuildPackage package, {bool isMultiWindow = false}) =>
-        releaseAssetNameForPackage(
-          package: package,
-          tagName: 'v1.7.0',
-          version: '1.7.0',
-          isMultiWindow: isMultiWindow,
-        );
+    String? assetName(
+      MPBuildPackage package, {
+      bool isMultiWindow = false,
+      bool isArm64 = false,
+    }) => releaseAssetNameForPackage(
+      package: package,
+      tagName: 'v1.7.0',
+      version: '1.7.0',
+      isMultiWindow: isMultiWindow,
+      isArm64: isArm64,
+    );
 
     test('matches the names the release workflows upload', () {
       expect(
@@ -85,6 +89,10 @@ void main() {
       );
       expect(assetName(MPBuildPackage.deb), 'Mapiah-1.7.0-linux-amd64.deb');
       expect(assetName(MPBuildPackage.rpm), 'Mapiah-1.7.0-linux-x86_64.rpm');
+      expect(
+        assetName(MPBuildPackage.tarball),
+        'Mapiah-1.7.0-linux-x86_64.tar.xz',
+      );
       expect(
         assetName(MPBuildPackage.macOSDmg),
         'Mapiah-v1.7.0-macOS-universal.dmg',
@@ -108,6 +116,50 @@ void main() {
         assetName(MPBuildPackage.windowsInstaller, isMultiWindow: true),
         'Mapiah-multiwindow-v1.7.0-windows-x64.exe',
       );
+      expect(
+        assetName(MPBuildPackage.tarball, isMultiWindow: true),
+        'Mapiah-multiwindow-1.7.0-linux-x86_64.tar.xz',
+      );
+    });
+
+    test('matches the names of the files for ARM', () {
+      expect(
+        assetName(MPBuildPackage.deb, isArm64: true),
+        'Mapiah-1.7.0-linux-arm64.deb',
+      );
+      expect(
+        assetName(MPBuildPackage.rpm, isArm64: true),
+        'Mapiah-1.7.0-linux-aarch64.rpm',
+      );
+      expect(
+        assetName(MPBuildPackage.tarball, isArm64: true),
+        'Mapiah-1.7.0-linux-aarch64.tar.xz',
+      );
+
+      /// Not that of Intel and AMD, which doesn't run there.
+      expect(
+        assetName(MPBuildPackage.appImage, isArm64: true),
+        'Mapiah-1.7.0-linux-aarch64.AppImage',
+      );
+
+      expect(
+        assetName(MPBuildPackage.windowsInstaller, isArm64: true),
+        'Mapiah-v1.7.0-windows-arm64.exe',
+      );
+      expect(
+        assetName(
+          MPBuildPackage.windowsInstaller,
+          isMultiWindow: true,
+          isArm64: true,
+        ),
+        'Mapiah-multiwindow-v1.7.0-windows-arm64.exe',
+      );
+
+      /// One file for both architectures.
+      expect(
+        assetName(MPBuildPackage.macOSDmg, isArm64: true),
+        assetName(MPBuildPackage.macOSDmg),
+      );
     });
 
     test('is null for the Flatpak and the AUR package, not on the release '
@@ -117,16 +169,40 @@ void main() {
     });
   });
 
-  test('the deb and the rpm have the names and the package file Mapiah '
+  test('the Windows installers have the names Mapiah looks for', () {
+    final String script = File('packaging/windows/mapiah.iss')
+        .readAsStringSync();
+
+    expect(
+      script,
+      contains(
+        'OutputBaseFilename={#OutputPrefix}-v{#AppVersion}-windows-{#Arch}',
+      ),
+    );
+
+    for (final String suffix in <String>[
+      mpMapiahReleaseAssetWindowsInstallerSuffix,
+      mpMapiahReleaseAssetWindowsInstallerArm64Suffix,
+    ]) {
+      final String arch = suffix
+          .replaceFirst('-windows-', '')
+          .replaceFirst('.exe', '');
+
+      expect(script, contains('#define Arch "$arch"'));
+    }
+  });
+
+  /// t4180 checks their names, on Linux, by running the script.
+  test('the deb, the rpm and the tar.xz have the package file Mapiah '
       'looks for', () {
     final String script = File('packaging/linux/native/build_packages.sh')
         .readAsStringSync();
 
-    for (final (String suffix, String marker) in <(String, String)>[
-      (mpMapiahReleaseAssetDebSuffix, mpLinuxPackageMarkerDeb),
-      (mpMapiahReleaseAssetRpmSuffix, mpLinuxPackageMarkerRpm),
+    for (final String marker in <String>[
+      mpLinuxPackageMarkerDeb,
+      mpLinuxPackageMarkerRpm,
+      mpLinuxPackageMarkerTarball,
     ]) {
-      expect(script, contains('\$FILE_PREFIX\$MAPIAH_VERSION$suffix'));
       expect(script, contains("printf '$marker\\n' > bundle/data/package"));
     }
   });
@@ -167,6 +243,43 @@ void main() {
         '$mpMapiahReleaseAssetDebSuffix"',
       ),
     );
+  });
+
+  group('newVersionPageURL', () {
+    String pageURL(MPBuildPackage? package, {bool isMultiWindow = false}) =>
+        newVersionPageURL(
+          package: package,
+          tagName: 'v2.0.1',
+          isMultiWindow: isMultiWindow,
+        );
+
+    test('is the AUR page of its own package for the AUR packages', () {
+      expect(
+        pageURL(MPBuildPackage.aur),
+        'https://aur.archlinux.org/packages/mapiah-bin',
+      );
+      expect(
+        pageURL(MPBuildPackage.aur, isMultiWindow: true),
+        'https://aur.archlinux.org/packages/mapiah-multiwindow-bin',
+      );
+    });
+
+    test('is the GitHub release page for any other build', () {
+      for (final MPBuildPackage? package in <MPBuildPackage?>[
+        null,
+        ...MPBuildPackage.values,
+      ]) {
+        if (package == MPBuildPackage.aur) {
+          continue;
+        }
+
+        expect(
+          pageURL(package),
+          'https://github.com/rsevero/mapiah/releases/tag/v2.0.1',
+          reason: '$package',
+        );
+      }
+    });
   });
 
   group('isAurPackageUpToDate', () {
@@ -233,16 +346,20 @@ void main() {
     });
   });
 
-  test('each app has its own version file in the Flatpak repository', () {
+  test('each app and architecture has its own version file in the Flatpak '
+      'repository', () {
     final String workflow = File('.github/workflows/linux.yml')
         .readAsStringSync();
 
-    for (final (bool isMultiWindow, String name) in <(bool, String)>[
-      (false, 'mapiah_version.json'),
-      (true, 'mapiah_multiwindow_version.json'),
-    ]) {
+    for (final (bool isMultiWindow, bool isArm64, String name)
+        in <(bool, bool, String)>[
+          (false, false, 'mapiah_version.json'),
+          (false, true, 'mapiah_version_aarch64.json'),
+          (true, false, 'mapiah_multiwindow_version.json'),
+          (true, true, 'mapiah_multiwindow_version_aarch64.json'),
+        ]) {
       expect(
-        flatpakVersionMarkerURL(isMultiWindow: isMultiWindow),
+        flatpakVersionMarkerURL(isMultiWindow: isMultiWindow, isArm64: isArm64),
         'https://flatpak.mapiah.org/$name',
       );
       expect(workflow, contains('write_version_marker $name\n'));

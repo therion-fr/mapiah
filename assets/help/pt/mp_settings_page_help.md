@@ -60,6 +60,7 @@ _Observação: no macOS, use Command (⌘) onde aparece "Ctrl" abaixo. Alguns at
   - [Parâmetros de execução do Therion](#parâmetros-de-execução-do-therion)
 - [Seção Árvore do projeto](#seção-árvore-do-projeto)
   - [Largura da árvore do projeto](#largura-da-árvore-do-projeto)
+  - [Mostrar a árvore do projeto](#mostrar-a-árvore-do-projeto)
 
 ## Usando as configurações
 
@@ -174,7 +175,7 @@ O tamanho do texto e dos números de linha, em pixels. De 6 a 48. O padrão é 1
 
 ## Seção Edição TH2
 
-Estas configurações são para o editor de desenho. Só _Manter linhas inúteis_ afeta o que é salvo nos seus arquivos.
+Estas configurações são para o editor de desenho. Só _Manter linhas inúteis_ e _Escrever o ID do croqui no endscrap_ afetam o que é salvo nos seus arquivos.
 
 ### Abrir arquivos com avisos no modo texto
 
@@ -393,3 +394,12 @@ A largura da árvore do projeto, em pixels, de 180 a 560. O padrão é 240. Um n
 É mais fácil arrastar a borda da árvore do projeto. A largura é então salva aqui.
 
 Essa largura vale para um texto de tamanho normal. Com um texto maior, nas configurações do computador ou da página, a árvore do projeto se alarga na mesma proporção: a 200 %, ela tem o dobro da largura. Ela fica mais estreita quando falta espaço na janela. O valor da configuração não muda.
+
+### Mostrar a árvore do projeto
+
+Como a árvore do projeto mostra os arquivos:
+
+* _Pela estrutura do projeto_: cada arquivo fica abaixo do que o lê. É o padrão.
+* _Por pasta_: cada arquivo fica na sua pasta no disco.
+
+Um projeto para o qual você escolheu a maneira na própria árvore do projeto (Ctrl+Shift+B) mantém essa escolha.

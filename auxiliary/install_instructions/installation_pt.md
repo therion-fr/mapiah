@@ -12,6 +12,7 @@
       - [Opção 2: Instalação do Mapiah via Flatpak](#opção-2-instalação-do-mapiah-via-flatpak)
       - [Opção 3: Instalação do pacote deb ou rpm](#opção-3-instalação-do-pacote-deb-ou-rpm)
       - [Opção 4: Instalação pelo AUR (Arch Linux)](#opção-4-instalação-pelo-aur-arch-linux)
+      - [Opção 5: Extração do arquivo tar.xz](#opção-5-extração-do-arquivo-tarxz)
       - [Mapiah Multiwindow (experimental)](#mapiah-multiwindow-experimental)
   - [MacOS](#macos)
     - [Instalação do Therion no MacOS](#instalação-do-therion-no-macos)
@@ -35,10 +36,13 @@ Após a instalação do Therion, teste a instalação conforme descrito na seç�
 
 ### Instalação do Mapiah no Linux
 Há várias formas de instalar o Mapiah no Linux, todas com a mesma funcionalidade:
-* **AppImage:** um único arquivo, que roda sem instalar nada.
+* **AppImage:** um único arquivo, que roda sem instalar nada. Só para computadores Intel e AMD de 64 bits.
 * **Flatpak:** atualiza com os seus outros Flatpaks, normalmente com downloads pequenos.
 * **deb ou rpm:** um pacote para a sua distribuição, a partir da versão 2.0.0.
-* **AUR:** um pacote para o Arch Linux, a partir da versão 2.0.0.
+* **AUR:** um pacote para o Arch Linux, a partir da versão 2.0.0. Só para computadores Intel e AMD de 64 bits.
+* **tar.xz:** uma pasta com o programa, para extrair em qualquer lugar, a partir da versão 2.1.0.
+
+Em computadores ARM de 64 bits, como um Raspberry Pi 5 com um sistema de 64 bits, use o Flatpak, o deb, o rpm ou o tar.xz, a partir da versão 2.1.0. Para descobrir o tipo do seu computador, execute `uname -m`: ele mostra `x86_64` para Intel e AMD e `aarch64` para ARM.
 
 #### Opção 1: Instalação do Mapiah via AppImage
 1. Identifique a versão mais recente disponível do Mapiah na página de [lançamentos do Mapiah](https://github.com/rsevero/mapiah/releases).
@@ -79,7 +83,7 @@ flatpak install --user mapiah org.mapiah.mapiah
 ```
 
 #### Opção 3: Instalação do pacote deb ou rpm
-Estes pacotes instalam o Mapiah como qualquer outro programa da sua distribuição, em computadores Intel e AMD de 64 bits. Eles não se atualizam sozinhos: para atualizar, instale o arquivo da nova versão da mesma forma.
+Estes pacotes instalam o Mapiah como qualquer outro programa da sua distribuição, em computadores Intel, AMD e ARM de 64 bits. Eles não se atualizam sozinhos: para atualizar, instale o arquivo da nova versão da mesma forma.
 
 | Pacote | Distribuições |
 |---|---|
@@ -90,8 +94,13 @@ Estes pacotes instalam o Mapiah como qualquer outro programa da sua distribuiç�
    ```bash
    flatpak uninstall org.mapiah.mapiah
    ```
-2. Baixe o arquivo `.deb` ou `.rpm` da página de [lançamentos do Mapiah](https://github.com/rsevero/mapiah/releases).
-3. Na pasta do arquivo baixado, instale-o com o comando da sua distribuição:
+2. Baixe o arquivo `.deb` ou `.rpm` para o seu computador da página de [lançamentos do Mapiah](https://github.com/rsevero/mapiah/releases):
+
+   | Computador | `.deb` | `.rpm` |
+   |---|---|---|
+   | Intel e AMD | `…-linux-amd64.deb` | `…-linux-x86_64.rpm` |
+   | ARM, a partir da versão 2.1.0 | `…-linux-arm64.deb` | `…-linux-aarch64.rpm` |
+3. Na pasta do arquivo baixado, instale-o com o comando da sua distribuição. Estes são para Intel e AMD; em ARM, use o nome do arquivo que você baixou:
    * Debian e Ubuntu:
      ```bash
      sudo apt install ./Mapiah-<versão>-linux-amd64.deb
@@ -136,8 +145,27 @@ Sem um assistente:
 
 O assistente do AUR atualiza o Mapiah junto com os seus outros pacotes do AUR. Sem um assistente, execute `git pull` na pasta `mapiah-bin` e repita o passo 3.
 
+#### Opção 5: Extração do arquivo tar.xz
+Este arquivo tem apenas o programa, para computadores Intel, AMD e ARM de 64 bits. Use-o quando as outras opções não servirem, como em um computador em que você não pode instalar pacotes.
+
+Ele precisa do GTK 3 e do OpenGL, que a maioria dos ambientes gráficos já tem, e de uma distribuição pelo menos tão recente quanto as da [opção 3](#opção-3-instalação-do-pacote-deb-ou-rpm).
+
+1. Baixe o arquivo `.tar.xz` para o seu computador da página de [lançamentos do Mapiah](https://github.com/rsevero/mapiah/releases): `…-linux-x86_64.tar.xz` para Intel e AMD ou `…-linux-aarch64.tar.xz` para ARM. Em ARM, use `aarch64` em vez de `x86_64` nos próximos passos.
+2. Na pasta do arquivo baixado, extraia-o:
+   ```bash
+   tar -xf Mapiah-<versão>-linux-x86_64.tar.xz
+   ```
+3. Execute o Mapiah:
+   ```bash
+   ./Mapiah-<versão>-linux-x86_64/mapiah
+   ```
+
+O Mapiah não é adicionado ao menu de aplicativos, e um duplo clique em um arquivo do Therion não o abre. No Wayland, a janela pode ter um ícone genérico.
+
+Para atualizar, extraia o arquivo da nova versão e apague a pasta antiga. As suas configurações ficam em outro lugar e são mantidas.
+
 #### Mapiah Multiwindow (experimental)
-O Mapiah Multiwindow, experimental, disponível a partir da versão 1.7.0, mostra abas de arquivos em janelas próprias. Ele é instalado ao lado do Mapiah. Abrir várias janelas requer uma sessão Wayland: no X11 ele funciona com uma única janela, como o Mapiah.
+O Mapiah Multiwindow, experimental, disponível a partir da versão 1.7.0, mostra abas de arquivos em janelas próprias. Ele é instalado ao lado do Mapiah. Abrir várias janelas requer uma sessão Wayland: no X11 ele funciona com uma única janela, como o Mapiah. Em computadores ARM de 64 bits com Linux, ele está disponível a partir da versão 2.1.0, como Flatpak, deb, rpm ou tar.xz.
 
 Um duplo clique em um arquivo do Therion continua abrindo o Mapiah, não o Mapiah Multiwindow.
 
@@ -147,8 +175,9 @@ Um duplo clique em um arquivo do Therion continua abrindo o Mapiah, não o Mapia
   ```
 * **deb ou rpm**, a partir da versão 2.0.0: siga a [opção 3](#opção-3-instalação-do-pacote-deb-ou-rpm) com o arquivo cujo nome começa com `Mapiah-multiwindow-`. No passo 1, o Flatpak a remover é `org.mapiah.mapiah_multiwindow`. O comando que o abre é `mapiah-multiwindow`.
 * **AUR**, a partir da versão 2.0.0: siga a [opção 4](#opção-4-instalação-pelo-aur-arch-linux) com o pacote `mapiah-multiwindow-bin`. O Flatpak a remover é `org.mapiah.mapiah_multiwindow`.
+* **tar.xz**, a partir da versão 2.1.0: siga a [opção 5](#opção-5-extração-do-arquivo-tarxz) com o arquivo cujo nome começa com `Mapiah-multiwindow-`.
 
-Instalado como deb, rpm ou pelo AUR, o Mapiah Multiwindow compartilha as configurações com o Mapiah instalado da mesma forma.
+Instalado como deb, rpm, tar.xz ou pelo AUR, o Mapiah Multiwindow compartilha as configurações com o Mapiah instalado da mesma forma.
 
 ## MacOS
 ### Instalação do Therion no MacOS
@@ -201,10 +230,21 @@ Baixe o instalador do Therion para Windows na página de [downloads do Therion](
 
 ### Instalação do Mapiah no Windows
 1. Identifique a versão mais recente disponível do Mapiah na página de [lançamentos do Mapiah](https://github.com/rsevero/mapiah/releases).
-2. Baixe o arquivo `.exe` correspondente.
+2. Baixe o arquivo `.exe` para o seu computador:
+
+   | Computador | Arquivo |
+   |---|---|
+   | Intel e AMD | `…-windows-x64.exe` |
+   | ARM, como os que têm processador Snapdragon, a partir da versão 2.1.0 | `…-windows-arm64.exe` |
 3. Execute o arquivo `.exe` baixado e siga as instruções do instalador.
 4. Após a instalação, execute o Mapiah a partir do menu Iniciar.
 5. Abra no Mapiah o arquivo `cave.th2` dos dados de exemplo do Therion (veja seção "Primeira execução do Therion (teste)" abaixo).
+
+Para descobrir o tipo do seu computador, abra **Configurações → Sistema → Sobre** e veja _Tipo de sistema_.
+
+Em computadores ARM com Windows 11, o arquivo para Intel e AMD também funciona, porém mais devagar. Se ele estiver instalado, o instalador para ARM o substitui e mantém as suas configurações.
+
+O Mapiah para ARM precisa do runtime do Microsoft Visual C++. Se o seu computador não o tiver, o instalador o baixa da Microsoft e, por isso, precisa de conexão com a internet. Sem ela, instale você mesmo [o runtime](https://aka.ms/vc14/vc_redist.arm64.exe).
 
 O Microsoft Defender às vezes acusa programas desconhecidos de serem maliciosos, por exemplo como [Bearfoos.A!ml](https://answers.microsoft.com/en-us/windows/forum/all/bearfoosaml-false-alarm/37707c6a-8222-44ad-a604-d75918dfb519) ou [Trojan:Win32/Wacatac.B!ml](https://github.com/flutter/flutter/issues/118430).
 

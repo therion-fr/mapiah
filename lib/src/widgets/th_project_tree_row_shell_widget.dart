@@ -121,7 +121,7 @@ class THProjectTreeRowShellWidget extends StatelessWidget {
                 const SizedBox(width: mpProjectTreeRowGap),
                 Expanded(child: name),
                 ...trailing,
-                const SizedBox(width: mpProjectTreeRowGap),
+                const SizedBox(width: mpProjectTreeRowEndPadding),
               ],
             ),
     );
@@ -170,7 +170,7 @@ class THProjectTreeRowShellWidget extends StatelessWidget {
               : paddedName,
         ),
         if (!isTrailingBelow) ...trailing,
-        const SizedBox(width: mpProjectTreeRowGap),
+        const SizedBox(width: mpProjectTreeRowEndPadding),
       ],
     );
   }

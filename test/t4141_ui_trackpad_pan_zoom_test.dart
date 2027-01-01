@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,21 @@ class _FakePathProviderPlatform extends PathProviderPlatform {
 }
 
 const double _tolerance = 1e-6;
+
+/// The pan the platform's embedder reports when the fingers move by
+/// [fingers]: for Linux's, see [mpLinuxTrackpadPanDeltaCorrection].
+Offset _reportedPan(Offset fingers) =>
+    (defaultTargetPlatform == TargetPlatform.linux)
+    ? fingers / mpLinuxTrackpadPanDeltaCorrection
+    : fingers;
+
+/// The platforms where a pinch can pan too: on Windows, an update that
+/// changes the finger distance doesn't pan (see
+/// `TH2FileEditController.updateTrackpadPanZoom`).
+const TargetPlatformVariant _pinchPans = TargetPlatformVariant(<TargetPlatform>{
+  TargetPlatform.linux,
+  TargetPlatform.macOS,
+});
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -120,8 +136,8 @@ void main() {
       const Offset pan = Offset(40, -25);
 
       await sendGesture(tester, controller, [
-        (pan: const Offset(20, -10), scale: 1.0),
-        (pan: pan, scale: 1.0),
+        (pan: _reportedPan(const Offset(20, -10)), scale: 1.0),
+        (pan: _reportedPan(pan), scale: 1.0),
       ]);
 
       expect(controller.canvasScale, initialScale);
@@ -183,9 +199,9 @@ void main() {
       const Offset pan = Offset(-30, 15);
 
       await sendGesture(tester, controller, [
-        (pan: const Offset(-10, 5), scale: 1.03),
-        (pan: const Offset(-20, 10), scale: 0.98),
-        (pan: pan, scale: 1.04),
+        (pan: _reportedPan(const Offset(-10, 5)), scale: 1.03),
+        (pan: _reportedPan(const Offset(-20, 10)), scale: 0.98),
+        (pan: _reportedPan(pan), scale: 1.04),
       ]);
 
       expect(controller.canvasScale, initialScale);
@@ -193,7 +209,7 @@ void main() {
         controller.offsetScreenToCanvas(pointer + pan),
         canvasUnderPointer,
       );
-    });
+    }, variant: _pinchPans);
 
     testWidgets('crossing the zoom threshold does not make the zoom jump', (
       WidgetTester tester,
@@ -348,8 +364,8 @@ void main() {
 
         await sendGesture(tester, controller, [
           (pan: Offset.zero, scale: 1.1),
-          (pan: const Offset(30, 20), scale: 1.65),
-          (pan: pan, scale: 2.2),
+          (pan: _reportedPan(const Offset(30, 20)), scale: 1.65),
+          (pan: _reportedPan(pan), scale: 2.2),
         ]);
 
         expect(controller.canvasScale, closeTo(initialScale * 2, _tolerance));
@@ -358,6 +374,7 @@ void main() {
           selectionOnScreen + pan,
         );
       },
+      variant: _pinchPans,
     );
 
     testWidgets('with a selection, a two-finger drag still pans', (
@@ -375,8 +392,8 @@ void main() {
       const Offset pan = Offset(40, -25);
 
       await sendGesture(tester, controller, [
-        (pan: const Offset(20, -10), scale: 1.0),
-        (pan: pan, scale: 1.0),
+        (pan: _reportedPan(const Offset(20, -10)), scale: 1.0),
+        (pan: _reportedPan(pan), scale: 1.0),
       ]);
 
       expect(controller.canvasScale, initialScale);
@@ -533,7 +550,7 @@ void main() {
         PointerScrollEvent(
           kind: PointerDeviceKind.trackpad,
           position: globalPointer(tester, controller),
-          scrollDelta: scrollDelta,
+          scrollDelta: _reportedPan(scrollDelta),
         ),
       );
       await tester.pump();
@@ -594,8 +611,8 @@ void main() {
       const Offset pan = Offset(40, -25);
 
       await sendGesture(tester, controller, [
-        (pan: const Offset(20, -10), scale: 1.0),
-        (pan: pan, scale: 1.0),
+        (pan: _reportedPan(const Offset(20, -10)), scale: 1.0),
+        (pan: _reportedPan(pan), scale: 1.0),
       ]);
 
       expectOffsetClose(
@@ -628,7 +645,7 @@ void main() {
         PointerScrollEvent(
           kind: PointerDeviceKind.trackpad,
           position: globalPointer(tester, controller),
-          scrollDelta: scrollDelta,
+          scrollDelta: _reportedPan(scrollDelta),
         ),
       );
       await tester.pump();

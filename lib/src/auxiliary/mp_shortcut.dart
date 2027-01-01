@@ -208,6 +208,11 @@ enum MPShortcut {
     macOSKeys: <MPShortcutKeys>[],
     webKeys: <MPShortcutKeys>[],
   ),
+
+  /// Project tree by folder or by project structure.
+  toggleProjectTreeView(<MPShortcutKeys>[
+    MPShortcutKeys(LogicalKeyboardKey.keyB, main: true, shift: true),
+  ]),
   toggleTextMode(<MPShortcutKeys>[MPShortcutKeys(LogicalKeyboardKey.f2)]),
 
   // The commands for the whole project.

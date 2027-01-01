@@ -273,7 +273,7 @@
     "description": "The label for the close button. Used on: MPErrorDialog.build, MPHelpDialogWidget.build, _MPRunTherionDialogWidgetState.build, _MPSnapTargetsWidgetState.build, TH2FileTabsPage, lib/src/auxiliary/mp_dialog_aux.dart",
     "type": "text"
   },
-  "cannotSplitAreaBorderLine": "Cannot split a line that is part of an area border",
+  "cannotSplitAreaBorderLine": "Cannot split a border line of an area",
   "@cannotSplitAreaBorderLine": {
     "description": "Error message shown when the user tries to split a line that belongs to an area border. Used on: lib/src/controllers/th2_file_edit_split_merge_controller.dart",
     "type": "text"
@@ -2660,6 +2660,16 @@
     "description": "Label for the right mouse button as the button that pans the TH2 drawing. Used on: enum-backed settings UI",
     "type": "text"
   },
+  "mpSettingsEnumProjectTreeViewFolder": "By folder",
+  "@mpSettingsEnumProjectTreeViewFolder": {
+    "description": "Value of the project tree setting: the files are shown in their folders. Used on: enum-backed settings UI",
+    "type": "text"
+  },
+  "mpSettingsEnumProjectTreeViewProjectStructure": "By project structure",
+  "@mpSettingsEnumProjectTreeViewProjectStructure": {
+    "description": "Value of the project tree setting: each file is shown under the one that reads it. Used on: enum-backed settings UI",
+    "type": "text"
+  },
   "mpSettingsEnumTextEditorAutocompleteAutomatic": "Automatic",
   "@mpSettingsEnumTextEditorAutocompleteAutomatic": {
     "description": "Value of the text editor autocomplete setting: the list opens while typing and with Ctrl+Space. Used on: enum-backed settings UI",
@@ -2773,6 +2783,11 @@
   "mpSettingsSettingMainTherionRunParameters": "Therion run parameters",
   "@mpSettingsSettingMainTherionRunParameters": {
     "description": "Label for Therion run parameters setting. Used on: lib/src/pages/mp_settings_page.dart, lib/src/widgets/mp_run_therion_dialog_widget.dart",
+    "type": "text"
+  },
+  "mpSettingsSettingProjectTreeDefaultView": "Show project tree",
+  "@mpSettingsSettingProjectTreeDefaultView": {
+    "description": "Label of the setting for how the project tree is shown by default, by project structure or by folder. Used on: MPSettingsPage._localizedSettingName",
     "type": "text"
   },
   "mpSettingsSettingProjectTreeSidebarWidth": "Project tree width",
@@ -2972,7 +2987,7 @@
   "@mpSketchRemoveButtonLabel": {
     "description": "Button to remove a background sketch from a scrap. Used on: lib/src/widgets/options/mp_sketch_option_widget.dart"
   },
-  "mpSketchTransformedImageWarning": "This image is scaled or rotated in Mapiah. Therion doesn't scale or rotate sketches, so it will use the image at its original size, from its current lower left corner.",
+  "mpSketchTransformedImageWarning": "This image is scaled or rotated in Mapiah. The scale and rotation aren't saved with the sketch, so Therion will use the image at its original size, from its current lower left corner.",
   "@mpSketchTransformedImageWarning": {
     "description": "Warning shown when the loaded image picked as a scrap sketch is scaled or rotated. Used on: lib/src/widgets/options/mp_sketch_option_widget.dart",
     "type": "text"
@@ -3371,9 +3386,9 @@
     "description": "Shown at startup when the Mapiah Multiwindow build runs as a single window, under Linux X11: in a dialog at most once every 24 hours, and otherwise at the bottom of the window. Used on: MPDialogAux.showSingleWindowNotice",
     "type": "text"
   },
-  "noCoincidingLineExtremitiesFound": "No coinciding extremities found between selected lines",
+  "noCoincidingLineExtremitiesFound": "No coinciding ends found between selected lines",
   "@noCoincidingLineExtremitiesFound": {
-    "description": "Snackbar message shown when joining lines at coinciding extremities finds no joinable extremities. Used on: lib/src/controllers/th2_file_edit_split_merge_controller.dart",
+    "description": "Snackbar message shown when joining lines at coinciding ends finds no joinable ends. Used on: lib/src/controllers/th2_file_edit_split_merge_controller.dart",
     "type": "text"
   },
   "noLinesAtCrossingsFound": "No crossings found between selected lines",
@@ -3791,6 +3806,16 @@
   "@projectTreeCoordinateSystems": {
     "description": "Project tree right-click entry that opens the coordinate systems dialog."
   },
+  "projectTreeCopyPaths": "{count, plural, =1{Copy path} other{Copy {count} paths}}",
+  "@projectTreeCopyPaths": {
+    "description": "Entry of the right-click menu of the files not included in the project that copies the paths of the selected ones. Used on: MPFileLocationAux",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectTreeCreateMissingFile": "Create file",
   "@projectTreeCreateMissingFile": {
     "description": "Project tree row menu entry of a missing .th or .th2 file that creates it. Used on: THProjectTreeNodeWidget",
@@ -3821,6 +3846,19 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "projectTreeErrorSummaryLine": "{file}: {message}",
+  "@projectTreeErrorSummaryLine": {
+    "description": "Line of the list of project errors: the file's path from the project's folder, then the error. Used on: _THProjectTreeErrorSummaryState",
+    "type": "text",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
       }
     }
   },
@@ -4201,6 +4239,26 @@
     "description": "Item of the Include new file submenus that creates a .th file. Used on: THProjectTreeNodeWidget",
     "type": "text"
   },
+  "projectTreeOpenContainingFolder": "Open containing folder",
+  "@projectTreeOpenContainingFolder": {
+    "description": "Entry of the right-click menu of files and tabs that shows the file in the system's file manager. Used on: MPFileLocationAux",
+    "type": "text"
+  },
+  "projectTreeOpenContainingFolderFailed": "The folder couldn't be opened: {folder}",
+  "@projectTreeOpenContainingFolderFailed": {
+    "description": "Message when no file manager could open the folder of a file. Used on: MPFileLocationAux",
+    "type": "text",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "projectTreeOpenFolder": "Open folder",
+  "@projectTreeOpenFolder": {
+    "description": "Entry of the right-click menu of the folders of the project tree that opens the folder in the system's file manager. Used on: MPFileLocationAux",
+    "type": "text"
+  },
   "projectTreeOpenProjectButton": "Open project/file",
   "@projectTreeOpenProjectButton": {
     "description": "Label for the button that opens a project or a .th/.th2 file from the empty project tree sidebar. Used on: THProjectTreeWidget._buildEmptyState",
@@ -4337,6 +4395,16 @@
   "projectTreeSelectProjectDialogTitle": "Select Therion project or file",
   "@projectTreeSelectProjectDialogTitle": {
     "description": "Dialog title for selecting a thconfig, .th or .th2 file to open. Used on: MPDialogAux.pickProjectFile, MPDialogAux.pickProjectFileAndRunTherion",
+    "type": "text"
+  },
+  "projectTreeShowByFolder": "Show project tree by folder",
+  "@projectTreeShowByFolder": {
+    "description": "Tooltip of the button, and entry of the View menu of macOS, that shows the files of the project tree in their folders. Used on: THProjectTreeWidget, MPMenuBarController",
+    "type": "text"
+  },
+  "projectTreeShowByProjectStructure": "Show project tree by project structure",
+  "@projectTreeShowByProjectStructure": {
+    "description": "Tooltip of the button, and entry of the View menu of macOS, that shows each file of the project tree under the one that reads it. Used on: THProjectTreeWidget, MPMenuBarController",
     "type": "text"
   },
   "projectTreeTitle": "Project",
@@ -5646,9 +5714,9 @@
     "description": "Title of the interactive line simplification dialog. Used on: MPInteractiveLineSimplificationDialogWidget",
     "type": "text"
   },
-  "th2FileEditPageJoinLinesAtCoincidingExtremities": "Join lines at coinciding extremities",
+  "th2FileEditPageJoinLinesAtCoincidingExtremities": "Join lines at coinciding ends",
   "@th2FileEditPageJoinLinesAtCoincidingExtremities": {
-    "description": "Tooltip for the join lines at coinciding extremities FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart",
+    "description": "Tooltip for the join lines at coinciding ends FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart",
     "type": "text"
   },
   "th2FileEditPageLoadImageButton": "Load image",
@@ -7908,6 +7976,11 @@
       "path": {},
       "error": {}
     }
+  },
+  "thProjectTreeDirtyDotTooltip": "Unsaved changes",
+  "@thProjectTreeDirtyDotTooltip": {
+    "description": "Tooltip of the dot on a project tree file row whose file has unsaved changes. Used on: THProjectTreeNodeWidget._buildDirtyDot",
+    "type": "text"
   },
   "thProjectTreeErrorDotLine": "Line {lineNumber}: {detail}",
   "@thProjectTreeErrorDotLine": {

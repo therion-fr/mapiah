@@ -23,6 +23,7 @@ _Note: on macOS, use Command (⌘) wherever "Ctrl" is shown below. A few shortcu
   - [Share anonymous usage data](#share-anonymous-usage-data)
 - [Project tree section](#project-tree-section)
   - [Project tree width](#project-tree-width)
+  - [Show project tree](#show-project-tree)
 - [Text editor section](#text-editor-section)
   - [Autocomplete](#autocomplete)
   - [Autocomplete adds block ends](#autocomplete-adds-block-ends)
@@ -145,6 +146,15 @@ It is easier to drag the edge of the project tree. The width is then saved here.
 
 This width is for a text of normal size. With a larger text, in the settings of your computer or of the page, the project tree widens as much: at 200 %, it is twice as wide. It stays narrower when the window lacks room. The value of the setting doesn't change.
 
+### Show project tree
+
+How the project tree shows the files:
+
+* _By project structure_: each file is under the one that reads it. This is the default.
+* _By folder_: each file is in its folder on disk.
+
+A project for which you chose the way in the project tree itself (Ctrl+Shift+B) keeps that choice.
+
 ## Text editor section
 
 These settings are for the text of configuration files, `.th` files and `.th2` files.
@@ -184,7 +194,7 @@ The size of the text and of the line numbers, in pixels. From 6 to 48. The defau
 
 ## TH2 edit section
 
-These settings are for the drawing editor. Only _Keep junk lines_ affects what is saved in your files.
+These settings are for the drawing editor. Only _Keep junk lines_ and _Write the scrap ID on endscrap_ affect what is saved in your files.
 
 ### Area pattern opacity (%)
 
@@ -314,7 +324,7 @@ How close to an element you must click to select it, in pixels. The default is 7
 
 Shows the direction ticks of all the lines of the active scrap. When it is off, the default, only the selected lines have them.
 
-You can also press D in the drawing area.
+You can also press D on the canvas.
 
 ### Show last used PLA type buttons
 
@@ -330,7 +340,7 @@ The dots appear on all the lines, also those of inactive scraps.
 
 Shows the loupe, which enlarges the drawing around the pointer. It is on by default.
 
-You can also press Z in the drawing area.
+You can also press Z on the canvas.
 
 * The pointer is always at the center of the loupe, marked with a small cross.
 * When the pointer leaves the canvas, the loupe keeps showing the last place. Before the pointer first gets there, it shows the middle of the canvas.

@@ -18,8 +18,8 @@ export 'package:mapiah/src/constants/mp_int_limits_native.dart'
 
 // Optional release information constants. If empty, they are not shown
 // in the About dialog.
-const String mpReleaseName = 'Metamorfose Ambulante';
-const String mpReleaseURL = 'https://www.youtube.com/watch?v=CmB4sfoZkwo';
+const String mpReleaseName = 'Workaholic';
+const String mpReleaseURL = 'https://en.wikipedia.org/wiki/Workaholic';
 
 const String thDebugPath =
     '/home/rodrigo/devel/mapiah/test/auxiliary/unused/th2parser';
@@ -89,12 +89,14 @@ const bool mpIsMacOSDmg = bool.fromEnvironment(
   defaultValue: false,
 );
 
-// What the file `data/package` of the AUR package, the deb and the rpm says:
+// What the file `data/package` of the AUR package, the deb, the rpm and the
+// tar.xz says:
 // see MPPlatform.linuxPackageMarker. Keep them in step with
 // packaging/linux/aur/PKGBUILD.in and packaging/linux/native/build_packages.sh.
 const String mpLinuxPackageMarkerAur = 'aur';
 const String mpLinuxPackageMarkerDeb = 'deb';
 const String mpLinuxPackageMarkerRpm = 'rpm';
+const String mpLinuxPackageMarkerTarball = 'tarball';
 
 // Debug compile-time flag to force showing the new version dialog even
 // when the remote version is not newer. Set with
@@ -107,6 +109,15 @@ const bool mpDebugAlwaysShowVersions = bool.fromEnvironment(
 // Debug constant to override the current version used when comparing to the
 // newest version available. If empty, the actual current version is used.
 const String mpDebugNewVersionInterfaceCurrentVersion = '';
+
+// When true, debug builds also record and send telemetry, which they otherwise
+// never do. Needed to try the telemetry in a debug build: combine it with
+// debugTelemetryLogOnly=true to send nothing to the production server.
+// Set with `--dart-define=debugTelemetryInDebugBuilds=true`.
+const bool mpDebugTelemetryInDebugBuilds = bool.fromEnvironment(
+  'debugTelemetryInDebugBuilds',
+  defaultValue: false,
+);
 
 // When true, telemetry HTTP calls (submit, opt-in, opt-out) are replaced by
 // console log output. No network traffic is produced. Useful for verifying the
@@ -678,6 +689,11 @@ const String mpAutosaveRecoveredCopyTimestampFormat = 'yyyyMMdd-HHmmss';
 /// The width of the auto save recovery dialog.
 const double mpAutosaveRecoveryDialogWidth = 640;
 
+/// How many projects Mapiah remembers the way of showing the project tree of,
+/// and what separates it from the project's path in the setting.
+const int mpProjectTreeViewsMaxCount = 200;
+const String mpProjectTreeViewSeparator = ':';
+
 /// The folder shown for a recent project inside the home folder starts with
 /// this, on Linux and macOS.
 const String mpRecentProjectsHomeFolderAbbreviation = '~';
@@ -979,7 +995,7 @@ const double mpTabVerticalPadding = 10.0;
 
 /// The margins, paddings and gaps of a tab in its width.
 const double mpTabFixedWidth = 38.0;
-const double mpFilePropertiesEncodingDropdownWidth = 200.0;
+const double mpFilePropertiesEncodingDropdownMinWidth = 200.0;
 
 const int mpETRSMin = 28;
 const int mpETRSMax = 37;
@@ -1414,8 +1430,9 @@ const int mpSecondsMinimumReleaseAgeForWeb = 60 * 60; // 1 hour
 // The names of the release assets the release workflows upload, one for each
 // package published on the release page: keep them in step with
 // .github/workflows/linux.yml, macos.yml, windows.yml and codemagic.yaml. The
-// names of the AppImage, the deb and the rpm have the version without the "v"
-// of its tag; the others have the tag. The Multiwindow build's files add "multiwindow-" after the prefix.
+// names of the AppImage, the deb, the rpm and the tar.xz have the version
+// without the "v" of its tag; the others have the tag. The Multiwindow build's
+// files add "multiwindow-" after the prefix.
 // The Flatpak isn't on the release page: the Linux release workflow deploys
 // it to its own repository, with this file naming the version it serves.
 const String mpMapiahFlatpakVersionMarkerURL =
@@ -1423,21 +1440,38 @@ const String mpMapiahFlatpakVersionMarkerURL =
 // The same for the Flatpak of the Multiwindow build, which a release may lack.
 const String mpMapiahMultiWindowFlatpakVersionMarkerURL =
     'https://flatpak.mapiah.org/mapiah_multiwindow_version.json';
+// The same for the Flatpaks for 64-bit ARM, which a release may also lack.
+const String mpMapiahFlatpakVersionMarkerArm64URL =
+    'https://flatpak.mapiah.org/mapiah_version_aarch64.json';
+const String mpMapiahMultiWindowFlatpakVersionMarkerArm64URL =
+    'https://flatpak.mapiah.org/mapiah_multiwindow_version_aarch64.json';
 const String mpMapiahFlatpakVersionMarkerVersionField = 'version';
 // The AUR package isn't on the release page either: the AUR answers here with
 // the version of the package it has.
 const String mpAurPackageInfoURLPrefix =
     'https://aur.archlinux.org/rpc/v5/info?arg[]=';
+// The page of a package in the AUR, for its users to see the new version.
+const String mpAurPackagePageURLPrefix = 'https://aur.archlinux.org/packages/';
 const String mpMapiahAurPackageName = 'mapiah-bin';
 const String mpMapiahMultiWindowAurPackageName = 'mapiah-multiwindow-bin';
 // Separates Mapiah's version from the release of the package, as in 1.8.0-1.
 const String mpAurPackageReleaseSeparator = '-';
 const String mpMapiahReleaseAssetPrefix = 'Mapiah-';
 const String mpMapiahReleaseAssetMultiWindowInfix = 'multiwindow-';
+// The suffixes with Arm64 are those of the files for 64-bit ARM. There is no
+// AppImage for it yet: Mapiah then tells about no new version.
+const String mpMapiahReleaseAssetAppImageArm64Suffix =
+    '-linux-aarch64.AppImage';
 const String mpMapiahReleaseAssetAppImageSuffix = '-linux-x86_64.AppImage';
+const String mpMapiahReleaseAssetDebArm64Suffix = '-linux-arm64.deb';
 const String mpMapiahReleaseAssetDebSuffix = '-linux-amd64.deb';
 const String mpMapiahReleaseAssetMacOSDmgSuffix = '-macOS-universal.dmg';
+const String mpMapiahReleaseAssetRpmArm64Suffix = '-linux-aarch64.rpm';
 const String mpMapiahReleaseAssetRpmSuffix = '-linux-x86_64.rpm';
+const String mpMapiahReleaseAssetTarballArm64Suffix = '-linux-aarch64.tar.xz';
+const String mpMapiahReleaseAssetTarballSuffix = '-linux-x86_64.tar.xz';
+const String mpMapiahReleaseAssetWindowsInstallerArm64Suffix =
+    '-windows-arm64.exe';
 const String mpMapiahReleaseAssetWindowsInstallerSuffix = '-windows-x64.exe';
 const String mpMapiahGithubRawContentURLPrefix =
     'https://raw.githubusercontent.com/rsevero/mapiah/main';
@@ -1645,6 +1679,10 @@ const String mpTelemetryOptOutEndpoint =
 const int mpTelemetryRetryIntervalMinutes = 15;
 const int mpTelemetryHttpTimeoutSeconds = 15;
 
+// Telemetry processor architecture identifiers.
+const String mpTelemetryArchArm64 = 'arm64';
+const String mpTelemetryArchX64 = 'x64';
+
 // Telemetry build type identifiers.
 const String mpTelemetryBuildTypeAppImage = 'AppImage';
 const String mpTelemetryBuildTypeAur = 'aur';
@@ -1652,6 +1690,7 @@ const String mpTelemetryBuildTypeDeb = 'deb';
 const String mpTelemetryBuildTypeFlatpak = 'Flatpak';
 const String mpTelemetryBuildTypeOther = 'Other';
 const String mpTelemetryBuildTypeRpm = 'rpm';
+const String mpTelemetryBuildTypeTarball = 'tar.xz';
 
 // Telemetry help page asset name (without path or extension).
 const String mpHelpPageTelemetry = 'telemetry';
@@ -1661,6 +1700,11 @@ const String mpHelpPageTelemetryConsent = 'telemetry_consent';
 
 // Therion project incremental re-parsing.
 const int mpProjectReparseDebounceMilliseconds = 300;
+
+/// The program that asks Linux's file manager to select a file, and how long
+/// it waits for one that may have to start first.
+const String mpGDBusExecutableName = 'gdbus';
+const int mpFileManagerTimeoutSeconds = 10;
 
 // Therion project tree sidebar sizing and interaction constants.
 const double mpProjectTreeSidebarDefaultWidth = 240.0;
@@ -1727,6 +1771,11 @@ const double mpProjectUnincludedPickerHeight = 400.0;
 const double mpMissingFileViewPadding = 16.0;
 const double mpMissingFileViewIconSize = 48.0;
 const double mpProjectTreeStatusDotSize = 8.0;
+
+/// Free space at the end of the project tree's rows. The scrollbar is drawn
+/// over the rows and takes the pointer in its whole track, 12 pixels wide:
+/// its thickness of 8 under the pointer and a margin of 2 on each side.
+const double mpProjectTreeRowEndPadding = 12.0;
 
 /// How many problems the broken badge tooltip of a `.th2` file row lists
 /// before summarizing the rest.
@@ -2107,6 +2156,10 @@ const Color mpIDEBridgeOverlayWarningColor = Color(0xFFF0A000);
 const Color mpIDEBridgeOverlayInfoColor = Color(0xFF20A0C0);
 const Color mpIDEBridgeOverlayEquatedColor = Color(0xFF9040C0);
 const double mpIDEBridgeStatusIconSize = 14.0;
+
+/// What the IDE link indicator of the status bar takes without its text.
+const double mpIDEBridgeStatusMinWidth =
+    mpButtonMargin + mpIDEBridgeStatusIconSize + (mpButtonMargin / 2);
 
 /// Starts the title of a window with unsaved changes, on Linux and Windows.
 const String mpUnsavedTitleMark = '\u2022 ';

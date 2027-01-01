@@ -70,6 +70,7 @@ The French texts of Mapiah (`lib/l10n/intl_fr.arb`, the French help pages, `READ
 | backup | sauvegarde | _enregistrer_ is for saving a file |
 | branch (git) | branche | in _About Mapiah_ |
 | broken file | fichier endommagé | |
+| by folder, by project structure | par dossier, par structure du projet | the two ways of showing the project tree |
 | build mode | mode de compilation | Flutter's _debug_, _profile_ and _release_ stay in English |
 | canvas | canevas | |
 | change image (button) | images | _Images_ opens the list of images; _Modifier l'image_ (Edit image) is the button that transforms one of them |

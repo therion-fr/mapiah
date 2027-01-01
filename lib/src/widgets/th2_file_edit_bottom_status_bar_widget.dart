@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'dart:math' as math;
+
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
@@ -123,6 +125,27 @@ class _TH2FileEditBottomStatusBarWidgetState
     final double maxPartWidth = width * mpStatusBarMaxPartShare;
     final Widget ideLink = MPIDEBridgeStatusWidget(textStyle: infoStyle);
 
+    if (!metrics.isEnlarged) {
+      return Row(
+        children: <Widget>[
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxPartWidth),
+            child: scrapName,
+          ),
+          const SizedBox(width: mpButtonMargin),
+          Expanded(
+            child: _buildMessageAndInfo(
+              message: message,
+              position: position,
+              ideLink: ideLink,
+            ),
+          ),
+          const SizedBox(width: mpButtonMargin),
+          Align(alignment: Alignment.centerRight, child: zoom),
+        ],
+      );
+    }
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
@@ -134,24 +157,59 @@ class _TH2FileEditBottomStatusBarWidgetState
         Expanded(child: message),
         if (position != null) ...<Widget>[
           const SizedBox(width: mpButtonMargin),
-          metrics.isEnlarged
-              ? _shrunkToFit(
-                  position,
-                  maxWidth: width * mpStatusBarMaxPositionShare,
-                )
-              : position,
+          _shrunkToFit(position, maxWidth: width * mpStatusBarMaxPositionShare),
         ],
-        metrics.isEnlarged
-            ? ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxPartWidth),
-                child: ideLink,
-              )
-            : ideLink,
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxPartWidth),
+          child: ideLink,
+        ),
         const SizedBox(width: mpButtonMargin),
-        metrics.isEnlarged
-            ? _shrunkToFit(zoom, maxWidth: maxPartWidth)
-            : Align(alignment: Alignment.centerRight, child: zoom),
+        _shrunkToFit(zoom, maxWidth: maxPartWidth),
       ],
+    );
+  }
+
+  /// Where they don't all fit, the message gives way first, then the IDE link
+  /// and last the mouse position.
+  Widget _buildMessageAndInfo({
+    required Widget message,
+    required Widget? position,
+    required Widget ideLink,
+  }) {
+    final double ideBridgeMinWidth = MPIDEBridgeStatusWidget.isShown
+        ? mpIDEBridgeStatusMinWidth
+        : 0;
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        return Row(
+          children: <Widget>[
+            Expanded(child: message),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (position != null)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(
+                          0,
+                          constraints.maxWidth - ideBridgeMinWidth,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: mpButtonMargin),
+                        child: position,
+                      ),
+                    ),
+                  Flexible(child: ideLink),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
