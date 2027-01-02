@@ -1286,6 +1286,8 @@ const steps = {
     const row = (label) => mapiah().locator(`flt-semantics[aria-label="${label}"]`).first();
     const entry = mapiah().getByText('Remove from project').first();
     await row('a.th').waitFor({ timeout: START_TIMEOUT_MS });
+    // In Firefox, a right click as soon as the tree shows may open no menu.
+    await page.waitForTimeout(START_SETTLE_MS);
     // The menu opens to the right of the pointer: the start of the rows stays free.
     for (const label of ['a.th', 'thconfig', 'plan.th2']) {
       const from = await row('a.th').boundingBox();
