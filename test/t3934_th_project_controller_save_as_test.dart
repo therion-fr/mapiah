@@ -441,7 +441,7 @@ void main() {
       writeFile('cave.th', utf8.encode(text));
 
       expect(utf8.decode(await saveAs('cave.th', 'copy.th')), text);
-      expect(textOf('thconfig'), 'source ./copy.th\n');
+      expect(textOf('thconfig'), 'source copy.th\n');
     });
   });
 

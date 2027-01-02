@@ -16,24 +16,30 @@ String _canonical(String path) =>
     THProjectPathResolver.canonicalize(p.absolute(path));
 
 /// A move in a project whose files all exist. The file rewritten is taken
-/// for the root one, so its `source` lines start from its own folder.
+/// for the root one, so its `source` lines start from its own folder. Therion
+/// knows [namesWithDirectory] by a name with a folder, before the move, and
+/// [newNamesWithDirectory] after it.
 THDirectiveMove _move({
   required String oldPath,
   required String newPath,
   required String oldRootPath,
   required String newRootPath,
+  List<String> namesWithDirectory = const <String>[],
+  List<String> newNamesWithDirectory = const <String>[],
 }) {
-  THIncludePathResolver resolver(String rootPath) => THIncludePathResolver(
-    projectRootDirectory: p.dirname(rootPath),
-    fileExists: (String path) => true,
-  );
+  THIncludePathResolver resolver(String rootPath, List<String> names) =>
+      THIncludePathResolver(
+        projectRootDirectory: p.dirname(rootPath),
+        fileExists: (String path) => true,
+        namesWithDirectory: names,
+      );
 
   return THDirectiveMove(
     oldPath: oldPath,
     newPath: newPath,
     newRootPath: newRootPath,
-    oldResolver: resolver(oldRootPath),
-    newResolver: resolver(newRootPath),
+    oldResolver: resolver(oldRootPath, namesWithDirectory),
+    newResolver: resolver(newRootPath, newNamesWithDirectory),
   );
 }
 
@@ -111,6 +117,29 @@ String _retargetedData(
       newPath: _canonical(to),
       oldRootPath: path,
       newRootPath: path,
+    ),
+  );
+}
+
+/// The .th file [text], at `/project/sub.th`, after it moves to
+/// `/project/other/sub.th`, where its name has a folder. It had one before too
+/// when [hadDirectory].
+String _movedIncludedData(String text, {required bool hadDirectory}) {
+  final String from = _canonical('/project/sub.th');
+  final String to = _canonical('/project/other/sub.th');
+  final String root = _canonical('/project/thconfig');
+
+  return THDirectiveRewriteAux.rewriteDataDirectives(
+    text: text,
+    dataFile: THFileParser().parseString(text),
+    canonicalPath: from,
+    move: _move(
+      oldPath: from,
+      newPath: to,
+      oldRootPath: root,
+      newRootPath: root,
+      namesWithDirectory: <String>[if (hadDirectory) from],
+      newNamesWithDirectory: <String>[to],
     ),
   );
 }
@@ -277,6 +306,32 @@ void main() {
       );
     });
 
+    test('writes ./ before a file name only where there was one, or a '
+        'folder', () {
+      expect(
+        _retargetedConfig(
+          'input cave.thconfig\n'
+          'input "cave.thconfig"\n'
+          'input ./cave.thconfig\n'
+          'input sub/../cave.thconfig\n'
+          'source\n'
+          '  input cave.thconfig\n'
+          '  input ./cave.thconfig\n'
+          'endsource\n',
+          from: '/project/cave.thconfig',
+          to: '/project/new.thconfig',
+        ),
+        'input new.thconfig\n'
+        'input new.thconfig\n'
+        'input ./new.thconfig\n'
+        'input ./new.thconfig\n'
+        'source\n'
+        '  input new.thconfig\n'
+        '  input ./new.thconfig\n'
+        'endsource\n',
+      );
+    });
+
     test('keeps an absolute reference to the moved target absolute', () {
       // Written with '/' on every platform: Therion finds the directory of
       // an included file, against which its own relative paths resolve,
@@ -335,6 +390,33 @@ void main() {
         _movedData(text, from: '/project/a/cave.th', to: '/project/b/cave.th'),
         text,
       );
+    });
+  });
+
+  group('THDirectiveRewriteAux absolute paths of a file whose name has a '
+      'folder after the move', () {
+    /// An absolute path on every platform, as Therion files write it.
+    String absolute(String path) =>
+        MPDirectoryAux.forwardSlashPath(_canonical(path));
+
+    test('become relative in an input line, and stay in an import one', () {
+      final String import = 'import ${absolute('/project/plan.th2')} # plan\n';
+
+      expect(
+        _movedIncludedData(
+          'input ${absolute('/project/b.th')} # b\n'
+          '$import',
+          hadDirectory: false,
+        ),
+        'input ../b.th # b\n'
+        '$import',
+      );
+    });
+
+    test('stay when Therion did not read them before either', () {
+      final String text = 'input ${absolute('/project/b.th')}\n';
+
+      expect(_movedIncludedData(text, hadDirectory: true), text);
     });
   });
 

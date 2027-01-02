@@ -2623,6 +2623,8 @@ abstract class THProjectControllerBase with Store {
   /// the lines keep reading the same files ([THDirectiveMove]). A moved
   /// configuration file, the root above all, can change where the lines of
   /// any file look for theirs; a moved data file, only those that read it.
+  /// The files either one reads can also get a name with a folder, which their
+  /// absolute `input` paths depend on, and so can those they read in turn.
   /// Only the paths change: the texts are not rebuilt from the parsed nodes,
   /// and the bytes are in the encoding the text is read with. Operates on
   /// freshly shallow-parsed copies of each file's *effective*
@@ -2633,9 +2635,7 @@ abstract class THProjectControllerBase with Store {
     required String oldPath,
     required String newPath,
   }) async {
-    final THProjectShape ownShape = (node is THConfigFileNode)
-        ? THProjectShape.config
-        : THProjectShape.data;
+    // Read before any wait, as it must be the text of the requested revision.
     final String ownText = fileContentsCache[oldPath]!;
 
     final THIncludePathResolver resolver = includePathResolver();
@@ -2655,101 +2655,104 @@ abstract class THProjectControllerBase with Store {
       ),
     );
 
-    final THProjectFileNode ownParsedNode = await _operations.parseFileContent(
-      canonicalPath: oldPath,
-      content: ownText,
-      shape: ownShape,
-      sourceFilePath: oldPath,
-      lineNumber: 0,
-    );
-
-    final String destinationContent;
-
-    if (ownParsedNode is THConfigFileNode) {
-      destinationContent = THDirectiveRewriteAux.rewriteConfigDirectives(
-        text: ownText,
-        configFile: ownParsedNode.configFile,
-        canonicalPath: oldPath,
-        move: move,
-      );
-    } else if (ownParsedNode is THDataFileNode) {
-      destinationContent = THDirectiveRewriteAux.rewriteDataDirectives(
-        text: ownText,
-        dataFile: ownParsedNode.dataFile,
-        canonicalPath: oldPath,
-        move: move,
-      );
-    } else {
-      throw StateError(
-        'THProjectController: unsupported node type '
-        '${ownParsedNode.runtimeType} for Save As rewrite.',
-      );
-    }
-
-    final Uint8List destinationBytes = _operations.encodeText(
-      destinationContent,
-      THProjectParser.encodingOfContent(destinationContent),
-    );
-
     final Map<String, String> dependentRewrittenContent = <String, String>{};
+    String destinationContent = ownText;
 
-    final Set<String> dependentPaths = <String>{
-      if (node is THConfigFileNode) ...writableTextFileCanonicalPaths(),
+    // The lines that read a file say whether its name has a folder, which its
+    // own lines depend on: the files that read the copy come first, and a file
+    // whose name gains a folder is read again. It gains it once, so no file is
+    // read more than twice.
+    final Set<String> waitingPaths = <String>{
       ...dependentsOf(oldPath),
-    }..remove(oldPath);
+      oldPath,
+      if (node is THConfigFileNode) ...writableTextFileCanonicalPaths(),
+    };
 
-    for (final String dependentPath in dependentPaths) {
-      final THProjectFileNode? dependentNode =
-          _nodesByCanonicalPath[dependentPath];
+    while (waitingPaths.isNotEmpty) {
+      final String path = waitingPaths.first;
 
-      if ((dependentNode is! THConfigFileNode) &&
-          (dependentNode is! THDataFileNode)) {
+      waitingPaths.remove(path);
+
+      final THProjectFileNode? fileNode = (path == oldPath)
+          ? node
+          : _nodesByCanonicalPath[path];
+
+      if ((fileNode is! THConfigFileNode) && (fileNode is! THDataFileNode)) {
         continue;
       }
 
-      final THProjectShape dependentShape = (dependentNode is THConfigFileNode)
-          ? THProjectShape.config
-          : THProjectShape.data;
+      final Set<String> namesWithDirectory =
+          move.newResolver.namesWithDirectory;
 
-      final String dependentText = fileContentsCache[dependentPath]!;
+      final String text = (path == oldPath)
+          ? ownText
+          : fileContentsCache[path]!;
+      final String newText = await _textAfterMove(
+        text: text,
+        canonicalPath: path,
+        isConfig: fileNode is THConfigFileNode,
+        move: move,
+      );
 
-      final THProjectFileNode dependentParsedNode = await _operations
-          .parseFileContent(
-            canonicalPath: dependentPath,
-            content: dependentText,
-            shape: dependentShape,
-            sourceFilePath: dependentPath,
-            lineNumber: 0,
-          );
-
-      final String rewrittenContent;
-
-      if (dependentParsedNode is THConfigFileNode) {
-        rewrittenContent = THDirectiveRewriteAux.rewriteConfigDirectives(
-          text: dependentText,
-          configFile: dependentParsedNode.configFile,
-          canonicalPath: dependentPath,
-          move: move,
-        );
+      if (path == oldPath) {
+        destinationContent = newText;
+      } else if (newText == text) {
+        dependentRewrittenContent.remove(path);
       } else {
-        rewrittenContent = THDirectiveRewriteAux.rewriteDataDirectives(
-          text: dependentText,
-          dataFile: (dependentParsedNode as THDataFileNode).dataFile,
-          canonicalPath: dependentPath,
-          move: move,
-        );
+        dependentRewrittenContent[path] = newText;
       }
 
-      if (rewrittenContent != dependentText) {
-        dependentRewrittenContent[dependentPath] = rewrittenContent;
-      }
+      waitingPaths.addAll(
+        move.newResolver.namesWithDirectory
+            .difference(namesWithDirectory)
+            .map((String name) => (name == newPath) ? oldPath : name),
+      );
     }
 
     return _THSaveAsRewritePlan(
-      destinationBytes: destinationBytes,
+      destinationBytes: _operations.encodeText(
+        destinationContent,
+        THProjectParser.encodingOfContent(destinationContent),
+      ),
       destinationContent: destinationContent,
       dependentRewrittenContent: dependentRewrittenContent,
     );
+  }
+
+  /// [text], of the file at [canonicalPath], a configuration file when
+  /// [isConfig] and a `.th` file otherwise, with the paths that [move] changes.
+  Future<String> _textAfterMove({
+    required String text,
+    required String canonicalPath,
+    required bool isConfig,
+    required THDirectiveMove move,
+  }) async {
+    final THProjectFileNode parsedNode = await _operations.parseFileContent(
+      canonicalPath: canonicalPath,
+      content: text,
+      shape: isConfig ? THProjectShape.config : THProjectShape.data,
+      sourceFilePath: canonicalPath,
+      lineNumber: 0,
+    );
+
+    return switch (parsedNode) {
+      THConfigFileNode() => THDirectiveRewriteAux.rewriteConfigDirectives(
+        text: text,
+        configFile: parsedNode.configFile,
+        canonicalPath: canonicalPath,
+        move: move,
+      ),
+      THDataFileNode() => THDirectiveRewriteAux.rewriteDataDirectives(
+        text: text,
+        dataFile: parsedNode.dataFile,
+        canonicalPath: canonicalPath,
+        move: move,
+      ),
+      _ => throw StateError(
+        'THProjectController: unsupported node type '
+        '${parsedNode.runtimeType} for Save As rewrite.',
+      ),
+    };
   }
 
   // ---------------------------------------------------------------------------
