@@ -650,6 +650,9 @@ Where the implementation differs from the steps above, or adds to them.
 
 * Flutter only hands a popup's constraints on to GTK, as hints, and lays its content out without a limit. `MPFlutterPanel.maxContentSize` is now the limit of the content itself (`MPContentSizedPanelWidget.maxSize`): the screen less `mpPanelScreenMargin`, as for the panels. Beyond it, the content scrolls.
 * The screen is that of the panel: Flutter gives the view of a popup the screen 0, which doesn't exist, so its `display` can't be read.
+* A popup that grows isn't placed again by Flutter nor GTK, which ask for its place only when it is shown. The host listens to the popup's size (`_onPopupConfigured`) and, once it is larger than when it was last placed, hides it and shows it again with `MPGtkPopupVisibility`. Its content, the focus and what is typed stay. It blinks for one or two frames.
+* Now and then, a popup is shown before it has its first size: the desktop then places it as the 200 x 200 window GTK makes, and it could open past the edge of the screen. `offsetFromParent`, already set when the first size comes, tells it, and the popup is placed again.
+* Checked in sway with Flutter 3.50.1, in a container, at 100 and 200 %; not yet on KWin nor GNOME.
 * Tests: `t4110`, `t4115`, `t4164`.
 
 **The first frame of a window on Linux** (2026-12-23, after the user's test 4 of step 8): a new window is laid out in a single physical pixel before GTK gives it its size, and a secondary window's bars overflowed there. `MPWindowFirstSizeWidget`, around the app of each window and first-level panel in `MPMultiWindowRoot`, builds it once the window has its real size and then keeps it. Sub-panels, which are sized by their content, don't use it. Tests: `t4165`.

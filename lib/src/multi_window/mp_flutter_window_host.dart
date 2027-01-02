@@ -219,7 +219,13 @@ class MPFlutterPanel implements MPPanelHandle {
   bool wasActivated = false;
 
   /// What listens to [controller].
-  void onControllerChanged() => host._onPanelChanged(this);
+  void onControllerChanged() => (kind == MPPanelKind.popup)
+      ? host._onPopupConfigured(this)
+      : host._onPanelChanged(this);
+
+  /// The size a popup's window had when the desktop last placed it, or null
+  /// before its first size. The other kinds don't use it.
+  Size? placedSize;
 
   /// Called once if the panel goes away by itself; see
   /// [MPWindowHost.openPanel].
@@ -478,7 +484,7 @@ class MPFlutterWindowHost extends ChangeNotifier
   MPFlutterPanel _addPanel(MPFlutterPanel panel) {
     _panels[panel.panelID] = panel;
 
-    if (panel.kind == MPPanelKind.dialog) {
+    if (panel.kind != MPPanelKind.satellite) {
       panel.controller.addListener(panel.onControllerChanged);
     }
 
@@ -506,6 +512,57 @@ class MPFlutterWindowHost extends ChangeNotifier
     _updatePopupsVisibility();
   }
 
+  /// Places a popup again when it grows, as it could then go past the edge of
+  /// the screen: the desktop places it only when it is shown. After getting
+  /// smaller, it can grow back where it is.
+  void _onPopupConfigured(MPFlutterPanel panel) {
+    final BaseWindowController controller = panel.controller;
+
+    if ((controller is! PopupWindowController) || controller.isDestroyed) {
+      return;
+    }
+
+    /// A popup gets its first size just before the desktop places it. Now and
+    /// then it was already placed, with the size GTK gives an empty window.
+    panel.placedSize ??= (controller.offsetFromParent == Offset.zero)
+        ? controller.contentSize
+        : Size.zero;
+
+    /// Not while GTK tells the window's new size.
+    if (_hasOutgrownItsPlace(panel)) {
+      Timer.run(() => _placePopupAgain(panel));
+    }
+  }
+
+  /// A hidden popup gets its place when it is shown again.
+  bool _hasOutgrownItsPlace(MPFlutterPanel panel) {
+    final Size? placedSize = panel.placedSize;
+
+    if ((placedSize == null) ||
+        panel.controller.isDestroyed ||
+        _hiddenPopupIDs.contains(panel.panelID)) {
+      return false;
+    }
+
+    final Size size = panel.controller.contentSize;
+
+    return (size.width > placedSize.width) || (size.height > placedSize.height);
+  }
+
+  void _placePopupAgain(MPFlutterPanel panel) {
+    final BaseWindowController controller = panel.controller;
+
+    if ((controller is PopupWindowController) && _hasOutgrownItsPlace(panel)) {
+      _setPopupVisible(controller, isVisible: false);
+      _showPopup(panel, controller);
+    }
+  }
+
+  void _showPopup(MPFlutterPanel panel, PopupWindowController controller) {
+    panel.placedSize = controller.contentSize;
+    _setPopupVisible(controller, isVisible: true);
+  }
+
   /// Keeps the popups, sub-panels on Linux, visible only while a window of
   /// their group is active: their workspace window or one of its panels.
   /// The desktop keeps a popup in front of every program's windows, also of
@@ -526,7 +583,7 @@ class MPFlutterWindowHost extends ChangeNotifier
       if (_isGroupActive(panel.owner)) {
         if (isHidden) {
           _hiddenPopupIDs.remove(panel.panelID);
-          _setPopupVisible(controller, isVisible: true);
+          _showPopup(panel, controller);
         }
       } else if (!isHidden) {
         isAnyToHide = true;
@@ -736,7 +793,7 @@ class MPFlutterWindowHost extends ChangeNotifier
     _panels.remove(panelID);
     _hiddenPopupIDs.remove(panelID);
 
-    if (panel.kind == MPPanelKind.dialog) {
+    if (panel.kind != MPPanelKind.satellite) {
       panel.controller.removeListener(panel.onControllerChanged);
     }
 

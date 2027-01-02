@@ -294,8 +294,19 @@ class MPFakePopupWindowController extends PopupWindowController {
   }) : _parent = parent,
        super.empty();
 
+  Size? _size;
+
   @override
-  Size get contentSize => constraints.biggest;
+  Size get contentSize => _size ?? constraints.biggest;
+
+  /// The system telling the window's new [size], once its content got it.
+  void simulateSize(Size size) {
+    _size = size;
+    notifyListeners();
+  }
+
+  /// Whether something still listens to this window.
+  bool get isListenedTo => hasListeners;
 
   @override
   void destroy() {
@@ -325,6 +336,7 @@ class MPFakePopupWindowController extends PopupWindowController {
     this.positioner = positioner ?? this.positioner;
   }
 
+  /// Zero until the desktop has placed the window.
   @override
-  Offset get offsetFromParent => Offset.zero;
+  Offset offsetFromParent = Offset.zero;
 }
