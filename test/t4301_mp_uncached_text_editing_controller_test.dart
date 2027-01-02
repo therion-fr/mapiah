@@ -37,8 +37,7 @@ String _leadOf(String text) {
 }
 
 /// The engine keeps the layout of a text unless it starts as the last one it
-/// kept. What it keeps can't be seen from Dart: `check-shell.mjs` measures the
-/// memory in a browser.
+/// kept. What it keeps can't be seen from Dart.
 void main() {
   THTestAux.ensureTestEnvironment();
 
