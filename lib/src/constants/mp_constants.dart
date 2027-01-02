@@ -912,8 +912,8 @@ const double mpTabDropMarkerSpace = 40;
 /// window has a whole number of pixels, so it can lose up to one.
 const double mpPanelSizeRoundingMargin = 1;
 
-/// Left free of the screen by the largest popped-out overlay window, for its
-/// title bar and the taskbar.
+/// Left free of the screen by the largest popped-out overlay window, and by the
+/// largest option window on Linux, for the title bar and the taskbar.
 const double mpPanelScreenMargin = 100;
 const double mpSwitchScaleFactor = 0.7;
 const int mpTileWidgetOnHoverAlpha = 50;
@@ -937,8 +937,9 @@ const double mpOverlayWindowWithBottomMinWidth = 240;
 const double mpCompactHelpDialogMaxWidth = 640;
 
 /// The largest second-level window of a popped-out overlay window (phase 3A,
-/// step 7C2) shown as a popup, which fits its content up to it. Only the
-/// screen limits a satellite window, which fits its content too.
+/// step 7C2) on macOS, which fits its content up to it. Only the screen limits
+/// it on Windows and Linux, where it fits its content too: see
+/// `MPDisplayAux.largestPanelSizeOn` for Linux.
 const Size mpSubPanelMaxSize = Size(320, 480);
 
 /// On Linux, how long no window of a popup's group may be active before the

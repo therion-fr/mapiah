@@ -1006,6 +1006,52 @@ void main() {
       }
     }
 
+    testWidgets('on Linux, the scale of a scrap with eight values stays within '
+        'its largest size in a window without a limit (200 %)', (
+      WidgetTester tester,
+    ) async {
+      const Size maxSize = Size(1300, 900);
+      const THCommandOptionType type = THCommandOptionType.scrapScale;
+
+      await pumpPageWithDefaultOptions(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      overlayWindowController.showOptionChoicesOverlayWindow(
+        outerAnchorPosition: rowEdge,
+        optionInfo: MPOptionInfo(type: type, state: MPOptionStateType.unset),
+        fromPoppedOutType: MPWindowType.defaultOptions,
+      );
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = maxSize;
+      await tester.pumpWidget(
+        OverflowBox(
+          key: UniqueKey(),
+          alignment: Alignment.topLeft,
+          minWidth: 0,
+          minHeight: 0,
+          maxWidth: maxSize.width * 10,
+          maxHeight: maxSize.height * 10,
+          child: MPContentSizedPanelWidget(
+            maxSize: maxSize,
+            child: MPMaterialAppWidget(
+              navigatorKey: GlobalKey<NavigatorState>(),
+              home: Builder(builder: host.subPanels.last.builder),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Radio<String>).last);
+      await tester.pumpAndSettle();
+
+      final Size size = tester.getSize(find.byType(MPContentSizedPanelWidget));
+
+      expect(find.byType(TextField), findsNWidgets(9));
+      expect(size.width, lessThanOrEqualTo(maxSize.width));
+      expect(size.height, lessThanOrEqualTo(maxSize.height));
+      await expectUsable(tester, type);
+    });
+
     testWidgets('hiding it closes the sub-panel', (WidgetTester tester) async {
       await pumpPageWithDefaultOptions(tester);
       showPLATypesFromPanel();

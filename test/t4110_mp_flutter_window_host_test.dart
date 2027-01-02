@@ -117,6 +117,9 @@ void main() {
   /// The windows given a parent on Linux, with it.
   late List<(BaseWindowController, BaseWindowController)> gtkParents;
 
+  /// The windows whose screen was asked for.
+  late List<BaseWindowController> screenAsked;
+
   /// Each time a popup was shown (true) or hidden (false).
   late List<bool> popupVisibility;
   late MPFakeWindowController mainController;
@@ -146,8 +149,14 @@ void main() {
     placer = _FakePanelPlacer();
     gtkParents = <(BaseWindowController, BaseWindowController)>[];
     popupVisibility = <bool>[];
+    screenAsked = <BaseWindowController>[];
     host = MPFlutterWindowHost(
       macOSPlacer: placer,
+      screenSizeOf: (BaseWindowController controller) {
+        screenAsked.add(controller);
+
+        return const Size(1400, 1000);
+      },
       destroyWindow: (BaseWindowController controller) {
         closed.add(controller);
         MPGtkWindowCloser.destroy(controller);
@@ -992,6 +1001,39 @@ void main() {
       expect(host.panels.last.owner, main);
     });
 
+    for (final TargetPlatform platform in <TargetPlatform>[
+      TargetPlatform.linux,
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    ]) {
+      test('only on Linux is the content of a sub-panel limited to the screen '
+          'of its panel (${platform.name})', () {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+        openParent();
+        host.openSubPanel(
+          parent: host.panels.single,
+          anchorRect: rowAnchor,
+          builder: panelContent,
+          onClosed: () {},
+        );
+
+        expect(host.panels.first.maxContentSize, isNull);
+
+        if (platform == TargetPlatform.linux) {
+          const Size maxSize = Size(1300, 900);
+
+          expect(screenAsked, <BaseWindowController>[dialogs.single]);
+          expect(host.panels.last.maxContentSize, maxSize);
+          expect(popups.single.constraints, BoxConstraints.loose(maxSize));
+        } else {
+          expect(screenAsked, isEmpty);
+          expect(host.panels.last.maxContentSize, isNull);
+        }
+      });
+    }
+
     testWidgets('a popup hides, without closing, while no window of its group '
         'is active, and comes back with one', (WidgetTester tester) async {
       openParent();
@@ -1028,6 +1070,141 @@ void main() {
 
       expect(popupVisibility, <bool>[false, true]);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+    group('a popup', () {
+      const Size size = Size(300, 200);
+      const Size largerSize = Size(400, 200);
+      const List<bool> placedAgain = <bool>[false, true];
+      final TargetPlatformVariant linux = TargetPlatformVariant.only(
+        TargetPlatform.linux,
+      );
+
+      /// Opens a popup, which gets [size], as the desktop places it.
+      MPFakePopupWindowController openPopup() {
+        openParent();
+        dialogs.single.simulateActivation(true);
+        host.openSubPanel(
+          parent: host.panels.single,
+          anchorRect: rowAnchor,
+          builder: panelContent,
+          onClosed: () {},
+        );
+
+        return popups.single
+          ..simulateSize(size)
+          ..offsetFromParent = const Offset(0, 50);
+      }
+
+      testWidgets('keeps its place when it opens, and is placed once when it '
+          'grows', (WidgetTester tester) async {
+        final MPFakePopupWindowController popup = openPopup();
+
+        await tester.pump(Duration.zero);
+
+        expect(popupVisibility, isEmpty);
+
+        popup
+          ..simulateSize(const Size(350, 200))
+          ..simulateSize(largerSize);
+
+        expect(popupVisibility, isEmpty, reason: 'not while GTK tells it');
+
+        await tester.pump(Duration.zero);
+
+        expect(popupVisibility, placedAgain);
+
+        popup.simulateSize(largerSize);
+        await tester.pump(Duration.zero);
+
+        expect(popupVisibility, placedAgain);
+
+        popup.simulateSize(const Size(400, 201));
+        await tester.pump(Duration.zero);
+
+        expect(popupVisibility, <bool>[...placedAgain, ...placedAgain]);
+      }, variant: linux);
+
+      testWidgets('keeps its place when it gets smaller, then grows back', (
+        WidgetTester tester,
+      ) async {
+        final MPFakePopupWindowController popup = openPopup()
+          ..simulateSize(const Size(200, 100));
+
+        await tester.pump(Duration.zero);
+        popup.simulateSize(size);
+        await tester.pump(Duration.zero);
+
+        expect(popupVisibility, isEmpty);
+      }, variant: linux);
+
+      testWidgets(
+        'already placed when it gets its first size is placed again',
+        (WidgetTester tester) async {
+          openParent();
+          dialogs.single.simulateActivation(true);
+          host.openSubPanel(
+            parent: host.panels.single,
+            anchorRect: rowAnchor,
+            builder: panelContent,
+            onClosed: () {},
+          );
+          popups.single
+            ..offsetFromParent = const Offset(0, 50)
+            ..simulateSize(size);
+          await tester.pump(Duration.zero);
+
+          expect(popupVisibility, placedAgain);
+        },
+        variant: linux,
+      );
+
+      testWidgets('closed as it grows is left alone', (
+        WidgetTester tester,
+      ) async {
+        final MPFakePopupWindowController popup = openPopup()
+          ..simulateSize(largerSize);
+
+        expect(popup.isListenedTo, isTrue);
+
+        host.panels.last.close();
+        await tester.pump(Duration.zero);
+
+        expect(popupVisibility, isEmpty);
+        expect(popup.isListenedTo, isFalse);
+      }, variant: linux);
+
+      testWidgets('that grows while hidden is only placed when it is shown '
+          'again, for its size then', (WidgetTester tester) async {
+        final MPFakePopupWindowController popup = openPopup();
+
+        dialogs.single.simulateActivation(false);
+        await tester.pump(mpPopupHideDelay * 2);
+        popup.simulateSize(largerSize);
+        await tester.pump(Duration.zero);
+
+        expect(popupVisibility, <bool>[false]);
+
+        dialogs.single.simulateActivation(true);
+        popup.simulateSize(largerSize);
+        await tester.pump(Duration.zero);
+
+        expect(popupVisibility, placedAgain);
+
+        /// Shown again when smaller, it is placed for that size.
+        popup.simulateSize(size);
+        dialogs.single.simulateActivation(false);
+        await tester.pump(mpPopupHideDelay * 2);
+        dialogs.single.simulateActivation(true);
+        popup.simulateSize(largerSize);
+        await tester.pump(Duration.zero);
+
+        expect(popupVisibility, <bool>[
+          ...placedAgain,
+          ...placedAgain,
+          ...placedAgain,
+        ]);
+      }, variant: linux);
+    });
 
     test('panels and sub-panels lose the title bar; the content moves a '
         'panel, unless the system refuses, but never a sub-panel', () {

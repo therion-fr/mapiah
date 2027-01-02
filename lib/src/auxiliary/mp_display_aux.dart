@@ -3,6 +3,7 @@
 import 'dart:ui';
 
 import 'package:mapiah/src/auxiliary/mp_platform.dart';
+import 'package:mapiah/src/constants/mp_constants.dart';
 
 /// The size of a screen in the pixels window sizes are given in.
 class MPDisplayAux {
@@ -25,5 +26,14 @@ class MPDisplayAux {
     required bool isLinux,
   }) {
     return isLinux ? size : size / devicePixelRatio;
+  }
+
+  /// The size of the largest panel on a screen of [screenSize], which keeps
+  /// [mpPanelScreenMargin] free.
+  static Size largestPanelSizeOn(Size screenSize) {
+    return Size(
+      screenSize.width - mpPanelScreenMargin,
+      screenSize.height - mpPanelScreenMargin,
+    );
   }
 }
