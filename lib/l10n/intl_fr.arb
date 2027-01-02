@@ -42,7 +42,7 @@
   "autosaveRecoveryProjectMissing": "Le fichier principal du projet n'existe plus. Ses fichiers texte seront enregistrés à côté des originaux, avec .recovered dans leur nom.",
   "autosaveRecoveryRecover": "Récupérer",
   "buttonClose": "Fermer",
-  "cannotSplitAreaBorderLine": "Impossible de couper une ligne qui fait partie du contour d'une aire",
+  "cannotSplitAreaBorderLine": "Impossible de couper une ligne de contour d'une aire",
   "commandLineHelp": "Utilisation : mapiah [options] [fichiers]\n\nFichiers : dessins (.th2) et projets (fichiers de configuration) à ouvrir.\n\nOptions :\n  --th2 <fichier>                    Ouvre un dessin. À répéter pour d'autres.\n  --thconfig <fichier>               Ouvre un projet et lance Therion dessus.\n  --therion_run_parameters <options> Donne à Therion des options en plus.\n  --new_instance                     Démarre un autre Mapiah.\n  --ide_bridge <hôte:port>           Relie à un IDE, qui l'ajoute lui-même.\n  -h, --help                         Affiche cette aide.\n  --version                          Affiche la version de Mapiah.",
   "commandLineUnknownOption": "Mapiah : option inconnue ignorée : {option}. Voir mapiah --help.",
   "coordinateSystemsDialogTitle": "Systèmes de coordonnées",

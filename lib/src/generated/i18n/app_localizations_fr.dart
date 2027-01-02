@@ -187,7 +187,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cannotSplitAreaBorderLine =>
-      'Impossible de couper une ligne qui fait partie du contour d\'une aire';
+      'Impossible de couper une ligne de contour d\'une aire';
 
   @override
   String get commandLineHelp =>

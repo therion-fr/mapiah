@@ -188,7 +188,9 @@ void main() {
     );
 
     controller.setContent(_longDrawing(end: ''));
-    while (MPSlicedWork.pauseCount == 0) {
+
+    /// On a slow computer, the first pause comes before the parsing starts.
+    while ((MPSlicedWork.pauseCount == 0) || scratches.isEmpty) {
       await Future<void>.delayed(const Duration(milliseconds: 1));
     }
 
