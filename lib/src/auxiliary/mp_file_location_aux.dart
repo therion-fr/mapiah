@@ -11,6 +11,13 @@ import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The clipboard didn't take the paths of these files.
+class MPCopyPathsFailure implements Exception {
+  final List<String> paths;
+
+  const MPCopyPathsFailure(this.paths);
+}
+
 /// Where a file is on disk: what the right-click menus of the project
 /// tree's file rows and of the tabs offer. See
 /// `docs/plans/2027-01-01-project-file-locations.md`, decisions 2 to 4.
@@ -25,31 +32,35 @@ class MPFileLocationAux {
   /// Whether a screen reader leaves out the path that a row of the project
   /// tree has as tooltip. A browser reads it before the name of the row, which
   /// would come last, after a long path. _Copy path_ still gives it.
-  static bool get isPathTooltipSilent => MPPlatform.isWeb;
+  /// Tests replace it.
+  static bool Function() isPathTooltipSilent = () => MPPlatform.isWeb;
 
   /// _Copy path_ and _Open containing folder_, for the file [path] of the
   /// row or tab [rowId]. [pathsToCopy] has the files to copy the paths of
-  /// when they aren't only [path].
+  /// when they aren't only [path]. None for a drawing without a file, whose
+  /// name isn't a path.
   static List<Widget> menuItems({
     required String rowId,
     required String path,
     required AppLocalizations appLocalizations,
     List<String>? pathsToCopy,
-  }) => <Widget>[
-    _copyPathMenuItem(
-      rowId: rowId,
-      paths: pathsToCopy ?? <String>[path],
-      appLocalizations: appLocalizations,
-    ),
-    if (canOpenFolders())
-      MenuItemButton(
-        key: ValueKey('MPFileLocationOpenFolder|$rowId'),
-        onPressed: MPFileManagerAux.instance.canOpenContainingFolder(path)
-            ? () => unawaited(MPDialogAux.openContainingFolder(path))
-            : null,
-        child: Text(appLocalizations.projectTreeOpenContainingFolder),
-      ),
-  ];
+  }) => path.startsWith(mpNewFilePrefix)
+      ? const <Widget>[]
+      : <Widget>[
+          _copyPathMenuItem(
+            rowId: rowId,
+            paths: pathsToCopy ?? <String>[path],
+            appLocalizations: appLocalizations,
+          ),
+          if (canOpenFolders())
+            MenuItemButton(
+              key: ValueKey('MPFileLocationOpenFolder|$rowId'),
+              onPressed: MPFileManagerAux.instance.canOpenContainingFolder(path)
+                  ? () => unawaited(MPDialogAux.openContainingFolder(path))
+                  : null,
+              child: Text(appLocalizations.projectTreeOpenContainingFolder),
+            ),
+        ];
 
   /// _Copy path_ and _Open folder_, for the folder [path] of the row
   /// [rowId].
@@ -102,6 +113,7 @@ class MPFileLocationAux {
         error: error,
         stackTrace: stackTrace,
       );
+      MPLocator().mpErrorReporter?.call(MPCopyPathsFailure(paths));
     }
   }
 }

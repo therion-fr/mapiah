@@ -131,6 +131,33 @@ void main() {
     expect(stored(), <String>['folder:${inTemp('new.thconfig')}']);
   });
 
+  test('projects of two scopes with the same root file have their own '
+      'choices', () async {
+    addTearDown(() => locator.mpProjectScope = '');
+
+    final String one = inTemp('one.thconfig');
+
+    await project.openProject(one);
+    locator.mpProjectScope = 'club/a:';
+    views.choose(folder);
+    locator.mpProjectScope = 'club/b:';
+    expect(views.view, structure);
+    views.choose(structure);
+    locator.mpProjectScope = 'club/a:';
+    expect(views.view, folder);
+    expect(stored(), <String>[
+      'folder:club/a:$one',
+      'projectStructure:club/b:$one',
+    ]);
+
+    await project.renameProjectFile(filePath: one, newName: 'new.thconfig');
+    expect(views.view, folder);
+    expect(stored(), <String>[
+      'projectStructure:club/b:$one',
+      'folder:club/a:${inTemp('new.thconfig')}',
+    ]);
+  });
+
   test('after Save as of the root file, both files have the choice', () async {
     final String one = inTemp('one.thconfig');
     final String saved = inTemp('saved.thconfig');

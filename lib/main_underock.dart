@@ -48,6 +48,7 @@ Future<void> main() async {
       mapiah.mpLocator
         ..mpFileSystem = ready.fileSystem
         ..mpTherionBackend = ready.therionBackend
+        ..mpProjectScope = host.projectScope
         ..mpDoubleSettingDefaults = mpUnderockDoubleSettingDefaults
         ..mpBoolSettingDefaults = mpUnderockBoolSettingDefaults
         ..mpImagePicker = ready.imagePicker

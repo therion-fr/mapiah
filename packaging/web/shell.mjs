@@ -99,6 +99,10 @@ frame.id = 'frame';
 frame.title = 'Mapiah';
 frame.src = '/mapiah/';
 frame.tabIndex = -1;
+// A click in the frame asks for the focus, also during the start.
+frame.addEventListener('load', () => {
+  frame.contentWindow.addEventListener('pointerdown', () => { isStarting = false; }, true);
+});
 frame.width = 1100;
 frame.height = 700;
 document.getElementById('before').focus();

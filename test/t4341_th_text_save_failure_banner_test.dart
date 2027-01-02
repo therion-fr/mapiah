@@ -20,6 +20,7 @@ import 'package:mapiah/src/widgets/th_text_editor_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import 'mp_shortcut_test_aux.dart';
 import 'th2_text_mode_test_aux.dart';
 import 'th_project_controller_test_aux.dart';
 import 'th_test_aux.dart';
@@ -122,9 +123,9 @@ void main() {
         'the button of the toolbar': (WidgetTester tester) =>
             tester.tap(find.byIcon(Icons.save_outlined)),
         'Ctrl+S': (WidgetTester tester) async {
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+          await tester.sendKeyDownEvent(MPShortcutTestAux.mainModifier);
           await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+          await tester.sendKeyUpEvent(MPShortcutTestAux.mainModifier);
         },
       };
 

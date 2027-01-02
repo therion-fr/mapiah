@@ -193,6 +193,9 @@ class _THProjectUnincludedFileRowWidgetState
         MPNewProjectFileAux.typeOfPath(row.path) == MPNewProjectFileType.th2;
     final THProjectTreeMetrics metrics = THProjectTreeMetrics.of(context);
 
+    /// The screen reader then reads the rest of the tooltip after the name.
+    final bool isPathSilent = MPFileLocationAux.isPathTooltipSilent();
+
     /// With an enlarged text, a button that comes and goes would change the
     /// lines of the name, and the height of the row under the pointer.
     final bool showsButton = _isHovered || _isSelected || metrics.isEnlarged;
@@ -211,30 +214,39 @@ class _THProjectUnincludedFileRowWidgetState
               : Colors.transparent,
           child: InkWell(
             onTap: () => _onTap(context),
-            child: Tooltip(
-              message:
-                  '${row.path}$mpUnixLineBreak'
-                  '${appLocalizations.projectTreeUnincludedTooltip}',
-              child: THProjectTreeRowShellWidget(
-                depth: row.depth,
-                leading: <Widget>[
-                  _buildExpandControl(metrics, colorScheme),
-                  Icon(
-                    isTH2 ? Icons.draw_outlined : Icons.description_outlined,
-                    size: metrics.iconSize,
-                    color: dimmed,
+            child: Semantics(
+              hint: isPathSilent
+                  ? appLocalizations.projectTreeUnincludedTooltip
+                  : null,
+              child: Tooltip(
+                message:
+                    '${row.path}$mpUnixLineBreak'
+                    '${appLocalizations.projectTreeUnincludedTooltip}',
+                excludeFromSemantics: isPathSilent,
+                child: THProjectTreeRowShellWidget(
+                  depth: row.depth,
+                  leading: <Widget>[
+                    _buildExpandControl(metrics, colorScheme),
+                    Icon(
+                      isTH2 ? Icons.draw_outlined : Icons.description_outlined,
+                      size: metrics.iconSize,
+                      color: dimmed,
+                    ),
+                  ],
+                  name: Text(
+                    row.label,
+                    maxLines: metrics.nameMaxLines,
+                    overflow: metrics.nameOverflow,
+                    style: TextStyle(
+                      color: dimmed,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
-                ],
-                name: Text(
-                  row.label,
-                  maxLines: metrics.nameMaxLines,
-                  overflow: metrics.nameOverflow,
-                  style: TextStyle(color: dimmed, fontStyle: FontStyle.italic),
+                  trailing: <Widget>[
+                    if (showsButton)
+                      _buildIncludeButton(metrics, appLocalizations),
+                  ],
                 ),
-                trailing: <Widget>[
-                  if (showsButton)
-                    _buildIncludeButton(metrics, appLocalizations),
-                ],
               ),
             ),
           ),

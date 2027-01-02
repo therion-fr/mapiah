@@ -2,6 +2,7 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:async';
 
+import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/mp_settings_controller.dart';
 import 'package:mapiah/src/controllers/th_project_controller.dart';
@@ -15,7 +16,8 @@ import 'package:mobx/mobx.dart';
 ///
 /// The choices are kept only in the `Internal_ProjectTreeViews` setting, one
 /// text per project, the one changed last at the end: the view's name, a
-/// colon and the path of the project's root file. See
+/// colon and the path of the project's root file, after
+/// [MPLocator.mpProjectScope]. See
 /// `docs/plans/2027-01-01-project-file-locations.md`, decisions 15 and 16.
 class MPProjectTreeViewController {
   final MPSettingsController _settingsController;
@@ -53,7 +55,7 @@ class MPProjectTreeViewController {
       ..getTrigger(MPSettingID.Internal_ProjectTreeViews)
       ..getTrigger(MPSettingID.ProjectTree_DefaultView);
 
-    return _choices()[_projectController.rootConfigPath] ??
+    return _choices()[_keyOf(_projectController.rootConfigPath)] ??
         (_settingsController.getEnumWithDefault(
           MPSettingID.ProjectTree_DefaultView,
         ) as MPProjectTreeView);
@@ -75,12 +77,18 @@ class MPProjectTreeViewController {
       return;
     }
 
+    final String key = _keyOf(rootPath);
+
     _save(
       _choices()
-        ..remove(rootPath)
-        ..[rootPath] = view,
+        ..remove(key)
+        ..[key] = view,
     );
   }
+
+  /// What a choice is kept under, for the project of root file [rootPath].
+  static String _keyOf(String rootPath) =>
+      '${MPLocator().mpProjectScope}$rootPath';
 
   /// The root file [oldPath] of a project was renamed to [newPath]: its
   /// choice goes with it.
@@ -98,8 +106,10 @@ class MPProjectTreeViewController {
     }
 
     final Map<String, MPProjectTreeView> choices = _choices();
-    final MPProjectTreeView? choice = choices[oldPath];
-    final bool hadNewChoice = choices.remove(newPath) != null;
+    final String oldKey = _keyOf(oldPath);
+    final String newKey = _keyOf(newPath);
+    final MPProjectTreeView? choice = choices[oldKey];
+    final bool hadNewChoice = choices.remove(newKey) != null;
 
     if ((choice == null) && !hadNewChoice) {
       return;
@@ -107,16 +117,16 @@ class MPProjectTreeViewController {
 
     if (choice != null) {
       if (!keepsOld) {
-        choices.remove(oldPath);
+        choices.remove(oldKey);
       }
 
-      choices[newPath] = choice;
+      choices[newKey] = choice;
     }
 
     _save(choices);
   }
 
-  /// The stored choices by root file, the one changed last at the end.
+  /// The stored choices by key ([_keyOf]), the one changed last at the end.
   /// Entries this version can't read are left out.
   Map<String, MPProjectTreeView> _choices() {
     final Map<String, MPProjectTreeView> choices =
@@ -135,12 +145,12 @@ class MPProjectTreeViewController {
 
       final MPProjectTreeView? view =
           viewsByName[entry.substring(0, separator)];
-      final String rootPath = entry.substring(
+      final String key = entry.substring(
         separator + mpProjectTreeViewSeparator.length,
       );
 
-      if ((view != null) && rootPath.isNotEmpty) {
-        choices[rootPath] = view;
+      if ((view != null) && key.isNotEmpty) {
+        choices[key] = view;
       }
     }
 

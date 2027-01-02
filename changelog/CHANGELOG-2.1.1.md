@@ -55,10 +55,17 @@
   * With a text above 100 %, each round button over a small drawing can be seen and clicked, as at 200 % in a window of 600 x 700 pixels. Some were under others or out of the drawing. The buttons of the top right corner go to more rows when they lack room, and don't move with the mode. Those for the selection or tool then go below them, where they scroll. When all fit in their usual places, and at 100 % and below, nothing changes. The help pages (EN/PT/FR) say it. Added `t4330`, and tests to `t4312`, and changed three of `t4312`.
   * A new drawing in an encoding other than UTF-8, such as ISO8859-1 or CP1252, is now written in the encoding its `encoding` line names. It was written in UTF-8, so Mapiah and Therion read its accented letters as two wrong characters. Added tests to `t3958`, `t4047` and `t4234`.
   * Typing in a long text no longer fills the memory. Flutter's graphics engine kept the layout of the whole file at each key, for about the last hundred texts: in a file of 20,000 lines, Mapiah took more than 6 GB on Linux after 60 keys, and stopped after about 25 keys in a browser. It now takes the same memory however long one types. Added `t4333` and a step to `packaging/web/check-shell.mjs`.
-  * In the online version, the right-click menus of the files and the folders offer only _Copy path_, as a browser has no file manager to open their folder in. Added a test to `t4300`.
-  * In the online version, a screen reader reads only the name of a file or a folder in the project tree, not its full path before it.
+  * In the online version, the right-click menus of the files and the folders have neither _Open containing folder_ nor _Open folder_, as a browser has no file manager to open their folder in. The help of the tabs no longer describes them there. Added a test to `t4300`.
+  * In the online version, a screen reader reads only the name of a file or a folder in the project tree, not its full path before it. For a file not included in the project, it then says that Therion doesn't read it. Added a test to `t4288`.
+  * In the online version, each repository keeps its own choice of how the project tree is shown. Two repositories whose root files have the same path shared it. Added a test to `t4290`.
+  * In the online version, a renamed file keeps its rows open in the project tree by folder too. Added a test to `t4320`.
+  * In the online version, a folder whose name has a colon shows with the folders above it in the project tree by folder. Added a test to `t4291`.
+  * In the online version, when the browser doesn't let _Copy path_ copy, a message says so and shows the path. Added a test to `t4318`.
+  * The right-click menu of a new drawing, which has no file yet, no longer offers to copy its path or to open its folder. Added a test to `t4300`.
   * French: the texts of 2.1.0 are translated, such as the project tree by folder, _Afficher l'arbre du projet par dossier_, _Copier le chemin_ and _Ouvrir le dossier du fichier_, with their help.
 * Infrastructure maintenance:
+  * `t4235`, `t4305`, `t4308`, `t4312`, `t4331` and `t4341` pass when the tests run as macOS, and `t4285` also checks the dots of the project tree with a text at 200 %.
+  * The test shell of `packaging/web/` no longer takes the focus back after a click in Mapiah during its start, as the shell of Underock. In Firefox, this closed a menu just opened. The step that copies the text of the failure page now checks what is copied in Chromium, where nothing was.
   * `t4192` waits until the _New project_ dialog opens, instead of for a fixed time, too short on a slow computer: it stopped the macOS build of 2.1.0 in Codemagic.
   * Added `benchmark/text_editor_typing_benchmark.dart`, which measures the work of each key typed in a large `.th` file, and apart that of Flutter's text field alone.
   * Regenerated `mp_workspace_window_controller.g.dart`, which lacked `toggleProjectTreeView`, so this method didn't run as a single MobX action.

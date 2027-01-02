@@ -37,7 +37,7 @@ class THProjectFolderRowWidget extends StatelessWidget {
               mpLocator.thProjectTreeUIController.toggleExpanded(row.rowId),
           child: Tooltip(
             message: row.folder.path,
-            excludeFromSemantics: MPFileLocationAux.isPathTooltipSilent,
+            excludeFromSemantics: MPFileLocationAux.isPathTooltipSilent(),
             child: THProjectTreeRowShellWidget(
               depth: row.depth,
               leading: <Widget>[

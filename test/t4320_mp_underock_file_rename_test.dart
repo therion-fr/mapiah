@@ -7,6 +7,8 @@ import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th_project_tree_ui_controller.dart';
 import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
+import 'package:mapiah/src/controllers/types/mp_project_tree_view.dart';
+import 'package:mapiah/src/controllers/types/mp_setting_type.dart';
 import 'package:mapiah/src/controllers/types/mp_window_type.dart';
 import 'package:mapiah/src/elements/command_options/th_command_option.dart';
 import 'package:mapiah/src/elements/th_element.dart';
@@ -149,6 +151,30 @@ void main() {
       final String from = aux.fileSystem.pathOf('a.th');
       final String to = aux.fileSystem.pathOf('c.th');
 
+      tree
+        ..expand('file:$from')
+        ..expand('survey:$from:1');
+      expect(await rename('a.th', 'c.th'), isNull);
+      expect(tree.isExpanded('file:$to'), isTrue);
+      expect(tree.isExpanded('survey:$to:1'), isTrue);
+      expect(tree.isExpanded('file:$from'), isFalse);
+    });
+
+    test('keeps its rows open in the tree by folder', () async {
+      await start();
+
+      final THProjectTreeUIController tree = locator.thProjectTreeUIController;
+      final String from = aux.fileSystem.pathOf('a.th');
+      final String to = aux.fileSystem.pathOf('c.th');
+
+      await locator.mpProjectTreeViewController.loaded;
+      locator.mpProjectTreeViewController.choose(MPProjectTreeView.folder);
+      addTearDown(
+        () => locator.mpSettingsController.resetStringList(
+          MPSettingID.Internal_ProjectTreeViews,
+        ),
+      );
+      expect(tree.isByFolder, isTrue);
       tree
         ..expand('file:$from')
         ..expand('survey:$from:1');

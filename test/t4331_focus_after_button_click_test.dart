@@ -6,6 +6,7 @@ import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'mp_shortcut_test_aux.dart';
 import 'th2_file_tabs_page_test_aux.dart';
 import 'th2_text_mode_test_aux.dart';
 import 'th_test_aux.dart';
@@ -45,11 +46,11 @@ void main() {
     bool withControl = false,
   }) async {
     if (withControl) {
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(MPShortcutTestAux.mainModifier);
     }
     await tester.sendKeyEvent(key);
     if (withControl) {
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyUpEvent(MPShortcutTestAux.mainModifier);
     }
     await tester.pumpAndSettle();
   }

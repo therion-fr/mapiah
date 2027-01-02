@@ -11,6 +11,7 @@ import 'package:mapiah/src/auxiliary/mp_version_check_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_local_therion_backend.dart';
 import 'package:mapiah/src/auxiliary/mp_system_open_files_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_therion_backend.dart';
+import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/mp_autosave_controller.dart';
 import 'package:mapiah/src/controllers/mp_settings_controller.dart';
 import 'package:mapiah/src/controllers/mp_telemetry_controller.dart';
@@ -132,6 +133,17 @@ void main() {
     expect(entryCounts(), <int>[2, 2]);
     MPFileLocationAux.canOpenFolders = () => false;
     expect(entryCounts(), <int>[1, 1]);
+  });
+
+  test('a drawing without a file has no path to copy', () {
+    expect(
+      MPFileLocationAux.menuItems(
+        rowId: 'row',
+        path: '${mpNewFilePrefix}_1',
+        appLocalizations: mpLocator.appLocalizations,
+      ),
+      isEmpty,
+    );
   });
 
   group('telemetry', () {

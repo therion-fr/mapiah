@@ -57,6 +57,17 @@ void main() {
       expect(build(<String>[]), isEmpty);
     });
 
+    test('a folder with a colon in its name, in a browser', () {
+      const String root = 'https://exemple.test';
+      final THProjectFolder top = build(<String>[
+        '$root/a.th',
+        '$root/survey: 2026/b.th',
+      ], context: p.url).single;
+
+      expect(top.folders.single.label, 'survey: 2026');
+      expect(top.folders.single.path, '$root/survey: 2026');
+    });
+
     test('one folder', () {
       final List<THProjectFolder> folders = build(<String>[
         '/home/me/cave/thconfig',

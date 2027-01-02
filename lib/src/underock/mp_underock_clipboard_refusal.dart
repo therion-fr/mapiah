@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
 import 'package:flutter/services.dart';
+import 'package:mapiah/src/auxiliary/mp_file_location_aux.dart';
 import 'package:mapiah/src/underock/mp_underock_messages.dart';
 import 'package:mapiah/src/underock/mp_underock_notice.dart';
 
@@ -19,6 +20,8 @@ class MPUnderockClipboardRefusal {
     final String? message = switch (error) {
       PlatformException(code: _copyCode) => MPUnderockMessages.copyRefused,
       PlatformException(code: _pasteCode) => MPUnderockMessages.pasteRefused,
+      MPCopyPathsFailure(:final List<String> paths) =>
+        MPUnderockMessages.copyPathsRefused(paths),
       _ => null,
     };
 

@@ -136,14 +136,21 @@ abstract final class MPUnderockMovedEditor {
   /// The ids of the rows of a file have its path: `file:<path>`, or
   /// `survey:<path>:<line>`.
   static void _moveExpandedRows({required String from, required String to}) {
-    for (final String id in _tree.expandedNodeIds.toList()) {
-      final int start = id.indexOf(':') + 1;
-      final String place = id.substring(start);
+    for (final Set<String> expandedIds in <Set<String>>[
+      _tree.expandedNodeIds,
+      _tree.expandedNodeIdsByFolder,
+    ]) {
+      for (final String id in expandedIds.toList()) {
+        final int start = id.indexOf(':') + 1;
+        final String place = id.substring(start);
 
-      if ((place == from) || place.startsWith('$from:')) {
-        _tree.expandedNodeIds
-          ..remove(id)
-          ..add('${id.substring(0, start)}$to${place.substring(from.length)}');
+        if ((place == from) || place.startsWith('$from:')) {
+          expandedIds
+            ..remove(id)
+            ..add(
+              '${id.substring(0, start)}$to${place.substring(from.length)}',
+            );
+        }
       }
     }
   }

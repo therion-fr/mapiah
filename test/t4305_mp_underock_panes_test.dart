@@ -2,9 +2,9 @@
 // Copyright (C) 2023- Mapiah Ltda
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
+import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/src/controllers/mp_workspace_window_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
 import 'package:mapiah/src/controllers/th_text_editor_controller.dart';
@@ -17,6 +17,7 @@ import 'package:mapiah/src/widgets/th_project_tree_node_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import 'mp_shortcut_test_aux.dart';
 import 'mp_underock_fake_browser.dart';
 import 'th2_text_mode_test_aux.dart';
 import 'th_test_aux.dart';
@@ -188,9 +189,7 @@ void main() {
     await pumpWindow(tester);
     drawing.th2FileFocusNode.requestFocus();
     await tester.pumpAndSettle();
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.f10);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await MPShortcutTestAux.press(tester, MPShortcut.openContextMenu);
     await tester.pumpAndSettle();
 
     await pressF6(tester);

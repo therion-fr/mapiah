@@ -34,6 +34,7 @@ void main() {
     WidgetTester tester, {
     bool isDirty = false,
     bool hasError = false,
+    double textScale = 1,
   }) async {
     final THProjectFileNode root = THProjectParser.loadProject(
       p.join(
@@ -71,7 +72,9 @@ void main() {
     }
 
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(280, 260);
+    tester.view.physicalSize = Size((textScale > 1) ? 600 : 280, 260);
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
@@ -133,41 +136,49 @@ void main() {
     }
   }
 
-  testWidgets(
-    'the unsaved changes dot is clear of the scrollbar and has a tooltip',
-    (WidgetTester tester) async {
-      final THProjectFileNode root = await pumpScrollingTree(
-        tester,
-        isDirty: true,
-      );
-      final Finder dot = find.byKey(
-        ValueKey('THProjectTreeNodeDirtyDot|${root.id}'),
-      );
+  for (final double textScale in <double>[1, 2]) {
+    final int percent = (textScale * 100).round();
 
-      expect(find.text('Unsaved changes'), findsNothing);
+    testWidgets(
+      'the unsaved changes dot is clear of the scrollbar and has a tooltip, '
+      'with a text at $percent %',
+      (WidgetTester tester) async {
+        final THProjectFileNode root = await pumpScrollingTree(
+          tester,
+          isDirty: true,
+          textScale: textScale,
+        );
+        final Finder dot = find.byKey(
+          ValueKey('THProjectTreeNodeDirtyDot|${root.id}'),
+        );
 
-      await expectClearOfScrollbar(tester, dot);
+        expect(find.text('Unsaved changes'), findsNothing);
 
-      expect(find.text('Unsaved changes'), findsOneWidget);
-    },
-    variant: TargetPlatformVariant.desktop(),
-  );
+        await expectClearOfScrollbar(tester, dot);
 
-  testWidgets(
-    'the error dot is clear of the scrollbar and shows its problems',
-    (WidgetTester tester) async {
-      final THProjectFileNode root = await pumpScrollingTree(
-        tester,
-        hasError: true,
-      );
-      final Finder dot = find.byKey(
-        ValueKey('THProjectTreeNodeErrorDot|${root.id}'),
-      );
+        expect(find.text('Unsaved changes'), findsOneWidget);
+      },
+      variant: TargetPlatformVariant.desktop(),
+    );
 
-      await expectClearOfScrollbar(tester, dot);
+    testWidgets(
+      'the error dot is clear of the scrollbar and shows its problems, '
+      'with a text at $percent %',
+      (WidgetTester tester) async {
+        final THProjectFileNode root = await pumpScrollingTree(
+          tester,
+          hasError: true,
+          textScale: textScale,
+        );
+        final Finder dot = find.byKey(
+          ValueKey('THProjectTreeNodeErrorDot|${root.id}'),
+        );
 
-      expect(find.textContaining('1 problem'), findsOneWidget);
-    },
-    variant: TargetPlatformVariant.desktop(),
-  );
+        await expectClearOfScrollbar(tester, dot);
+
+        expect(find.textContaining('1 problem'), findsOneWidget);
+      },
+      variant: TargetPlatformVariant.desktop(),
+    );
+  }
 }

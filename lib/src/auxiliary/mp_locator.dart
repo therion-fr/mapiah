@@ -158,6 +158,11 @@ class MPLocator {
   /// as soon as it is.
   MPTherionBackend mpTherionBackend = const MPLocalTherionBackend();
 
+  /// What tells apart the projects whose root files have the same path, such
+  /// as those of two repositories: the choice of how the project tree is shown
+  /// is kept with it. Empty when the path is enough. Set it once, at startup.
+  String mpProjectScope = '';
+
   /// The default values of the settings that differ in this program from
   /// those of Mapiah, none by default. Set it once, at startup, before
   /// [mpSettingsController] is created.
@@ -171,8 +176,9 @@ class MPLocator {
   /// computer. Set it once, at startup.
   MPImagePicker mpImagePicker = const MPLocalImagePicker();
 
-  /// Tells the user about an error nobody caught, and returns whether it did:
-  /// otherwise Mapiah shows the error itself. `null` when none is expected.
+  /// Tells the user about an error nobody caught, or about a copy of paths
+  /// that failed, and returns whether it did: otherwise Mapiah shows the error
+  /// nobody caught itself. `null` when none is expected.
   /// Set it once, at startup.
   bool Function(Object error)? mpErrorReporter;
 

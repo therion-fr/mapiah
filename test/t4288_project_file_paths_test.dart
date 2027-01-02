@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mapiah/src/auxiliary/mp_file_location_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/auxiliary/mp_text_to_user.dart';
 import 'package:mapiah/src/auxiliary/th_project_tree_visible_row.dart';
@@ -253,6 +254,32 @@ void main() {
         containsAll(<String>[pathOf('extra.th'), pathOf('other.th')]),
       ),
     );
+  });
+
+  testWidgets('in a browser, a screen reader reads the name of a file first', (
+    WidgetTester tester,
+  ) async {
+    final bool Function() original = MPFileLocationAux.isPathTooltipSilent;
+
+    MPFileLocationAux.isPathTooltipSilent = () => true;
+    addTearDown(() => MPFileLocationAux.isPathTooltipSilent = original);
+
+    final SemanticsHandle handle = tester.ensureSemantics();
+
+    await openTree(tester);
+
+    final String path = pathOf('extra.th');
+
+    expect(find.bySemanticsLabel(RegExp(RegExp.escape(path))), findsNothing);
+    expect(
+      tester.getSemantics(find.text('extra.th')),
+      isSemantics(
+        label: 'extra.th',
+        tooltip: '',
+        hint: "Not included in the project: Therion doesn't read this file.",
+      ),
+    );
+    handle.dispose();
   });
 
   testWidgets('the list of errors says which file each one is in', (

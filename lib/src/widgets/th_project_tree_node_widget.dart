@@ -251,17 +251,17 @@ class THProjectTreeNodeWidget extends StatelessWidget {
     }
 
     if (currentNode is THProjectFileNode) {
-      if (children.isNotEmpty) {
+      final List<Widget> locationItems = MPFileLocationAux.menuItems(
+        rowId: currentNode.id,
+        path: currentNode.absolutePath,
+        appLocalizations: l10n,
+      );
+
+      if (children.isNotEmpty && locationItems.isNotEmpty) {
         children.add(const Divider());
       }
 
-      children.addAll(
-        MPFileLocationAux.menuItems(
-          rowId: currentNode.id,
-          path: currentNode.absolutePath,
-          appLocalizations: l10n,
-        ),
-      );
+      children.addAll(locationItems);
     }
 
     /// _Remove from project_, on rows with an include line of their own. See
@@ -1348,7 +1348,7 @@ class THProjectTreeNodeWidget extends StatelessWidget {
             key: key,
             message: currentNode.absolutePath,
             excludeFromSemantics:
-                excludeFromSemantics || MPFileLocationAux.isPathTooltipSilent,
+                excludeFromSemantics || MPFileLocationAux.isPathTooltipSilent(),
             child: child,
           )
         : child;

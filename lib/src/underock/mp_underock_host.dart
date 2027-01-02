@@ -64,6 +64,14 @@ class MPUnderockHost {
   /// The draft to open, `null` when nobody names one.
   MPUnderockAddress? _address;
 
+  /// The repository, as [MPLocator.mpProjectScope]: the paths of the files of
+  /// every repository start the same. Empty without a draft.
+  String get projectScope => switch (_address) {
+    final MPUnderockAddress address =>
+      '${address.owner}/${address.repository}:',
+    null => '',
+  };
+
   /// The draft, once it is read.
   MPUnderockStartReady? _draft;
 

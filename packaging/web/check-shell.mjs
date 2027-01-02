@@ -1286,8 +1286,6 @@ const steps = {
     const row = (label) => mapiah().locator(`flt-semantics[aria-label="${label}"]`).first();
     const entry = mapiah().getByText('Remove from project').first();
     await row('a.th').waitFor({ timeout: START_TIMEOUT_MS });
-    // In Firefox, a right click as soon as the tree shows may open no menu.
-    await page.waitForTimeout(START_SETTLE_MS);
     // The menu opens to the right of the pointer: the start of the rows stays free.
     for (const label of ['a.th', 'thconfig', 'plan.th2']) {
       const from = await row('a.th').boundingBox();
@@ -1408,6 +1406,10 @@ const steps = {
 
   'lets the person copy the text of its failure page': async (open, name) => {
     const { page, mapiah } = await open('/?draft=absent');
+    // Without it, Chromium refuses the copy in a check, even after a click.
+    if (name === 'chromium') {
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    }
     await page.waitForFunction(() => window.shell.received.length > 0, null,
       { timeout: START_TIMEOUT_MS });
     await page.waitForTimeout(START_SETTLE_MS * 2);
@@ -1420,6 +1422,11 @@ const steps = {
     await capture(page, `${name}-failure-menu`);
     assert.deepEqual(await mapiah().evaluate(() => [window.rightClicks, window.browserMenus]), [1, 0]);
     await mapiah().getByRole('button', { name: 'Copy' }).click();
+    // Firefox would ask before it gives the text.
+    if (name === 'chromium') {
+      await page.waitForTimeout(START_SETTLE_MS);
+      assert.equal(await mapiah().evaluate(() => navigator.clipboard.readText()), 'Revenez');
+    }
   },
 
   'follows the size of the text': async (open, name) => {

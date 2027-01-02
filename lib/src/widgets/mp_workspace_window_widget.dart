@@ -1045,14 +1045,16 @@ class _MPWorkspaceWindowBodyState extends State<_MPWorkspaceWindowBody> {
   List<Widget> _tabContextMenuChildren(String filename) {
     final List<Widget> moveChildren = _tabMoveMenuChildren(filename);
 
+    final List<Widget> locationItems = MPFileLocationAux.menuItems(
+      rowId: filename,
+      path: filename,
+      appLocalizations: AppLocalizations.of(context),
+    );
+
     return <Widget>[
       ...moveChildren,
-      if (moveChildren.isNotEmpty) const Divider(),
-      ...MPFileLocationAux.menuItems(
-        rowId: filename,
-        path: filename,
-        appLocalizations: AppLocalizations.of(context),
-      ),
+      if (moveChildren.isNotEmpty && locationItems.isNotEmpty) const Divider(),
+      ...locationItems,
     ];
   }
 

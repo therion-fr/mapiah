@@ -73,7 +73,11 @@ class THProjectFolderTreeAux {
       );
 
       for (final String name in names.skip(1)) {
-        final String path = context.join(folder.path, name);
+        /// Not with `join`, which takes a name with a colon for another root
+        /// in a browser.
+        final String path = folder.path.endsWith(context.separator)
+            ? '${folder.path}$name'
+            : '${folder.path}${context.separator}$name';
 
         folder = folder.foldersByKey.putIfAbsent(
           keyOf(name),

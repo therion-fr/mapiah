@@ -295,6 +295,13 @@ class MPUnderockMessages {
       'texte, puis appuyez sur Ctrl+C. Si le texte coupé a disparu, appuyez '
       "d'abord sur Ctrl+Z.";
 
+  static String copyPathsRefused(List<String> paths) =>
+      "Le navigateur n'a pas laissé Mapiah copier "
+      '${(paths.length == 1) ? 'ce chemin' : 'ces chemins'} :\n'
+      '${paths.join('\n')}\n'
+      'Autorisez le presse-papiers pour ce site dans les réglages du '
+      'navigateur, puis recommencez.';
+
   static const String pasteRefused =
       "Le navigateur n'a pas laissé Mapiah lire le texte à coller. Cliquez à "
       "l'endroit voulu, puis appuyez sur Ctrl+V.";
