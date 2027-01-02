@@ -34,4 +34,11 @@ void main() {
       isTrue,
     );
   });
+
+  test('the largest panel leaves a margin free of its screen', () {
+    expect(
+      MPDisplayAux.largestPanelSizeOn(const Size(1400, 1000)),
+      const Size(1300, 900),
+    );
+  });
 }

@@ -105,7 +105,10 @@ void mpRunMultiWindowApp({
           return app;
         }
 
-        final Widget sizedApp = MPContentSizedPanelWidget(child: app);
+        final Widget sizedApp = MPContentSizedPanelWidget(
+          maxSize: panel.maxContentSize,
+          child: app,
+        );
         final ValueChanged<Size>? onContentSize = panel.onContentSize;
 
         return (onContentSize == null)

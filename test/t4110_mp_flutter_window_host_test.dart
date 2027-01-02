@@ -117,6 +117,9 @@ void main() {
   /// The windows given a parent on Linux, with it.
   late List<(BaseWindowController, BaseWindowController)> gtkParents;
 
+  /// The windows whose screen was asked for.
+  late List<BaseWindowController> screenAsked;
+
   /// Each time a popup was shown (true) or hidden (false).
   late List<bool> popupVisibility;
   late MPFakeWindowController mainController;
@@ -146,8 +149,14 @@ void main() {
     placer = _FakePanelPlacer();
     gtkParents = <(BaseWindowController, BaseWindowController)>[];
     popupVisibility = <bool>[];
+    screenAsked = <BaseWindowController>[];
     host = MPFlutterWindowHost(
       macOSPlacer: placer,
+      screenSizeOf: (BaseWindowController controller) {
+        screenAsked.add(controller);
+
+        return const Size(1400, 1000);
+      },
       destroyWindow: (BaseWindowController controller) {
         closed.add(controller);
         MPGtkWindowCloser.destroy(controller);
@@ -991,6 +1000,39 @@ void main() {
       expect(host.panels.last.kind, MPPanelKind.popup);
       expect(host.panels.last.owner, main);
     });
+
+    for (final TargetPlatform platform in <TargetPlatform>[
+      TargetPlatform.linux,
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    ]) {
+      test('only on Linux is the content of a sub-panel limited to the screen '
+          'of its panel (${platform.name})', () {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+        openParent();
+        host.openSubPanel(
+          parent: host.panels.single,
+          anchorRect: rowAnchor,
+          builder: panelContent,
+          onClosed: () {},
+        );
+
+        expect(host.panels.first.maxContentSize, isNull);
+
+        if (platform == TargetPlatform.linux) {
+          const Size maxSize = Size(1300, 900);
+
+          expect(screenAsked, <BaseWindowController>[dialogs.single]);
+          expect(host.panels.last.maxContentSize, maxSize);
+          expect(popups.single.constraints, BoxConstraints.loose(maxSize));
+        } else {
+          expect(screenAsked, isEmpty);
+          expect(host.panels.last.maxContentSize, isNull);
+        }
+      });
+    }
 
     testWidgets('a popup hides, without closing, while no window of its group '
         'is active, and comes back with one', (WidgetTester tester) async {

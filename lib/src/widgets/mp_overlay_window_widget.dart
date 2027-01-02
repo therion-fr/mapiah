@@ -553,16 +553,15 @@ class _MPOverlayWindowWidgetState extends State<MPOverlayWindowWidget> {
     final double hiddenHeight = _scrollController.hasClients
         ? _scrollController.position.maxScrollExtent
         : 0;
-    final Size screenSize = MPDisplayAux.logicalSize(View.of(context).display);
+    final Size largestSize = MPDisplayAux.largestPanelSizeOn(
+      MPDisplayAux.logicalSize(View.of(context).display),
+    );
 
     return Size(
-      math.min(
-        size.width + mpPanelSizeRoundingMargin,
-        screenSize.width - mpPanelScreenMargin,
-      ),
+      math.min(size.width + mpPanelSizeRoundingMargin, largestSize.width),
       math.min(
         size.height + hiddenHeight + mpPanelSizeRoundingMargin,
-        screenSize.height - mpPanelScreenMargin,
+        largestSize.height,
       ),
     );
   }

@@ -28,6 +28,7 @@ import 'package:flutter/widgets.dart'
         WidgetsBindingObserver;
 import 'package:flutter/src/widgets/_window.dart';
 import 'package:mapiah/src/auxiliary/mp_desktop_aux.dart';
+import 'package:mapiah/src/auxiliary/mp_display_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_locator.dart';
 import 'package:mapiah/src/auxiliary/mp_window_title.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
@@ -106,6 +107,10 @@ typedef MPPopupVisibilitySetter = void Function(
   required bool isVisible,
 });
 
+/// The size of the screen a window is on, in logical pixels. Tests give a fixed
+/// one.
+typedef MPScreenSizeGetter = Size Function(BaseWindowController controller);
+
 /// Destroys a window, unless it already is. Tests give one that records it.
 typedef MPWindowDestroyer = void Function(BaseWindowController controller);
 
@@ -122,6 +127,9 @@ MPPanelFrame? _mpTakeTitleBarOff(BaseWindowController controller) =>
       ),
       _ => null,
     };
+
+Size _mpScreenSizeOf(BaseWindowController controller) =>
+    MPDisplayAux.logicalSize(controller.rootView.display);
 
 PopupWindowController _mpCreatePopupController({
   required BaseWindowController parent,
@@ -225,6 +233,10 @@ class MPFlutterPanel implements MPPanelHandle {
   /// content: a sub-panel on macOS. Null for the others.
   final ValueChanged<Size>? onContentSize;
 
+  /// The largest size of the content, for a window that Flutter fits to its
+  /// content without a limit: a sub-panel on Linux. Null for the others.
+  final Size? maxContentSize;
+
   MPFlutterPanel({
     required this.host,
     required this.panelID,
@@ -235,6 +247,7 @@ class MPFlutterPanel implements MPPanelHandle {
     this.parentPanel,
     this.frame,
     this.onContentSize,
+    this.maxContentSize,
     this.onClosed,
   });
 
@@ -320,6 +333,7 @@ class MPFlutterWindowHost extends ChangeNotifier
   final MPPanelPlacer _macOSPlacer;
   final MPPanelParentSetter _setGtkParent;
   final MPPopupVisibilitySetter _setPopupVisible;
+  final MPScreenSizeGetter _screenSizeOf;
   final MPWindowDestroyer _destroyWindow;
 
   /// The popups hidden while another program, or another Mapiah window, is
@@ -339,6 +353,7 @@ class MPFlutterWindowHost extends ChangeNotifier
     MPPanelPlacer macOSPlacer = const MPMacOSPanelPlacer(),
     MPPanelParentSetter setGtkParent = MPGtkPanelParent.setParent,
     MPPopupVisibilitySetter setPopupVisible = MPGtkPopupVisibility.setVisible,
+    MPScreenSizeGetter screenSizeOf = _mpScreenSizeOf,
     MPWindowDestroyer destroyWindow = MPGtkWindowCloser.destroy,
   }) : _createController = createController ?? _mpCreateWindowController,
        _createDialog = createDialog ?? _mpCreateDialogController,
@@ -348,6 +363,7 @@ class MPFlutterWindowHost extends ChangeNotifier
        _macOSPlacer = macOSPlacer,
        _setGtkParent = setGtkParent,
        _setPopupVisible = setPopupVisible,
+       _screenSizeOf = screenSizeOf,
        _destroyWindow = destroyWindow;
 
   /// The panels shown, in the order they were opened.
@@ -595,6 +611,13 @@ class MPFlutterWindowHost extends ChangeNotifier
     final MPPanelKind kind = supportsSatellitePanels
         ? MPPanelKind.satellite
         : (_placesPanels ? MPPanelKind.dialog : MPPanelKind.popup);
+
+    /// Flutter only hands the constraints of a popup on to GTK, as hints: its
+    /// content needs the limit too. It is read from the panel, since Flutter
+    /// gives a popup's own view a screen that doesn't exist.
+    final Size? maxContentSize = (kind == MPPanelKind.popup)
+        ? MPDisplayAux.largestPanelSizeOn(_screenSizeOf(parentPanel.controller))
+        : null;
     final BaseWindowController controller = switch (kind) {
       MPPanelKind.satellite => _createSatellite(
         parent: parentPanel.controller,
@@ -613,7 +636,7 @@ class MPFlutterWindowHost extends ChangeNotifier
         parent: parentPanel.controller,
         anchorRect: anchorRect,
         positioner: positioner,
-        constraints: BoxConstraints.loose(mpSubPanelMaxSize),
+        constraints: BoxConstraints.loose(maxContentSize!),
         delegate: _MPPopupPanelDelegate(host: this, panelID: panelID),
       ),
     };
@@ -642,6 +665,7 @@ class MPFlutterWindowHost extends ChangeNotifier
                 size: size,
               )
             : null,
+        maxContentSize: maxContentSize,
         onClosed: onClosed,
       ),
     );
