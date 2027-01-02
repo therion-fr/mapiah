@@ -25,14 +25,15 @@ The French texts of Mapiah (`lib/l10n/intl_fr.arb`, the French help pages, `READ
 |---|---|---|
 | area | aire | |
 | area border | contour d'aire | not _bordure_, which is the `border` line |
+| border line (of an area) | ligne de contour (d'une aire) | the line itself; the _contour d'aire_ is the reference that the area has to it |
 | centreline | centreline | Therion keyword, feminine |
 | configuration file | fichier de configuration | `thconfig` only for a file with that name |
 | connection (of a join) | raccord | the _number of connections_ is the _nombre de raccords_ |
 | control point | point de contrôle | |
+| end (of a line) | extrémité | the first or the last point of a whole line, never _point d'extrémité_; _début_ and _fin_ where the two are told apart. _Aller à l'autre bout de la ligne_ and its help say _bout_ |
 | end point | point d'extrémité | a line point, only where it is told apart from the control points of its segment |
 | equate (stations) | égaler (des stations) | |
 | extended elevation | coupe développée | |
-| extremity (of a line) | extrémité | the first or the last point of a whole line; never _point d'extrémité_ |
 | fix (a station) | fixer (une station) | |
 | flipped (scrap) | retourné | |
 | ID | ID | plural _des ID_; not _identifiant_, except for the number of a coordinate system: _Identifiant EPSG_ |
@@ -70,6 +71,7 @@ The French texts of Mapiah (`lib/l10n/intl_fr.arb`, the French help pages, `READ
 | backup | sauvegarde | _enregistrer_ is for saving a file |
 | branch (git) | branche | in _About Mapiah_ |
 | broken file | fichier endommagé | |
+| by folder, by project structure | par dossier, par structure du projet | the two ways of showing the project tree |
 | build mode | mode de compilation | Flutter's _debug_, _profile_ and _release_ stay in English |
 | canvas | canevas | |
 | change image (button) | images | _Images_ opens the list of images; _Modifier l'image_ (Edit image) is the button that transforms one of them |
@@ -84,6 +86,7 @@ The French texts of Mapiah (`lib/l10n/intl_fr.arb`, the French help pages, `READ
 | Draw (menu) | Dessin | |
 | drawing | dessin | |
 | drawing editor | éditeur de dessin | |
+| drawing sequence | étapes du dessin | the order a drawing is usually made in, from the image to the areas |
 | encoding | encodage | |
 | expand, collapse | déplier, replier | in the project tree and in the text editor |
 | find next, find previous | résultat suivant, résultat précédent | same label as the buttons of the find bar |
