@@ -23,6 +23,7 @@ _Note : sous macOS, utilisez Commande (⌘) partout où « Ctrl » est écrit
   - [Partager des données d'utilisation anonymes](#partager-des-données-dutilisation-anonymes)
 - [Section Arbre du projet](#section-arbre-du-projet)
   - [Largeur du panneau de l'arbre du projet](#largeur-du-panneau-de-larbre-du-projet)
+  - [Afficher l'arbre du projet](#afficher-larbre-du-projet)
 - [Section Éditeur de texte](#section-éditeur-de-texte)
   - [Complétion automatique](#complétion-automatique)
   - [La complétion ajoute la fin des blocs](#la-complétion-ajoute-la-fin-des-blocs)
@@ -143,6 +144,15 @@ La largeur de l'arbre du projet, en pixels, de 180 à 560. La valeur par défaut
 
 Il est plus facile de faire glisser le bord de l'arbre du projet. La largeur est alors enregistrée ici.
 
+### Afficher l'arbre du projet
+
+La façon dont l'arbre du projet montre les fichiers :
+
+* _Par structure du projet_ : chaque fichier est sous celui qui le lit. C'est la valeur par défaut.
+* _Par dossier_ : chaque fichier est dans son dossier sur le disque.
+
+Un projet pour lequel vous avez choisi la façon dans l'arbre du projet lui-même (Ctrl+Maj+B) garde ce choix.
+
 ## Section Éditeur de texte
 
 Ces réglages concernent le texte des fichiers de configuration, des fichiers `.th` et des fichiers `.th2`.
@@ -182,7 +192,7 @@ La taille du texte et des numéros de ligne, en pixels. De 6 à 48. La valeur pa
 
 ## Section Édition TH2
 
-Ces réglages concernent l'éditeur de dessin. Seul _Garder les lignes inutiles_ a un effet sur ce qui est enregistré dans vos fichiers.
+Ces réglages concernent l'éditeur de dessin. Seuls _Garder les lignes inutiles_ et _Écrire l'ID du scrap sur endscrap_ ont un effet sur ce qui est enregistré dans vos fichiers.
 
 ### Opacité des motifs d'aire (%)
 
@@ -310,7 +320,7 @@ Les lignes et les aires ont leur propre unité : _Unité des symboles de ligne_
 
 Montre par des petits traits le sens de toutes les lignes du scrap actif. Quand ce réglage est désactivé, comme il l'est par défaut, seules les lignes sélectionnées ont ces traits.
 
-Vous pouvez aussi appuyer sur D dans la zone de dessin.
+Vous pouvez aussi appuyer sur D sur le canevas.
 
 ### Afficher les boutons des derniers types utilisés
 
@@ -326,7 +336,7 @@ Les ronds apparaissent sur toutes les lignes, y compris celles des scraps inacti
 
 Affiche la loupe, qui agrandit le dessin autour du pointeur. Ce réglage est activé par défaut.
 
-Vous pouvez aussi appuyer sur Z dans la zone de dessin.
+Vous pouvez aussi appuyer sur Z sur le canevas.
 
 * Le pointeur est toujours au centre de la loupe, marqué d'une petite croix.
 * Quand le pointeur sort du canevas, la loupe continue de montrer le dernier endroit. Avant la première arrivée du pointeur, elle montre le milieu du canevas.

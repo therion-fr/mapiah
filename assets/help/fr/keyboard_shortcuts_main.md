@@ -24,6 +24,7 @@ Sous macOS, Contrôle+clic fait la même chose qu'un clic droit, partout dans Ma
 
 | Fonction                                                              | Raccourci                                                                                                          |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Afficher l'arbre du projet par dossier ou par structure               | Ctrl+Maj+B                                                                                                         |
 | Aide                                                                  | F1<!-- macos: F1 ou ⌘? -->                                                                                         |
 | Aller à l'onglet précédent                                            | Ctrl+Maj+Tab<!-- macos: ⌃⇧Tab -->                                                                                  |
 | Aller à l'onglet suivant                                              | Ctrl+Tab<!-- macos: ⌃Tab -->                                                                                       |
@@ -49,11 +50,11 @@ Sous macOS, Contrôle+clic fait la même chose qu'un clic droit, partout dans Ma
 
 ### Sans la souris
 
-**F6** passe d'une partie de la fenêtre à la suivante : l'arbre du projet, le dessin ou le texte de l'onglet actif, et les fenêtres d'options ouvertes dans la zone de dessin. **Maj+F6** revient en arrière.
+**F6** passe d'une partie de la fenêtre à la suivante : l'arbre du projet, le dessin ou le texte de l'onglet actif, et les fenêtres d'options ouvertes sur le canevas. **Maj+F6** revient en arrière.
 
 Dans l'arbre du projet, choisissez une entrée avec les touches fléchées et appuyez sur Entrée pour l'ouvrir.
 
-**Maj+F10<!-- macos: ⌃Retour -->** fait la même chose qu'un clic droit : il ouvre le menu d'une entrée de l'arbre ou d'un texte, et les options dans la zone de dessin. Choisissez une commande avec les touches fléchées et Entrée, ou appuyez sur Échap pour fermer le menu.
+**Maj+F10<!-- macos: ⌃Retour -->** fait la même chose qu'un clic droit : il ouvre le menu d'une entrée de l'arbre ou d'un texte, et les options sur le canevas. Choisissez une commande avec les touches fléchées et Entrée, ou appuyez sur Échap pour fermer le menu.
 
 ## Commandes de projet
 
@@ -117,7 +118,7 @@ Ces raccourcis fonctionnent dans le texte d'un fichier de configuration, d'un fi
 
 ## Fenêtres
 
-Ces raccourcis fonctionnent dans toutes les fenêtres de dialogue, dans les réglages et dans les fenêtres d'options de la zone de dessin.
+Ces raccourcis fonctionnent dans toutes les fenêtres de dialogue, dans les réglages et dans les fenêtres d'options du canevas.
 
 | Fonction                     | Raccourci                        |
 | ---------------------------- | -------------------------------- |

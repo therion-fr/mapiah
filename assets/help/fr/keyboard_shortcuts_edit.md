@@ -32,6 +32,7 @@ Sous macOS, Contrôle+clic fait la même chose qu'un clic droit, partout dans Ma
 
 | Fonction                                                              | Raccourci                                                                                                          |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Afficher l'arbre du projet par dossier ou par structure               | Ctrl+Maj+B                                                                                                         |
 | Aide                                                                  | F1<!-- macos: F1 ou ⌘? -->                                                                                         |
 | Aller à l'onglet précédent                                            | Ctrl+Maj+Tab<!-- macos: ⌃⇧Tab -->                                                                                  |
 | Aller à l'onglet suivant                                              | Ctrl+Tab<!-- macos: ⌃Tab -->                                                                                       |
@@ -61,11 +62,11 @@ Vous pouvez garder appuyées les touches de certaines commandes pour les répét
 
 ### Sans la souris
 
-**F6** passe d'une partie de la fenêtre à la suivante : l'arbre du projet, le dessin ou le texte de l'onglet actif, et les fenêtres d'options ouvertes dans la zone de dessin. **Maj+F6** revient en arrière.
+**F6** passe d'une partie de la fenêtre à la suivante : l'arbre du projet, le dessin ou le texte de l'onglet actif, et les fenêtres d'options ouvertes sur le canevas. **Maj+F6** revient en arrière.
 
 Dans l'arbre du projet, choisissez une entrée avec les touches fléchées et appuyez sur Entrée pour l'ouvrir.
 
-**Maj+F10<!-- macos: ⌃Retour -->** fait la même chose qu'un clic droit : il ouvre le menu d'une entrée de l'arbre ou d'un texte, et les options dans la zone de dessin. Choisissez une commande avec les touches fléchées et Entrée, ou appuyez sur Échap pour fermer le menu.
+**Maj+F10<!-- macos: ⌃Retour -->** fait la même chose qu'un clic droit : il ouvre le menu d'une entrée de l'arbre ou d'un texte, et les options sur le canevas. Choisissez une commande avec les touches fléchées et Entrée, ou appuyez sur Échap pour fermer le menu.
 
 ## Zoom, déplacement de la vue et affichage
 
@@ -311,7 +312,7 @@ Dans un fichier `.th2`, Ctrl+Z et Ctrl+Maj+Z annulent et rétablissent vos modif
 ## Recherche dans les fichiers texte
 
 * **Ctrl+F** cherche dans le texte de l'onglet actif, y compris un fichier `.th2` en mode texte. F3<!-- macos: ⌘G --> et Maj+F3<!-- macos: ⇧⌘G --> vont au résultat suivant et au résultat précédent.
-* **Ctrl+H<!-- macos: ⌥⌘F -->** ouvre aussi le champ du nouveau texte. Dans la zone de dessin, Ctrl+H<!-- macos: ⇧⌘H --> masque des éléments.
+* **Ctrl+H<!-- macos: ⌥⌘F -->** ouvre aussi le champ du nouveau texte. Sur le canevas, Ctrl+H<!-- macos: ⇧⌘H --> masque des éléments.
 * **Ctrl+Maj+F** ouvre _Chercher dans les fichiers_ dans l'arbre du projet, pour chercher dans plusieurs fichiers à la fois. Cette recherche ne comprend jamais les fichiers `.th2`, même en mode texte. Échap revient à l'arbre du projet.
 
 ### Quels fichiers sont parcourus

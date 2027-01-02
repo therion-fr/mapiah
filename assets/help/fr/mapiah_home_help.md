@@ -22,6 +22,7 @@ La documentation complète à imprimer, avec les instructions d'installation, le
 - [Nouveau projet](#nouveau-projet)
 - [Arbre du projet](#arbre-du-projet)
   - [Ouvrir des fichiers depuis l'arbre](#ouvrir-des-fichiers-depuis-larbre)
+  - [Afficher l'arbre par dossier](#afficher-larbre-par-dossier)
   - [Trouver une entrée](#trouver-une-entrée)
   - [Erreurs et avertissements](#erreurs-et-avertissements)
   - [Où Mapiah cherche les fichiers](#où-mapiah-cherche-les-fichiers)
@@ -70,6 +71,8 @@ Ce qui s'ouvre dépend du fichier :
 * **Un fichier `.th2`** s'ouvre dans un onglet de dessin. Le projet ouvert reste ouvert. Un fichier qui n'en fait pas partie apparaît sous _Fichiers ouverts hors du projet_.
 * **Un fichier `.th`** s'ouvre comme un projet sans fichier de configuration. L'arbre du projet montre ses surveys, ses centrelines et les fichiers qu'il lit avec `input`.
 * **Tout autre fichier** s'ouvre comme le fichier de configuration d'un projet, quels que soient son nom et son extension.
+
+Le fichier à partir duquel un projet est ouvert est son **fichier racine**. C'est la première entrée de l'arbre du projet.
 
 Un seul projet peut être ouvert. Ouvrir un autre projet le remplace.
 
@@ -134,7 +137,16 @@ L'arbre du projet montre les fichiers du projet (fichiers de configuration, `.th
 
 Cliquez sur la flèche d'une entrée pour la déplier ou la replier. Vous pouvez changer la largeur de l'arbre, et Mapiah la retient. L'arbre est toujours affiché au démarrage de Mapiah, même si vous l'aviez replié.
 
-Une marque sur un fichier signale qu'il a des modifications non enregistrées.
+Des points à la fin de l'entrée d'un fichier indiquent son état :
+
+* Un point jaune foncé signale que le fichier a des modifications non enregistrées.
+* Un point rouge signale que le fichier a des problèmes (voir [Erreurs et avertissements](#erreurs-et-avertissements)).
+
+Passez le pointeur sur un point pour voir ce qu'il signale.
+
+Plusieurs fichiers d'un projet peuvent avoir le même nom. Pour savoir à quel fichier correspond une entrée, passez le pointeur sur son nom : Mapiah affiche son chemin complet. Pour copier le chemin, faites un clic droit sur l'entrée et choisissez _Copier le chemin_.
+
+Pour trouver un fichier sur le disque, faites un clic droit sur son entrée et choisissez _Ouvrir le dossier du fichier_. Votre gestionnaire de fichiers ouvre le dossier, en général avec le fichier sélectionné.
 
 ### Ouvrir des fichiers depuis l'arbre
 
@@ -148,18 +160,37 @@ Ouvrir un fichier `.th2` déplie aussi son entrée. Les scraps déjà dépliés 
 
 Pour en savoir plus, voir _Ordre de dessin et arbre des éléments_ et _Fichiers endommagés_ dans l'aide de la page d'édition des fichiers `.th2`.
 
+### Afficher l'arbre par dossier
+
+L'arbre du projet peut montrer les fichiers de deux façons :
+
+* **Par structure du projet** : chaque fichier est sous celui qui le lit. C'est la façon habituelle.
+* **Par dossier** : chaque fichier est dans son dossier sur le disque, une seule fois.
+
+Pour passer de l'une à l'autre, cliquez sur le bouton avec un dossier ou un arbre, en haut de l'arbre du projet, ou appuyez sur Ctrl+Maj+B. Le raccourci déplie aussi l'arbre du projet quand il est replié.
+
+Par dossier, l'entrée d'un fichier montre toujours ses surveys, ses centrelines, ses maps et ses scraps. Les fichiers qu'il lit sont dans leurs propres dossiers.
+
+Un dossier qui contient seulement un autre dossier partage son entrée avec lui, comme dans `data/2024`. Faites un clic droit sur un dossier pour copier son chemin ou pour l'ouvrir dans votre gestionnaire de fichiers.
+
+Mapiah retient la façon que vous choisissez pour chaque projet. Pour choisir celle des autres projets, utilisez _Afficher l'arbre du projet_ dans les réglages.
+
 ### Trouver une entrée
 
 Écrivez dans _Filtrer l'arbre_ pour garder seulement les entrées dont le nom contient le texte. Le champ s'affiche quand un projet ou un fichier `.th2` est ouvert.
+
+Avec l'arbre par dossier, écrire le nom d'un dossier montre tous les fichiers qu'il contient, sauf pour le dossier du haut.
 
 Le filtre ne cherche pas dans les fichiers. Pour cela, utilisez _Chercher dans les fichiers_ (Ctrl+Maj+F).
 
 ### Erreurs et avertissements
 
-Un point sur un fichier signale qu'il a des problèmes. Mapiah les a trouvés en lisant le fichier, ou Therion pendant son exécution.
+Un point rouge sur un fichier signale qu'il a des problèmes. Mapiah les a trouvés en lisant le fichier, ou Therion pendant son exécution.
 
 * Passez le pointeur sur le point pour voir les premiers problèmes, avec leurs lignes.
 * Cliquez sur le point pour ouvrir le fichier au premier problème. Si Therion en a signalé, le fichier s'ouvre au premier problème de Therion.
+
+Pour les voir tous, cliquez sur la ligne rouge au-dessus de l'arbre. Chacun commence par le chemin de son fichier, à partir du dossier du projet.
 
 Les problèmes trouvés par Therion restent affichés jusqu'à l'exécution suivante, même si vous modifiez le fichier.
 
@@ -293,6 +324,8 @@ Le menu du clic droit propose alors :
 * _Inclure 2 fichiers dans <fichier>_, quand tous les fichiers ont le même emplacement par défaut ;
 * _Inclure 2 fichiers, chacun à son emplacement par défaut_, quand ils ne l'ont pas. Ce choix cite les fichiers qui n'en ont pas ;
 * _Inclure dans…_, avec les endroits où tous les fichiers sélectionnés peuvent aller.
+
+_Copier 2 chemins_ copie les chemins des fichiers sélectionnés, un par ligne.
 
 Les fichiers qui vont au même endroit sont inclus en une seule modification : il suffit donc d'annuler une fois pour tous les retirer. Le menu d'une entrée hors de la sélection agit seulement sur cette entrée.
 
@@ -728,7 +761,7 @@ Sous macOS, ils sont aussi dans la barre de menus, en haut de l'écran, avec les
 
 Dans la barre de menus, _Édition_ agit là où vous travaillez : dans un texte, sur le texte, et sinon sur le dessin.
 
-_Dessin_ ajoute des points, des lignes et d'autres choses au dessin, et _Élément_ modifie les éléments sélectionnés. Chaque commande y montre ses touches. La plupart des touches sans ⌘, ⌃ ni ⌥, comme A pour _Ajouter une aire_, fonctionnent seulement dans la zone de dessin.
+_Dessin_ ajoute des points, des lignes et d'autres choses au dessin, et _Élément_ modifie les éléments sélectionnés. Chaque commande y montre ses touches. La plupart des touches sans ⌘, ⌃ ni ⌥, comme A pour _Ajouter une aire_, fonctionnent seulement sur le canevas.
 
 ### Chercher dans une page d'aide
 
@@ -811,7 +844,7 @@ Double-cliquez sur un fichier `.th`, `.th2` ou `.thconfig` pour l'ouvrir dans Ma
 Si Mapiah est déjà ouvert, il ouvre le fichier, et sa fenêtre passe au premier plan :
 
 * **Un fichier `.th2`** s'ouvre dans un onglet de dessin.
-* **Un fichier `.th` ou de configuration du projet ouvert** s'ouvre dans un onglet de texte. Le fichier de configuration racine du projet lui-même ne change rien.
+* **Un fichier `.th` ou de configuration du projet ouvert** s'ouvre dans un onglet de texte. Le fichier racine du projet ne change rien.
 * **Un fichier `.th` ou de configuration, quand aucun projet n'est ouvert**, s'ouvre comme projet.
 * **Un fichier `.th` ou de configuration d'un autre projet** affiche la fenêtre _Ouvrir un autre projet ?_ :
   * _Remplacer le projet ouvert_ le ferme et ouvre le nouveau. Mapiah demande d'abord quoi faire des modifications non enregistrées.
