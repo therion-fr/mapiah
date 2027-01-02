@@ -558,8 +558,8 @@ void main() {
   /// In the narrow window, the middle of the drawing, where a plain zoom puts a
   /// vertical line, is under the buttons on the left.
   for (final (String thID, Size window) in const <(String, Size)>[
-    ('wide', Size(1600, 1000)),
-    ('tall', Size(1100, 1000)),
+    ('wide', Size(1600, 900)),
+    ('tall', Size(960, 1000)),
   ]) {
     for (final bool pumpsBetween in const <bool>[false, true]) {
       final String clicks = pumpsBetween ? 'slow' : 'fast';

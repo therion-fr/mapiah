@@ -118,22 +118,27 @@ void main() {
       );
     });
 
-    test('names the deb and the rpm by the file in the package', () {
-      String describe(String marker) => MPBuildDescription.platformDescription(
-        appLocalizations: en,
-        isWeb: false,
-        isWasm: false,
-        targetPlatform: TargetPlatform.linux,
-        package: MPBuildDescription.packageFromLinuxMarker(marker),
-        supportsMultipleWindows: false,
-      );
+    test(
+      'names the deb, the rpm and the tar.xz by the file in the package',
+      () {
+        String describe(String marker) =>
+            MPBuildDescription.platformDescription(
+              appLocalizations: en,
+              isWeb: false,
+              isWasm: false,
+              targetPlatform: TargetPlatform.linux,
+              package: MPBuildDescription.packageFromLinuxMarker(marker),
+              supportsMultipleWindows: false,
+            );
 
-      expect(describe('aur'), 'Platform: Linux, AUR, single window');
-      expect(describe('deb'), 'Platform: Linux, deb, single window');
-      expect(describe('rpm'), 'Platform: Linux, rpm, single window');
-      expect(describe(''), 'Platform: Linux, single window');
-      expect(describe('other'), 'Platform: Linux, single window');
-    });
+        expect(describe('aur'), 'Platform: Linux, AUR, single window');
+        expect(describe('deb'), 'Platform: Linux, deb, single window');
+        expect(describe('rpm'), 'Platform: Linux, rpm, single window');
+        expect(describe('tarball'), 'Platform: Linux, tar.xz, single window');
+        expect(describe(''), 'Platform: Linux, single window');
+        expect(describe('other'), 'Platform: Linux, single window');
+      },
+    );
 
     test('telemetry has a build type for each Linux package', () {
       expect(
@@ -147,6 +152,10 @@ void main() {
         'Flatpak',
       );
       expect(MPTelemetryControllerBase.buildTypeOf(MPBuildPackage.rpm), 'rpm');
+      expect(
+        MPTelemetryControllerBase.buildTypeOf(MPBuildPackage.tarball),
+        'tar.xz',
+      );
       expect(
         MPTelemetryControllerBase.buildTypeOf(MPBuildPackage.windowsInstaller),
         'Other',
@@ -224,19 +233,27 @@ void main() {
     );
   });
 
+  // The name and the URL of a release are optional, and this test runs when
+  // each release is built, so it follows the ones of the current release.
   testWidgets('About dialog shows the release name as the link to its URL', (
     WidgetTester tester,
   ) async {
     await openAboutDialog(tester);
 
-    final MPURLTextWidget link = tester.widget<MPURLTextWidget>(
-      find.widgetWithText(MPURLTextWidget, mpReleaseName),
-    );
+    final Finder nameLink = find.widgetWithText(MPURLTextWidget, mpReleaseName);
 
-    expect(link.url, mpReleaseURL);
-    expect(find.text('The '), findsOneWidget);
-    expect(find.text(' release'), findsOneWidget);
-    expect(find.textContaining(mpReleaseURL), findsNothing);
+    if (mpReleaseName.isEmpty) {
+      expect(find.text('The '), findsNothing);
+      expect(find.text(' release'), findsNothing);
+    } else if (mpReleaseURL.isEmpty) {
+      expect(nameLink, findsNothing);
+      expect(find.text('The $mpReleaseName release'), findsOneWidget);
+    } else {
+      expect(tester.widget<MPURLTextWidget>(nameLink).url, mpReleaseURL);
+      expect(find.text('The '), findsOneWidget);
+      expect(find.text(' release'), findsOneWidget);
+      expect(find.textContaining(mpReleaseURL), findsNothing);
+    }
   });
 
   test('without both versions there is no line for them', () {

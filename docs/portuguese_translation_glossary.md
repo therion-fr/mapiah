@@ -33,7 +33,7 @@ Mapiah's Portuguese is Brazilian Portuguese: _arquivo_, _salvar_, _tela_, not _f
 | line | linha | |
 | line point | ponto de linha | |
 | end point | ponto final | a line point, told apart from the control points |
-| extremity (of a line) | extremidade | its first or last point |
+| end (of a line) | extremidade | its first or last point |
 | passage | passagem | as in _Altura da passagem_ |
 | plan | planta baixa | |
 | point | ponto | |
@@ -56,6 +56,7 @@ Mapiah's Portuguese is Brazilian Portuguese: _arquivo_, _salvar_, _tela_, not _f
 | broken file | arquivo com problemas | |
 | build mode | modo de compilação | its values, `debug`, `profile` and `release`, are Flutter's names and stay in English |
 | commit (git) | commit | the git term, kept in English; only in the About dialog of development builds |
+| by folder, by project structure (the project tree) | por pasta, pela estrutura do projeto | |
 | canvas | área de desenho | not _canvas_ |
 | configuration file (of Therion) | arquivo de configuração | not _THConfig_; `thconfig` only for a file with that name |
 | control point | ponto de controle | |
@@ -64,7 +65,9 @@ Mapiah's Portuguese is Brazilian Portuguese: _arquivo_, _salvar_, _tela_, not _f
 | discard | descartar | |
 | byte order mark | marca de ordem de bytes | not _BOM_ |
 | encoding | codificação | `encoding` when it means the Therion command |
+| file manager | gerenciador de arquivos | not _explorador de arquivos_ |
 | find | localizar | _pesquisar_ for the search across files |
+| folder | pasta | not _diretório_ |
 | free software | software livre | |
 | freehand line | linha à mão livre | |
 | installer (of Mapiah, on Windows) | instalador | |

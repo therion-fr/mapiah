@@ -1775,6 +1775,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mpSettingsEnumPanMouseButtonRight => 'Bouton droit';
 
   @override
+  String get mpSettingsEnumProjectTreeViewFolder => 'Par dossier';
+
+  @override
+  String get mpSettingsEnumProjectTreeViewProjectStructure =>
+      'Par structure du projet';
+
+  @override
   String get mpSettingsEnumTextEditorAutocompleteAutomatic => 'Automatique';
 
   @override
@@ -1870,6 +1877,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get mpSettingsSettingMainTherionRunParameters =>
       'Paramètres d\'exécution de Therion';
+
+  @override
+  String get mpSettingsSettingProjectTreeDefaultView =>
+      'Afficher l\'arbre du projet';
 
   @override
   String get mpSettingsSettingProjectTreeSidebarWidth =>
@@ -2024,7 +2035,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get mpSketchTransformedImageWarning =>
-      'Cette image est redimensionnée ou tournée dans Mapiah. Therion ne sait ni redimensionner ni tourner un croquis : il utilisera l\'image à sa taille d\'origine, à partir de son coin inférieur gauche actuel.';
+      'Cette image est redimensionnée ou tournée dans Mapiah. L\'échelle et la rotation ne sont pas enregistrées avec le croquis : Therion utilisera l\'image à sa taille d\'origine, à partir de son coin inférieur gauche actuel.';
 
   @override
   String get mpSketchXLabel => 'X';
@@ -2608,6 +2619,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get projectTreeCoordinateSystems => 'Systèmes de coordonnées…';
 
   @override
+  String projectTreeCopyPaths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Copier $count chemins',
+      one: 'Copier le chemin',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get projectTreeCreateMissingFile => 'Créer le fichier';
 
   @override
@@ -2624,6 +2646,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String projectTreeErrorSummary(int count) {
     return 'Erreurs du projet : $count';
+  }
+
+  @override
+  String projectTreeErrorSummaryLine(String file, String message) {
+    return '$file : $message';
   }
 
   @override
@@ -2881,6 +2908,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get projectTreeNewTHFile => 'Fichier .th…';
 
   @override
+  String get projectTreeOpenContainingFolder => 'Ouvrir le dossier du fichier';
+
+  @override
+  String projectTreeOpenContainingFolderFailed(String folder) {
+    return 'Impossible d\'ouvrir le dossier : $folder';
+  }
+
+  @override
+  String get projectTreeOpenFolder => 'Ouvrir le dossier';
+
+  @override
   String get projectTreeOpenProjectButton => 'Ouvrir un projet/fichier';
 
   @override
@@ -2972,6 +3010,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get projectTreeSelectProjectDialogTitle =>
       'Choisissez un projet ou un fichier Therion';
+
+  @override
+  String get projectTreeShowByFolder =>
+      'Afficher l\'arbre du projet par dossier';
+
+  @override
+  String get projectTreeShowByProjectStructure =>
+      'Afficher l\'arbre du projet par structure du projet';
 
   @override
   String get projectTreeTitle => 'Projet';
@@ -5289,6 +5335,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String thProjectSaveFailed(Object path, Object error) {
     return 'Impossible d\'enregistrer $path : $error';
   }
+
+  @override
+  String get thProjectTreeDirtyDotTooltip => 'Modifications non enregistrées';
 
   @override
   String thProjectTreeErrorDotLine(int lineNumber, String detail) {

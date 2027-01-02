@@ -16,7 +16,8 @@ Un enregistrement pour chaque jour où vous utilisez Mapiah, avec :
 | Distribution Linux                     | nom de la distribution (Linux seulement, par exemple « Fedora Linux 43 ») |
 | Gestionnaire de fenêtres               | environnement de bureau (Linux seulement, par exemple « KDE »)            |
 | Version de Mapiah                      | la version de Mapiah que vous utilisez                                    |
-| Type de paquet                         | AppImage, AUR, deb, Flatpak, rpm ou autre                                 |
+| Type de processeur                     | x64 (Intel ou AMD) ou arm64, selon la version de Mapiah                   |
+| Type de paquet                         | AppImage, AUR, deb, Flatpak, rpm, tar.xz ou autre                         |
 | Fichiers `.th2` (différents)           | nombre de fichiers `.th2` différents ouverts ce jour-là                   |
 | Nombre d'ouvertures `.th2`             | nombre total de fois où un fichier `.th2` a été ouvert                    |
 | Temps `.th2` (minutes)                 | nombre total de minutes avec au moins un fichier `.th2` ouvert            |

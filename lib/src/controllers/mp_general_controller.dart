@@ -561,7 +561,7 @@ abstract class MPGeneralControllerBase with Store {
       return false;
     }
 
-    return MPLocator().thProjectTreeUIController.isTH2FileRowExpanded(
+    return MPLocator().thProjectTreeUIController.isTH2FileRowExpandedInAnyView(
       normalizedFilename,
     );
   }

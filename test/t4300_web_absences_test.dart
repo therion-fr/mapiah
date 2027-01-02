@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:mapiah/src/auxiliary/mp_file_location_aux.dart';
 import 'package:mapiah/main.dart';
 import 'package:mapiah/src/auxiliary/mp_version_check_aux.dart';
 import 'package:mapiah/src/auxiliary/mp_local_therion_backend.dart';
@@ -60,10 +61,13 @@ void main() {
   setUp(() {
     mpLocator.appLocalizations = AppLocalizationsEn();
     mpLocator.mpSettingsController.reset();
-    mpLocator.mpTelemetryController.consentState = null;
+    mpLocator.mpTelemetryController
+      ..consentState = null
+      ..isEnabledInThisBuild = true;
   });
 
   tearDown(() {
+    mpLocator.mpTelemetryController.isEnabledInThisBuild = false;
     MPAutosaveController.isSupported = originalAutosaveIsSupported;
     MPTelemetryControllerBase.isSupported = originalTelemetryIsSupported;
     mpLocator.mpTherionBackend = originalBackend;
@@ -103,6 +107,31 @@ void main() {
 
     expect(folderRequestCount, 0);
     expect(autosave.writeCount, 0);
+  });
+
+  test('without a file manager, only the path can be copied', () {
+    final bool Function() original = MPFileLocationAux.canOpenFolders;
+
+    addTearDown(() => MPFileLocationAux.canOpenFolders = original);
+
+    final String path = Directory.systemTemp.path;
+
+    List<int> entryCounts() => <int>[
+      MPFileLocationAux.menuItems(
+        rowId: 'row',
+        path: path,
+        appLocalizations: mpLocator.appLocalizations,
+      ).length,
+      MPFileLocationAux.folderMenuItems(
+        rowId: 'row',
+        path: path,
+        appLocalizations: mpLocator.appLocalizations,
+      ).length,
+    ];
+
+    expect(entryCounts(), <int>[2, 2]);
+    MPFileLocationAux.canOpenFolders = () => false;
+    expect(entryCounts(), <int>[1, 1]);
   });
 
   group('telemetry', () {

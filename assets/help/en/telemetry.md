@@ -13,10 +13,11 @@ One record for each day you use Mapiah, with:
 | Date                            | date on your computer (e.g. 2026-03-20)                |
 | OS type                         | linux, macos, or windows                               |
 | OS version                      | version text, as the operating system gives it         |
+| Processor type                  | x64 (Intel or AMD) or arm64, as Mapiah was built for   |
 | Linux distro                    | distribution name (Linux only, e.g. "Fedora Linux 43") |
 | Window manager                  | desktop environment (Linux only, e.g. "KDE")           |
 | Mapiah version                  | the version of Mapiah you are running                  |
-| Package type                    | AppImage, AUR, deb, Flatpak, rpm, or Other             |
+| Package type                    | AppImage, AUR, deb, Flatpak, rpm, tar.xz, or Other     |
 | `.th2` files (different)        | number of different `.th2` files opened that day       |
 | `.th2` open count               | total number of times a `.th2` file was opened         |
 | `.th2` time (minutes)           | total minutes with at least one `.th2` file open       |

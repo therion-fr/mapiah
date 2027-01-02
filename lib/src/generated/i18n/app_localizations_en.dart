@@ -184,7 +184,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cannotSplitAreaBorderLine =>
-      'Cannot split a line that is part of an area border';
+      'Cannot split a border line of an area';
 
   @override
   String get commandLineHelp =>
@@ -1736,6 +1736,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mpSettingsEnumPanMouseButtonRight => 'Right button';
 
   @override
+  String get mpSettingsEnumProjectTreeViewFolder => 'By folder';
+
+  @override
+  String get mpSettingsEnumProjectTreeViewProjectStructure =>
+      'By project structure';
+
+  @override
   String get mpSettingsEnumTextEditorAutocompleteAutomatic => 'Automatic';
 
   @override
@@ -1831,6 +1838,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mpSettingsSettingMainTherionRunParameters =>
       'Therion run parameters';
+
+  @override
+  String get mpSettingsSettingProjectTreeDefaultView => 'Show project tree';
 
   @override
   String get mpSettingsSettingProjectTreeSidebarWidth => 'Project tree width';
@@ -1977,7 +1987,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mpSketchTransformedImageWarning =>
-      'This image is scaled or rotated in Mapiah. Therion doesn\'t scale or rotate sketches, so it will use the image at its original size, from its current lower left corner.';
+      'This image is scaled or rotated in Mapiah. The scale and rotation aren\'t saved with the sketch, so Therion will use the image at its original size, from its current lower left corner.';
 
   @override
   String get mpSketchXLabel => 'X';
@@ -2232,7 +2242,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noCoincidingLineExtremitiesFound =>
-      'No coinciding extremities found between selected lines';
+      'No coinciding ends found between selected lines';
 
   @override
   String get noLinesAtCrossingsFound =>
@@ -2553,6 +2563,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectTreeCoordinateSystems => 'Coordinate systems…';
 
   @override
+  String projectTreeCopyPaths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Copy $count paths',
+      one: 'Copy path',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get projectTreeCreateMissingFile => 'Create file';
 
   @override
@@ -2569,6 +2590,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String projectTreeErrorSummary(int count) {
     return 'Project errors: $count';
+  }
+
+  @override
+  String projectTreeErrorSummaryLine(String file, String message) {
+    return '$file: $message';
   }
 
   @override
@@ -2821,6 +2847,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectTreeNewTHFile => '.th file…';
 
   @override
+  String get projectTreeOpenContainingFolder => 'Open containing folder';
+
+  @override
+  String projectTreeOpenContainingFolderFailed(String folder) {
+    return 'The folder couldn\'t be opened: $folder';
+  }
+
+  @override
+  String get projectTreeOpenFolder => 'Open folder';
+
+  @override
   String get projectTreeOpenProjectButton => 'Open project/file';
 
   @override
@@ -2910,6 +2947,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get projectTreeSelectProjectDialogTitle =>
       'Select Therion project or file';
+
+  @override
+  String get projectTreeShowByFolder => 'Show project tree by folder';
+
+  @override
+  String get projectTreeShowByProjectStructure =>
+      'Show project tree by project structure';
 
   @override
   String get projectTreeTitle => 'Project';
@@ -3789,7 +3833,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get th2FileEditPageJoinLinesAtCoincidingExtremities =>
-      'Join lines at coinciding extremities';
+      'Join lines at coinciding ends';
 
   @override
   String get th2FileEditPageLoadImageButton => 'Load image';
@@ -5193,6 +5237,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String thProjectSaveFailed(Object path, Object error) {
     return 'Failed to save $path: $error';
   }
+
+  @override
+  String get thProjectTreeDirtyDotTooltip => 'Unsaved changes';
 
   @override
   String thProjectTreeErrorDotLine(int lineNumber, String detail) {

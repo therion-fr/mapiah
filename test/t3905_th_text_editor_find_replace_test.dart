@@ -634,7 +634,7 @@ void main() {
           expect(rectOf(name).right, lessThanOrEqualTo(width), reason: name);
           expect(
             rectOf(name).height,
-            (scale == 1) ? 48 : ((24 * scale) + 16),
+            (scale == 1) ? 40 : ((24 * scale) + 16),
             reason: name,
           );
         }

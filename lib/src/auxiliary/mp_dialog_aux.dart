@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2023- Mapiah Ltda
+import 'package:mapiah/src/auxiliary/mp_file_manager_aux.dart';
 import 'package:mapiah/src/widgets/mp_dialog_buttons_widget.dart';
 
 import 'dart:async';
@@ -517,7 +518,11 @@ class MPDialogAux {
       currentVersion: currentVersion,
       latestVersion: latestVersion,
       tagName: tagName,
-      releaseUrl: '$mpMapiahGithubReleasesURL$tagName',
+      releaseUrl: newVersionPageURL(
+        package: MPBuildDescription.currentPackage,
+        tagName: tagName,
+        isMultiWindow: mpMultiWindowBuild,
+      ),
       newerVersionCount: versionCheckResult.newerVersionCount,
       commitsBehind: installedVersionAgeInfo?.commitsBehind,
       daysOld: installedVersionAgeInfo?.daysOld,
@@ -767,8 +772,9 @@ class MPDialogAux {
 
   /// Whether the package of this build, for the release [tagName] of version
   /// [version], can already be downloaded:
-  /// * the AppImage, the deb, the rpm, the DMG and the Windows installer, of
-  ///   Mapiah or of the Multiwindow build, when their file is on the GitHub release page;
+  /// * the AppImage, the deb, the rpm, the tar.xz, the DMG and the Windows
+  ///   installer, of Mapiah or of the Multiwindow build, when their file is on
+  ///   the GitHub release page;
   /// * the Flatpak, when its repository's version marker
   ///   ([flatpakVersionMarkerURL]) names [version] or a later one;
   /// * the AUR package, when the AUR has it with [version] or a later one;
@@ -787,7 +793,12 @@ class MPDialogAux {
     try {
       if (package == MPBuildPackage.flatpak) {
         final http.Response response = await _getForReleaseCheck(
-          Uri.parse(flatpakVersionMarkerURL(isMultiWindow: mpMultiWindowBuild)),
+          Uri.parse(
+            flatpakVersionMarkerURL(
+              isMultiWindow: mpMultiWindowBuild,
+              isArm64: MPPlatform.isArm64,
+            ),
+          ),
         );
 
         return isFlatpakRepositoryUpToDate(
@@ -820,6 +831,7 @@ class MPDialogAux {
               tagName: tagName,
               version: version,
               isMultiWindow: mpMultiWindowBuild,
+              isArm64: MPPlatform.isArm64,
             );
 
       if (!kIsWeb && (assetName == null)) {
@@ -1580,6 +1592,27 @@ class MPDialogAux {
   /// it to read the message.
   @visibleForTesting
   static void Function(String message) showMessage = showSnackBar;
+
+  /// Shows the file [path] in the system's file manager, or says that its
+  /// folder couldn't be opened. See
+  /// `docs/plans/2027-01-01-project-file-locations.md`, decision 4.
+  static Future<void> openContainingFolder(String path) async {
+    if (!await MPFileManagerAux.instance.openContainingFolder(path)) {
+      _showFolderNotOpened(p.dirname(path));
+    }
+  }
+
+  /// Opens [folder] in the system's file manager, or says that it couldn't
+  /// be opened.
+  static Future<void> openFolder(String folder) async {
+    if (!await MPFileManagerAux.instance.openFolder(folder)) {
+      _showFolderNotOpened(folder);
+    }
+  }
+
+  static void _showFolderNotOpened(String folder) => showMessage(
+    mpLocator.appLocalizations.projectTreeOpenContainingFolderFailed(folder),
+  );
 
   static void showSnackBar(String message) {
     final BuildContext? context =

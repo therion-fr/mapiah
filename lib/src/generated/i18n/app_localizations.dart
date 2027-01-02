@@ -358,7 +358,7 @@ abstract class AppLocalizations {
   /// Error message shown when the user tries to split a line that belongs to an area border. Used on: lib/src/controllers/th2_file_edit_split_merge_controller.dart
   ///
   /// In en, this message translates to:
-  /// **'Cannot split a line that is part of an area border'**
+  /// **'Cannot split a border line of an area'**
   String get cannotSplitAreaBorderLine;
 
   /// Written in the terminal by mapiah --help. The options stay as they are; the descriptions are in one column
@@ -3134,6 +3134,18 @@ abstract class AppLocalizations {
   /// **'Right button'**
   String get mpSettingsEnumPanMouseButtonRight;
 
+  /// Value of the project tree setting: the files are shown in their folders. Used on: enum-backed settings UI
+  ///
+  /// In en, this message translates to:
+  /// **'By folder'**
+  String get mpSettingsEnumProjectTreeViewFolder;
+
+  /// Value of the project tree setting: each file is shown under the one that reads it. Used on: enum-backed settings UI
+  ///
+  /// In en, this message translates to:
+  /// **'By project structure'**
+  String get mpSettingsEnumProjectTreeViewProjectStructure;
+
   /// Value of the text editor autocomplete setting: the list opens while typing and with Ctrl+Space. Used on: enum-backed settings UI
   ///
   /// In en, this message translates to:
@@ -3307,6 +3319,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Therion run parameters'**
   String get mpSettingsSettingMainTherionRunParameters;
+
+  /// Label of the setting for how the project tree is shown by default, by project structure or by folder. Used on: MPSettingsPage._localizedSettingName
+  ///
+  /// In en, this message translates to:
+  /// **'Show project tree'**
+  String get mpSettingsSettingProjectTreeDefaultView;
 
   /// Label for the persisted project tree sidebar width setting. Used on: MPSettingsPage._localizedSettingName
   ///
@@ -3558,7 +3576,7 @@ abstract class AppLocalizations {
   /// Warning shown when the loaded image picked as a scrap sketch is scaled or rotated. Used on: lib/src/widgets/options/mp_sketch_option_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'This image is scaled or rotated in Mapiah. Therion doesn\'t scale or rotate sketches, so it will use the image at its original size, from its current lower left corner.'**
+  /// **'This image is scaled or rotated in Mapiah. The scale and rotation aren\'t saved with the sketch, so Therion will use the image at its original size, from its current lower left corner.'**
   String get mpSketchTransformedImageWarning;
 
   /// The label for the X coordinate type. Used on: lib/src/widgets/options/mp_sketch_option_widget.dart
@@ -3963,10 +3981,10 @@ abstract class AppLocalizations {
   /// **'Mapiah Multiwindow runs as a single window here: multiple windows need a Wayland session.'**
   String get multiWindowSingleWindowNotice;
 
-  /// Snackbar message shown when joining lines at coinciding extremities finds no joinable extremities. Used on: lib/src/controllers/th2_file_edit_split_merge_controller.dart
+  /// Snackbar message shown when joining lines at coinciding ends finds no joinable ends. Used on: lib/src/controllers/th2_file_edit_split_merge_controller.dart
   ///
   /// In en, this message translates to:
-  /// **'No coinciding extremities found between selected lines'**
+  /// **'No coinciding ends found between selected lines'**
   String get noCoincidingLineExtremitiesFound;
 
   /// Snackbar message shown when split lines at crossings finds no intersections. Used on: lib/src/controllers/th2_file_edit_split_merge_controller.dart
@@ -4335,6 +4353,12 @@ abstract class AppLocalizations {
   /// **'Coordinate systems…'**
   String get projectTreeCoordinateSystems;
 
+  /// Entry of the right-click menu of the files not included in the project that copies the paths of the selected ones. Used on: MPFileLocationAux
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Copy path} other{Copy {count} paths}}'**
+  String projectTreeCopyPaths(int count);
+
   /// Project tree row menu entry of a missing .th or .th2 file that creates it. Used on: THProjectTreeNodeWidget
   ///
   /// In en, this message translates to:
@@ -4364,6 +4388,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Project errors: {count}'**
   String projectTreeErrorSummary(int count);
+
+  /// Line of the list of project errors: the file's path from the project's folder, then the error. Used on: _THProjectTreeErrorSummaryState
+  ///
+  /// In en, this message translates to:
+  /// **'{file}: {message}'**
+  String projectTreeErrorSummaryLine(String file, String message);
 
   /// Tooltip for the thin rail button that expands the project tree sidebar. Used on: TH2FileTabsPage body
   ///
@@ -4741,6 +4771,24 @@ abstract class AppLocalizations {
   /// **'.th file…'**
   String get projectTreeNewTHFile;
 
+  /// Entry of the right-click menu of files and tabs that shows the file in the system's file manager. Used on: MPFileLocationAux
+  ///
+  /// In en, this message translates to:
+  /// **'Open containing folder'**
+  String get projectTreeOpenContainingFolder;
+
+  /// Message when no file manager could open the folder of a file. Used on: MPFileLocationAux
+  ///
+  /// In en, this message translates to:
+  /// **'The folder couldn\'t be opened: {folder}'**
+  String projectTreeOpenContainingFolderFailed(String folder);
+
+  /// Entry of the right-click menu of the folders of the project tree that opens the folder in the system's file manager. Used on: MPFileLocationAux
+  ///
+  /// In en, this message translates to:
+  /// **'Open folder'**
+  String get projectTreeOpenFolder;
+
   /// Label for the button that opens a project or a .th/.th2 file from the empty project tree sidebar. Used on: THProjectTreeWidget._buildEmptyState
   ///
   /// In en, this message translates to:
@@ -4882,6 +4930,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select Therion project or file'**
   String get projectTreeSelectProjectDialogTitle;
+
+  /// Tooltip of the button, and entry of the View menu of macOS, that shows the files of the project tree in their folders. Used on: THProjectTreeWidget, MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Show project tree by folder'**
+  String get projectTreeShowByFolder;
+
+  /// Tooltip of the button, and entry of the View menu of macOS, that shows each file of the project tree under the one that reads it. Used on: THProjectTreeWidget, MPMenuBarController
+  ///
+  /// In en, this message translates to:
+  /// **'Show project tree by project structure'**
+  String get projectTreeShowByProjectStructure;
 
   /// Title shown in the project tree sidebar header. Used on: THProjectTreeWidget._buildHeader
   ///
@@ -6250,10 +6310,10 @@ abstract class AppLocalizations {
   /// **'Interactive simplify lines'**
   String get th2FileEditPageInteractiveSimplifyLinesTitle;
 
-  /// Tooltip for the join lines at coinciding extremities FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
+  /// Tooltip for the join lines at coinciding ends FAB. Used on: lib/src/widgets/th2_file_edit_body_widget.dart
   ///
   /// In en, this message translates to:
-  /// **'Join lines at coinciding extremities'**
+  /// **'Join lines at coinciding ends'**
   String get th2FileEditPageJoinLinesAtCoincidingExtremities;
 
   /// The label for the load image button. Used on: none
@@ -8847,6 +8907,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to save {path}: {error}'**
   String thProjectSaveFailed(Object path, Object error);
+
+  /// Tooltip of the dot on a project tree file row whose file has unsaved changes. Used on: THProjectTreeNodeWidget._buildDirtyDot
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get thProjectTreeDirtyDotTooltip;
 
   /// One error or warning in the tooltip of the error dot on a project tree file row: its line in the file and its message. Used on: THProjectTreeNodeWidget._errorDotTooltip
   ///

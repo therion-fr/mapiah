@@ -32,6 +32,7 @@ flutter gen-l10n                   # Generate localizations after .arb edits
 * It combines the `test/*_test.dart` files into shards (`test/all_tests_shard_<n>.dart`, generated on each run, not committed), each compiled and run once, all at the same time: one shard per processor by default, under `nice`.
 * It records how long each test file took in `.git/test_fast_durations.json`, shared by the main checkout and every worktree (only on a run that passed, with no extra `flutter test` args), and spreads the files so the shards take about the same time; a test file without a duration yet counts as an average one.
 * `TEST_FAST_REPORT=<path>` writes the JSON report of the run to `<path>`, relative to the checkout's root, instead of `.dart_tool/test_fast/last_run.json`, as the workflows do for their test report.
+* `MAPIAH_TEST_PLATFORM=windows` (or `macos`) runs the tests as that platform instead of as Linux, their default on every computer, as the workflows of each system do: `windows-tests.yml`, `windows.yml` and `build-windows.yml` for Windows, and `macos-tests.yml`, `macos.yml`, `build-macos.yml` and the ones of Codemagic for macOS. It also works with `flutter test`. All the tests pass as the three platforms.
 * The test files of a shard share one process, so before each file its shard resets the state a fresh process starts with: settings, the project and its operations, tabs (`MPGeneralController.reset()`), the unincluded files scan, the loaded assets, and the test surface and view (in a `(reset the test surface)` test of its own). `scripts/test_fast_shards.dart` writes this reset.
 * A test that passes on its own or with `flutter test` but fails with `scripts/test_fast.sh` depends on state an earlier file left behind: an earlier test changes shared state it doesn't reset, such as a controller, a static or the test binding. Reset that state in the reset of `scripts/test_fast_shards.dart` (or in the test that changes it), rather than run the suite with `flutter test` instead.
 
@@ -176,6 +177,7 @@ MPLocator (global mpLocator) provides:
 * cc: Update the unreleased version's changelog file (see Changelog) + prepare commit on the task's branch, inside the task's worktree (see Parallel Work). Always asks for confirmation of commit message before actually commiting. The branch and worktree stay: further changes the user asks for afterwards go on the same branch, in the same worktree, until ccm.
 * ccm: Like cc, then merges the branch into main, removes the worktree and deletes the branch (see Parallel Work, "Finishing"). Only ccm ends a task's branch and worktree.
 * Commit messages should include Co-Authored-By/Signed-off-by (first Co-Authored-By: and then finish with Signed-off-by:) when appliable.
+* When the work is for an issue, every commit message mentions it, with a `Refs #<issue>` line before the `Co-Authored-By:` one. This includes follow-up commits, such as fixes, tests and documentation, and merge commits.
 * Name the AI agent in a single line, the `Co-Authored-By:` one: don't add another line that also names it, such as `Assisted_By:` or `Assisted-By:`, even when the agent's own instructions ask for one.
 * hpcc: Update help pages (EN/PT) + keyboard shortcuts + cc above
 
@@ -186,7 +188,7 @@ Several agents may work on different issues at the same time. Each one works in 
 **The main checkout** (`/home/rodrigo/devel/mapiah`) belongs to the user:
 * It always stays on `main`. Never run `git switch`/`git checkout <branch>` there.
 * Never edit, stage, commit, stash, reset or clean files there. Uncommitted changes in it are the user's or another agent's work in progress.
-* The only git command an agent runs there is the final `git merge --ff-only` of "Finishing".
+* The only git command an agent runs there is the final `git merge --no-ff` of "Finishing".
 * Read-only tasks (questions, reviews, analysis) can run from it, without a worktree.
 * Exception: when the user explicitly says to work directly in the main checkout (typically for a trivial change while no other agent is working), edit, stage and commit there on `main`, without a branch or worktree. The user decides this, since an agent can't reliably tell whether other agents are working. The permission covers only that task.
 
@@ -211,17 +213,21 @@ To create one, run `scripts/task_start.sh <branch>` from the main checkout. It d
 * Ask authorization for staging and committing in the same step, after showing the complete commit message and the command to see the commit's changes (see "When commiting" at the end of this file).
 * After the commit, the branch and worktree stay active: further changes the user asks for are made and committed there too, until ccm finishes them.
 
+**Rebase or merge:**
+* To bring `main`, or another branch, into a branch, prefer `git rebase`. Use `git merge` there only when a rebase would do harm, such as on a branch with the commits of a contributor's pull request, whose original commit ids must be kept.
+* To bring a branch into `main`, always use a merge commit: `git merge --no-ff` for a task's branch, `gh pr merge --merge` for a pull request. Never rebase, squash or fast-forward into `main`.
+
 **Finishing (ccm)**, after the commit:
 
 Run `scripts/task_finish.sh <branch>`. It does steps 1 to 4 below and stops on any rebase conflict, leaving the rebase in progress: resolve it as in step 1, run `git rebase --continue` in the worktree and run the script again. It runs the tests with `scripts/test_fast.sh` (see Fast Test Runs). It skips `flutter analyze` and `flutter test` when they already passed on the branch's current commit: to run them after a rebase without merging, use `scripts/task_finish.sh <branch> check`, which records the pass, not `flutter analyze`/`flutter test` by hand. The manual steps are:
-1. Bring the branch up to date: `git -C <worktree> rebase main`. On a conflict:
+1. Bring the branch up to date: `git -C <worktree> rebase main`. When the branch can't be rebased (see "Rebase or merge"), run `git -C <worktree> merge main` before the script, which then has nothing to rebase and so runs no checks: when step 2 asks for them, run `scripts/task_finish.sh <branch> check` first. On a conflict:
    * `changelog/CHANGELOG-X.Y.Z.md` and `CHANGELOG.md`: keep both entries. When both sides created the same file, keep one heading and one of each section, with the entries of both. When `main` released the version the branch's entries are in, move them to the next version's file.
    * `TODO.md`: keep both sides' changes: the items either side added, and an item marked done (`[X]`) on either side stays done. If both sides rewrote the same item differently, stop and ask.
    * Generated files (`lib/src/generated/i18n/*`, `*.g.dart`): first resolve the conflicts in their sources (`.arb` files: keep both sides' entries; MobX-annotated code), then regenerate with `flutter gen-l10n` or `dart run build_runner build --delete-conflicting-outputs` and stage the regenerated files instead of merging them by hand.
    * Anything else: stop and ask.
 2. Run `flutter analyze` and `flutter test` in the worktree again if the rebase brought in new commits, unless the branch's changes are doc-only, or the new commits' changes are (see "For every prompt"): either way, the code they check is the code already checked.
    * A conflict in doc-only files, such as `changelog/CHANGELOG-X.Y.Z.md` or `TODO.md`, is not by itself a reason to run them again: resolving it changes nothing they read. Run them only when this step asks for it anyway.
-3. Merge: `git -C /home/rodrigo/devel/mapiah merge --ff-only <branch>`. If it fails because `main` moved (another agent merged first), go back to step 1. If it fails because of the user's uncommitted changes in the main checkout, stop and ask. Never use a merge commit, `--force` or `reset` to get past it.
+3. Merge: first check that the branch still contains all of `main`, with `git -C <worktree> merge-base --is-ancestor main HEAD`. If it doesn't, `main` moved (another agent merged first): go back to step 1. Then run `git -C /home/rodrigo/devel/mapiah merge --no-ff <branch>`, with the `Refs #<issue>` lines of the branch's commits in the merge's message. If it fails because of the user's uncommitted changes in the main checkout, stop and ask. Never use `--force` or `reset` to get past it.
 4. Clean up: `git worktree remove ../mapiah-worktrees/<branch>`, then `git branch -d <branch>`. If either refuses (uncommitted or unmerged work), stop and ask. Never use `--force` or `-D`.
 * Never push unless asked.
 * Push over HTTPS: `GIT_TERMINAL_PROMPT=0 git push https://github.com/rsevero/mapiah.git main`, then `git fetch origin` to update `origin/main`. git uses the `gh` login as its credential helper for github.com, so this needs no prompt. Don't run `git push origin`: the push URL of `origin` is SSH, whose key needs a passphrase an agent can't type.
@@ -267,12 +273,12 @@ The user's Stop hook (`~/.claude/hooks/stop-beep.sh`) beeps whenever a turn ends
 From 1.7.0 on, each release has its own changelog file, `changelog/CHANGELOG-X.Y.Z.md`. All the changelog files are in the `changelog/` folder; only the index, `CHANGELOG.md`, is at the repository's root:
 * Every new entry goes in the unreleased version's file, never in `CHANGELOG.md`.
 * `CHANGELOG.md` is the index of the releases, newest first: for each one, its heading and a link to its file, with no entries. Keep it: _About Mapiah_ links to it, and `scripts/update_flutter_and_mapiah_version.dart` reads the release's name and URL from its first heading.
-* A release's heading is the same line in both files: `## X.Y.Z - not yet released`, and `## X.Y.Z - YYYY-MM-DD - The [Name](URL) release` once released. Change it in both at the same time.
+* A release's heading is the same line in both files: `## X.Y.Z - not yet released`, and `## X.Y.Z - YYYY-MM-DD - The [Name](URL) release` once released. The name and the URL are optional: `## X.Y.Z - YYYY-MM-DD - The [Name] release` without a URL, and `## X.Y.Z - YYYY-MM-DD` without a name. Change it in both at the same time.
 * The first entry after a release creates the next version's file, with the license lines and `# Changelog` title of the previous one, and adds the version to the top of `CHANGELOG.md`.
 * When the unreleased version changes, rename its file with `git mv` and update its heading and its link.
 * Releases up to 1.6.0 stay as they are: those from 1.0.0 to 1.6.0 in `CHANGELOG-1.0-1.6.md`, and older ones in `CHANGELOG-0.2.md`, `CHANGELOG-0.3.md` and `CHANGELOG-0.4.md`, all in `changelog/` and listed under _Earlier releases_, always the last section of `CHANGELOG.md`.
 
-The GitHub release page doesn't repeat the full changelog: it has the release's version, name, URL and highlights, and a link to its changelog file (step 8 of the release steps in `packaging/README.md`).
+The GitHub release page doesn't repeat the full changelog: it has the release's version, name, URL and highlights, and a link to its changelog file. The _Mapiah Linux_ workflow writes them from the changelog file, with `scripts/publish_release_notes.dart` (step 8 of the release steps in `packaging/README.md`).
 
 Every release, from 1.1.0 on, splits its entries into these 3 sections, in this order:
 * `New features`: new things and visible behavior changes and improvements for users, such as new tools, commands, settings, symbols or supported Therion syntax.

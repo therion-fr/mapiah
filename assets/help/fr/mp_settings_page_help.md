@@ -23,6 +23,7 @@ _Note : sous macOS, utilisez Commande (⌘) partout où « Ctrl » est écrit
   - [Partager des données d'utilisation anonymes](#partager-des-données-dutilisation-anonymes)
 - [Section Arbre du projet](#section-arbre-du-projet)
   - [Largeur du panneau de l'arbre du projet](#largeur-du-panneau-de-larbre-du-projet)
+  - [Afficher l'arbre du projet](#afficher-larbre-du-projet)
 - [Section Éditeur de texte](#section-éditeur-de-texte)
   - [Complétion automatique](#complétion-automatique)
   - [La complétion ajoute la fin des blocs](#la-complétion-ajoute-la-fin-des-blocs)
@@ -144,6 +145,15 @@ La largeur de l'arbre du projet, en pixels, de 180 à 560. La valeur par défaut
 Il est plus facile de faire glisser le bord de l'arbre du projet. La largeur est alors enregistrée ici.
 
 Cette largeur vaut pour un texte de taille normale. Avec un texte agrandi, dans les réglages de l'ordinateur ou de la page, l'arbre du projet s'élargit d'autant : à 200 %, il est deux fois plus large. Il reste plus étroit quand la place manque dans la fenêtre. La valeur du réglage ne change pas.
+
+### Afficher l'arbre du projet
+
+La façon dont l'arbre du projet montre les fichiers :
+
+* _Par structure du projet_ : chaque fichier est sous celui qui le lit. C'est la valeur par défaut.
+* _Par dossier_ : chaque fichier est dans son dossier sur le disque.
+
+Un projet pour lequel vous avez choisi la façon dans l'arbre du projet lui-même (Ctrl+Maj+B) garde ce choix.
 
 ## Section Éditeur de texte
 

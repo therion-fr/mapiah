@@ -105,6 +105,11 @@ const List<List<String>> _selectionButtonRows = <List<String>>[
   <String>['ctx_create_map_connection_lines', 'ctx_pan_to_other_line_end'],
 ];
 
+/// With the larger buttons of a phone or a tablet only.
+final TargetPlatformVariant _largeButtons = TargetPlatformVariant.only(
+  TargetPlatform.android,
+);
+
 /// The small round buttons are larger where they are for a finger.
 final TargetPlatformVariant _smallAndLargeButtons = TargetPlatformVariant(
   <TargetPlatform>{TargetPlatform.linux, TargetPlatform.android},
@@ -815,7 +820,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(scrollPosition(tester).pixels, 0);
-      });
+      }, variant: _largeButtons);
 
       testWidgets('start from the first one with each mode', (
         WidgetTester tester,
@@ -878,7 +883,7 @@ void main() {
         }
         expect(target.hasFocus, isTrue);
         expect(last.hitTestable(), findsOneWidget);
-      });
+      }, variant: _largeButtons);
 
       testWidgets('open their windows in the drawing', (
         WidgetTester tester,
@@ -979,7 +984,7 @@ void main() {
           groupRect(tester, MPGlobalKeyWidgetType.drawingButtons).size,
           const Size(56, 312),
         );
-      });
+      }, variant: _largeButtons);
     }
   });
 

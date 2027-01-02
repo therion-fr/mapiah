@@ -1286,6 +1286,8 @@ const steps = {
     const row = (label) => mapiah().locator(`flt-semantics[aria-label="${label}"]`).first();
     const entry = mapiah().getByText('Remove from project').first();
     await row('a.th').waitFor({ timeout: START_TIMEOUT_MS });
+    // In Firefox, a right click as soon as the tree shows may open no menu.
+    await page.waitForTimeout(START_SETTLE_MS);
     // The menu opens to the right of the pointer: the start of the rows stays free.
     for (const label of ['a.th', 'thconfig', 'plan.th2']) {
       const from = await row('a.th').boundingBox();
@@ -1327,7 +1329,11 @@ const steps = {
     await page.waitForTimeout(START_SETTLE_MS);
 
     // The tree.
-    await mapiah().locator('flt-semantics[aria-label="a.th"]').first().click({ button: 'right' });
+    // The pointer first: in Firefox, its arrival on the row may make Playwright click twice.
+    const row = mapiah().locator('flt-semantics[aria-label="a.th"]').first();
+    await row.hover();
+    await page.waitForTimeout(SETTLE_MS);
+    await row.click({ button: 'right' });
     await page.waitForTimeout(START_SETTLE_MS);
     await capture(page, `${name}-menu-tree`);
     await mapiah().getByText('Déplacer ou supprimer…').click();

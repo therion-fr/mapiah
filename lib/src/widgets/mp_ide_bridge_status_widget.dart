@@ -22,6 +22,10 @@ class MPIDEBridgeStatusWidget extends StatelessWidget {
     this.leftMargin = mpButtonMargin,
   });
 
+  /// Whether the indicator takes any room now.
+  static bool get isShown =>
+      MPLocator().mpIDEBridgeControllerIfCreated?.isEnabled ?? false;
+
   @override
   Widget build(BuildContext context) {
     final MPIDEBridgeController? bridge =

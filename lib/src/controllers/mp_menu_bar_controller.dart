@@ -15,6 +15,7 @@ import 'package:mapiah/src/auxiliary/mp_shortcut.dart';
 import 'package:mapiah/src/constants/mp_constants.dart';
 import 'package:mapiah/src/controllers/mp_workspace_window_controller.dart';
 import 'package:mapiah/src/controllers/th2_file_edit_controller.dart';
+import 'package:mapiah/src/controllers/types/mp_project_tree_view.dart';
 import 'package:mapiah/src/controllers/types/th2_edit_mode.dart';
 import 'package:mapiah/src/elements/th_element.dart';
 import 'package:mapiah/src/generated/i18n/app_localizations.dart';
@@ -234,63 +235,66 @@ class MPMenuBarController {
     ],
   );
 
-  PlatformMenu _viewMenu() =>
-      _menu(_texts.menuBarView, <List<PlatformMenuItem>>[
-        <PlatformMenuItem>[
-          _windowItem(MPShortcut.zoomIn, _texts.th2FileEditPageZoomIn),
-          _windowItem(MPShortcut.zoomOut, _texts.th2FileEditPageZoomOut),
-          _windowItem(
-            MPShortcut.zoomOneToOne,
-            _texts.th2FileEditPageZoomOneToOne,
-          ),
-          _menu(_texts.menuBarZoomTo, <List<PlatformMenuItem>>[
-            <PlatformMenuItem>[
-              _windowItem(
-                MPShortcut.zoomToSelection,
-                _texts.th2FileEditPageZoomToSelection,
-              ),
-              _windowItem(
-                MPShortcut.zoomToSelectionWindow,
-                _texts.th2FileEditPageZoomToSelectionWindow,
-              ),
-              _windowItem(
-                MPShortcut.zoomToScrap,
-                _texts.th2FileEditPageZoomOutScrap,
-              ),
-              _windowItem(
-                MPShortcut.zoomToFile,
-                _texts.th2FileEditPageZoomOutFile,
-              ),
-            ],
-          ]),
-        ],
+  PlatformMenu
+  _viewMenu() => _menu(_texts.menuBarView, <List<PlatformMenuItem>>[
+    <PlatformMenuItem>[
+      _windowItem(MPShortcut.zoomIn, _texts.th2FileEditPageZoomIn),
+      _windowItem(MPShortcut.zoomOut, _texts.th2FileEditPageZoomOut),
+      _windowItem(MPShortcut.zoomOneToOne, _texts.th2FileEditPageZoomOneToOne),
+      _menu(_texts.menuBarZoomTo, <List<PlatformMenuItem>>[
         <PlatformMenuItem>[
           _windowItem(
-            MPShortcut.panToOtherLineEnd,
-            _texts.th2FileEditPagePanToOtherLineEnd,
+            MPShortcut.zoomToSelection,
+            _texts.th2FileEditPageZoomToSelection,
           ),
-        ],
-        <PlatformMenuItem>[_showOrHideMenu()],
-        <PlatformMenuItem>[
           _windowItem(
-            MPShortcut.toggleTextMode,
-            (_activeDrawing?.editMode == TH2EditMode.text)
-                ? _texts.th2EditModeCanvasTooltip
-                : _texts.th2EditModeTextTooltip,
+            MPShortcut.zoomToSelectionWindow,
+            _texts.th2FileEditPageZoomToSelectionWindow,
           ),
-        ],
-        <PlatformMenuItem>[
-          PlatformMenuItem(
-            label: _texts.menuBarFullScreen,
-            shortcut: const SingleActivator(
-              LogicalKeyboardKey.keyF,
-              meta: true,
-              control: true,
-            ),
-            onSelected: _toggleFullScreen,
+          _windowItem(
+            MPShortcut.zoomToScrap,
+            _texts.th2FileEditPageZoomOutScrap,
           ),
+          _windowItem(MPShortcut.zoomToFile, _texts.th2FileEditPageZoomOutFile),
         ],
-      ]);
+      ]),
+    ],
+    <PlatformMenuItem>[
+      _windowItem(
+        MPShortcut.panToOtherLineEnd,
+        _texts.th2FileEditPagePanToOtherLineEnd,
+      ),
+    ],
+    <PlatformMenuItem>[_showOrHideMenu()],
+    <PlatformMenuItem>[
+      _windowItem(
+        MPShortcut.toggleProjectTreeView,
+        switch (_locator.mpProjectTreeViewController.view) {
+          MPProjectTreeView.projectStructure => _texts.projectTreeShowByFolder,
+          MPProjectTreeView.folder => _texts.projectTreeShowByProjectStructure,
+        },
+      ),
+    ],
+    <PlatformMenuItem>[
+      _windowItem(
+        MPShortcut.toggleTextMode,
+        (_activeDrawing?.editMode == TH2EditMode.text)
+            ? _texts.th2EditModeCanvasTooltip
+            : _texts.th2EditModeTextTooltip,
+      ),
+    ],
+    <PlatformMenuItem>[
+      PlatformMenuItem(
+        label: _texts.menuBarFullScreen,
+        shortcut: const SingleActivator(
+          LogicalKeyboardKey.keyF,
+          meta: true,
+          control: true,
+        ),
+        onSelected: _toggleFullScreen,
+      ),
+    ],
+  ]);
 
   /// With several windows, macOS would take the one with the focus, which can
   /// be an option window.
@@ -359,11 +363,11 @@ class MPMenuBarController {
       ],
       <PlatformMenuItem>[
         _windowItem(MPShortcut.addPoint, _texts.th2FileEditPageAddPoint),
-        _windowItem(MPShortcut.addLine, _texts.th2FileEditPageAddLine),
         _windowItem(
           MPShortcut.addFreehandLine,
           _texts.th2FileEditPageAddFreehandLine,
         ),
+        _windowItem(MPShortcut.addLine, _texts.th2FileEditPageAddLine),
         _windowItem(MPShortcut.addArea, _texts.th2FileEditPageAddArea),
         _windowItem(MPShortcut.addImage, _texts.th2FileEditPageAddImageButton),
         _windowItem(MPShortcut.addScrap, _texts.th2FileEditPageAddScrapButton),
